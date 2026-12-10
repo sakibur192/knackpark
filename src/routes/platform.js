@@ -14,8 +14,9 @@ const r = express.Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60000, max: 30, standardHeaders: true, legacyHeaders: false });
 
 function storeBase(req, slug) {
-  const local = req.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(req.hostname);
-  if (!config.useSubdomains || local) return `${req.protocol}://${req.get('host')}/s/${slug}`;
+  const onMainDomain = req.hostname === config.platformDomain || req.hostname === 'www.' + config.platformDomain;
+  // Use subdomains only on the real domain; on any other link (Coolify test link, IP, localhost) use /s/<store>
+  if (!config.useSubdomains || !onMainDomain) return `${req.protocol}://${req.get('host')}/s/${slug}`;
   return `https://${slug}.${config.platformDomain}`;
 }
 async function ssoUrl(req, tenant, userId, impersonatedBy = null) {

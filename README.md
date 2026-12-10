@@ -99,4 +99,3 @@ Push to Git and redeploy. The schema uses `CREATE TABLE IF NOT EXISTS`, so data 
 ## 8. Backups
 
 Turn on scheduled backups for the PostgreSQL resource in Coolify, and back up the `/app/uploads` volume.
-"# knackpark" 

@@ -16,6 +16,9 @@ module.exports = {
   // true  = each store opens at https://<store>.knackpark.com (needs wildcard DNS *.knackpark.com)
   // false = each store opens at https://knackpark.com/s/<store> (works with no extra DNS)
   useSubdomains: true,
+  // Extra addresses that should open the main site + /superadmin (e.g. the link Coolify generated).
+  // Coolify *.sslip.io links already work automatically. Example: ['abc123.your-server.com']
+  platformHosts: [],
 
   // 4) Long random strings. Change them once before going live and never again
   //    (changing encryptionKey makes saved courier/pixel keys unreadable).

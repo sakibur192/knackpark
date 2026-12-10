@@ -71,7 +71,10 @@ async function attachTenant(req, res, tenant, base) {
 
 function isPlatformHost(host) {
   const pd = config.platformDomain;
-  return host === pd || host === 'www.' + pd || host === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host === '[::1]';
+  const extra = (config.platformHosts || []).map((h) => String(h).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''));
+  return host === pd || host === 'www.' + pd || host === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host === '[::1]' ||
+    extra.includes(host) ||
+    /\.(sslip\.io|nip\.io|traefik\.me)$/.test(host); // Coolify's auto-generated test links
 }
 
 async function resolveHost(req, res, next) {
@@ -89,7 +92,11 @@ async function resolveHost(req, res, next) {
       tenant = (await db.q(`SELECT t.* FROM tenant_domains d JOIN tenants t ON t.id=d.tenant_id
          WHERE d.domain IN ($1,$2) AND d.status IN ('verified','active') LIMIT 1`, [host, bare])).rows[0];
     }
-    if (!tenant) return res.status(404).render('platform/notfound', { host, platformDomain: pd, platformName: config.platformName });
+    if (!tenant) {
+      // Unknown host: still allow the super admin and /s/<store> paths, so any server link works.
+      if (req.path.startsWith('/superadmin') || req.path.startsWith('/s/') || req.path.startsWith('/public') || req.path === '/healthz') { req.isPlatform = true; return next(); }
+      return res.status(404).render('platform/notfound', { host, platformDomain: pd, platformName: config.platformName });
+    }
     await attachTenant(req, res, tenant, '');
     next();
   } catch (e) { next(e); }
