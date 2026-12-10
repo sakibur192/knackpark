@@ -1,0 +1,4 @@
+<div class="theme-card">
+  <a class="swatch" href="/preview/<%= t.key %>" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>);font-family:'<%= t.fonts.heading %>',serif"><small><%= t.categoryName %></small><%= t.name %></a>
+  <div class="b"><span class="muted" style="font-size:14px"><%= t.sample.categories.join(' · ') %></span><span style="display:flex;gap:6px"><a class="btn ghost" style="padding:8px 12px;font-size:13px" href="/preview/<%= t.key %>" target="_blank">Preview</a><a class="btn" style="padding:8px 12px;font-size:13px" href="/signup?theme=<%= t.key %>">Use</a></span></div>
+</div>

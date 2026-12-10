@@ -1,0 +1,33 @@
+<%- include('_head') %>
+<section class="hero"><div class="wrap">
+  <span class="pill">🇧🇩 Built for Bangladeshi online sellers</span>
+  <h1>Your complete online store,<br><span>live in 5 minutes.</span></h1>
+  <p>Pick one of <%= themeCount %> ready designs, add your products, and start taking orders with cash on delivery, bKash, Nagad, courier booking and Meta Pixel — all from your phone.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px"><a class="btn lg" href="/signup">Create my store</a><a class="btn ghost lg" href="/themes">See <%= themeCount %> themes</a></div>
+  <p class="muted" style="font-size:15px;margin-top:16px">From ৳<%= plans.length ? Math.min(...plans.map(p=>Number(p.price))) : 499 %>/month · monthly, 3-month and yearly plans<%= ps.trial_days>0 ? ' · free trial' : '' %> · No coding</p>
+</div></section>
+<section><div class="wrap">
+  <h2 class="center">How it works</h2>
+  <div class="steps3" style="margin-top:24px"><div><b>Sign up</b><p class="muted">Store name, phone, password. Your store gets its own address instantly.</p></div><div><b>Pick a theme</b><p class="muted">Fashion, beauty, gadgets, food, home, jewellery and more. Change colors and logo anytime.</p></div><div><b>Add products</b><p class="muted">Photos are resized and color-corrected automatically.</p></div><div><b>Get orders</b><p class="muted">Confirm, book courier in one click, track profit.</p></div></div>
+</div></section>
+<section style="background:#f8fafc"><div class="wrap">
+  <h2 class="center">Everything you need to sell online</h2>
+  <div class="grid3" style="margin-top:28px">
+    <div class="feature"><div class="ic">🛡️</div><h3>Fake-order protection</h3><p class="muted">Return history check, OTP, order limits per phone and blacklist.</p></div>
+    <div class="feature"><div class="ic">🚚</div><h3>Courier in one click</h3><p class="muted">Steadfast, Pathao and RedX booking with tracking numbers saved on the order.</p></div>
+    <div class="feature"><div class="ic">📈</div><h3>Meta Pixel + Conversion API</h3><p class="muted">Accurate tracking for your Facebook ads, plus TikTok Pixel and Google Analytics.</p></div>
+    <div class="feature"><div class="ic">🛒</div><h3>Abandoned cart recovery</h3><p class="muted">See who left without buying and call them to close the sale.</p></div>
+    <div class="feature"><div class="ic">💰</div><h3>Profit & loss reports</h3><p class="muted">Daily, monthly and yearly sales, best sellers and top customers.</p></div>
+    <div class="feature"><div class="ic">🎨</div><h3><%= themeCount %> themes</h3><p class="muted">Your own colors, fonts, logo, banners and sections. Switch theme without losing data.</p></div>
+    <div class="feature"><div class="ic">🌐</div><h3>Your own domain</h3><p class="muted">Connect yourshop.com with two DNS records. SSL is automatic.</p></div>
+    <div class="feature"><div class="ic">🏷️</div><h3>Discounts & coupons</h3><p class="muted">Percent, fixed, cashback, flash sale timers, site-wide sale in one click.</p></div>
+    <div class="feature"><div class="ic">👥</div><h3>Staff accounts</h3><p class="muted">Give your team access with their own permissions. Every action is logged.</p></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2 class="center">Popular themes</h2>
+  <div class="themes" style="margin-top:24px"><% featured.forEach(t=>{ %><%- include('_theme', { t }) %><% }) %></div>
+  <div class="center" style="margin-top:26px"><a class="btn alt" href="/themes">Browse all <%= themeCount %> themes</a></div>
+</div></section>
+<section style="background:#faf7ff"><div class="wrap center"><h2>Simple pricing</h2><%- include('_plans') %></div></section>
+<%- include('_foot') %>

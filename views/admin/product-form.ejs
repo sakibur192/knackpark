@@ -1,0 +1,66 @@
+<%- include('_top') %>
+<% const fe = p.flash_ends_at ? new Date(new Date(p.flash_ends_at).getTime()+6*3600000).toISOString().slice(0,16) : ''; %>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %>
+<form method="post" action="<%= base %>/admin/products/<%= p.id ? p.id : 'new' %>" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div>
+  <div class="card"><h2>Basic info</h2>
+    <label>Product name *</label><input name="name" required value="<%= p.name||'' %>">
+    <label>Short description (shown under the price)</label><input name="short_desc" value="<%= p.short_desc||'' %>" maxlength="400">
+    <label>Full description</label>
+    <div class="flex" style="margin-bottom:6px"><button type="button" class="btn gray sm" data-tag="b">Bold</button><button type="button" class="btn gray sm" data-tag="li">• List item</button><button type="button" class="btn gray sm" data-tag="h3">Heading</button><button type="button" class="btn gray sm" data-tag="p">Paragraph</button></div>
+    <textarea name="description" id="desc" rows="10" placeholder="Material, size guide, how to use…"><%= p.description||'' %></textarea>
+    <p class="muted" style="font-size:12px">Simple HTML is allowed (b, p, ul, li, h3, img). Scripts are removed automatically.</p>
+  </div>
+  <div class="card"><h2>Photos</h2>
+    <% if ((p.images||[]).length) { %><div class="imgs"><% p.images.forEach((u,i)=>{ %><div><img src="<%= u %>" alt=""><div class="flex" style="margin-top:4px"><% if (i>0) { %><button class="btn gray sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-first" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded">Main</button><% } else { %><span class="pill">main</span><% } %><button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-delete" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded" formnovalidate>✕</button></div></div><% }) %></div><% } %>
+    <label>Upload photos (your plan: up to <%= ctx.quotas.max_images_per_product %> per product, JPG/PNG/WebP)</label><input type="file" name="images" accept="image/*" multiple>
+    <label class="inline"><input type="checkbox" name="enhance" value="1" checked> Auto color retouch (brightness, contrast, sharpness)</label>
+    <p class="muted" style="font-size:12px">Photos are resized to 1200px and converted to WebP automatically so your store stays fast.</p>
+  </div>
+  <div class="card"><h2>Videos</h2>
+    <p class="muted">Your plan: <b><%= ctx.quotas.max_videos_per_product %></b> video(s) per product, <b><%= ctx.quotas.max_videos_total %></b> in the whole store, up to <b><%= ctx.quotas.video_max_mb %> MB</b> each. MP4 or WebM. YouTube links don't use your storage.</p>
+    <% if ((p.videos||[]).length) { %><div class="imgs"><% p.videos.forEach(v=>{ %><div style="width:200px"><% if (v.type==='youtube') { %><img src="https://img.youtube.com/vi/<%= v.id %>/mqdefault.jpg" style="width:200px;height:112px" alt=""><% } else { %><video src="<%= v.url %>" style="width:200px;height:112px;border-radius:10px;background:#000" muted></video><% } %>
+      <button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/video-delete" name="url" value="<%= v.url %>" formenctype="application/x-www-form-urlencoded" formnovalidate>✕ Remove</button></div><% }) %></div><% } %>
+    <% if ((p.videos||[]).length < ctx.quotas.max_videos_per_product) { %>
+    <label>Upload video</label><input type="file" name="videos" accept="video/mp4,video/webm" multiple>
+    <label>…or YouTube link(s), one per line</label><textarea name="youtube" rows="2" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+    <% } else { %><p class="muted">Video limit reached for this product. Remove one to add another.</p><% } %>
+  </div>
+  <div class="card"><h2>Variants (size / color)</h2><p class="muted">Leave empty if the product has no options. Each variant can have its own price and stock. Product stock becomes the total of variants.</p>
+    <div class="vrow muted" style="font-weight:600"><span>Option name (e.g. Red / XL)</span><span>Price (optional)</span><span>Stock</span><span></span></div>
+    <div id="vars"><% variants.forEach(v=>{ %><div class="vrow"><input type="hidden" name="v_id" value="<%= v.id %>"><input name="v_name" value="<%= v.name %>"><input name="v_price" value="<%= v.price!=null?Number(v.price):'' %>" inputmode="decimal"><input name="v_stock" value="<%= v.stock %>" inputmode="numeric"><button type="button" class="btn gray sm" onclick="this.parentNode.remove()">✕</button></div><% }) %></div>
+    <button type="button" class="btn gray sm" id="addVar">+ Add variant</button>
+  </div>
+</div>
+<div>
+  <div class="card"><h2>Pricing</h2>
+    <label>Regular price (৳) *</label><input name="price" required inputmode="decimal" value="<%= p.price!=null?Number(p.price):'' %>">
+    <label>Sale price (৳)</label><input name="sale_price" inputmode="decimal" value="<%= p.sale_price!=null?Number(p.sale_price):'' %>" placeholder="Leave empty for no discount">
+    <label>Cost price (৳) — for profit reports</label><input name="cost_price" inputmode="decimal" value="<%= p.cost_price!=null?Number(p.cost_price):'' %>">
+    <% if (feat.flash_sale) { %><label>Flash sale ends at</label><input type="datetime-local" name="flash_ends_at" value="<%= fe %>"><% } %>
+  </div>
+  <div class="card"><h2>Inventory</h2>
+    <label class="inline"><input type="checkbox" name="track_stock" value="1" <%= p.track_stock?'checked':'' %>> Track stock</label>
+    <label>Stock quantity</label><input name="stock" inputmode="numeric" value="<%= p.stock||0 %>">
+    <label>Low-stock alert at</label><input name="low_stock_at" inputmode="numeric" value="<%= p.low_stock_at||5 %>">
+    <label class="inline"><input type="checkbox" name="allow_preorder" value="1" <%= p.allow_preorder?'checked':'' %>> Allow pre-order when out of stock</label>
+    <label>SKU</label><input name="sku" value="<%= p.sku||'' %>">
+  </div>
+  <div class="card"><h2>Organize</h2>
+    <label>Category</label><select name="category_id"><option value="">— None —</option><% cats.forEach(c=>{ %><option value="<%= c.id %>" <%= p.category_id===c.id?'selected':'' %>><%= c.name %></option><% }) %></select>
+    <label>Status</label><select name="status"><option value="active" <%= p.status==='active'?'selected':'' %>>Active (visible)</option><option value="hidden" <%= p.status==='hidden'?'selected':'' %>>Hidden</option></select>
+    <label class="inline"><input type="checkbox" name="featured" value="1" <%= p.featured?'checked':'' %>> Show in "Best picks" on home page</label>
+    <label>URL slug</label><input name="slug" value="<%= p.slug||'' %>" placeholder="auto from name">
+  </div>
+  <button class="btn" style="width:100%;justify-content:center;padding:12px">Save product</button>
+  <% if (p.id) { %><a class="btn gray mt" style="width:100%;justify-content:center" href="<%= base %>/product/<%= p.slug %>" target="_blank">View in store ↗</a><% } %>
+</div></div>
+</form>
+<% if (p.id) { %><form method="post" action="<%= base %>/admin/products/<%= p.id %>/delete" data-confirm="Delete this product permanently?" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red">Delete product</button></form><% } %>
+<script>
+document.getElementById('addVar').onclick=function(){var d=document.createElement('div');d.className='vrow';d.innerHTML='<input type="hidden" name="v_id" value=""><input name="v_name" placeholder="Red / XL"><input name="v_price" inputmode="decimal"><input name="v_stock" value="0" inputmode="numeric"><button type="button" class="btn gray sm" onclick="this.parentNode.remove()">✕</button>';document.getElementById('vars').appendChild(d)};
+document.querySelectorAll('[data-tag]').forEach(function(b){b.onclick=function(){var t=document.getElementById('desc'),s=t.selectionStart,e=t.selectionEnd,sel=t.value.slice(s,e)||'text',tag=b.dataset.tag;var w=tag==='li'?'<ul><li>'+sel+'</li></ul>':'<'+tag+'>'+sel+'</'+tag+'>';t.setRangeText(w,s,e,'end');t.focus()}});
+</script>
+<%- include('_bottom') %>

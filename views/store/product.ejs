@@ -1,0 +1,74 @@
+<%- include('_head', { ogType: 'product', ogImage: (p.images||[])[0] ? (pageUrl.split('/').slice(0,3).join('/') + p.images[0]) : null, metaDesc: p.short_desc }) %>
+<% const fp = finalPrice(p), off = offPct(p), imgs = (p.images&&p.images.length)?p.images:[pimg(p)]; %>
+<div class="wrap">
+  <div class="breadcrumb"><a href="<%= base %>/">Home</a> / <% if (cat) { %><a href="<%= base %>/category/<%= cat.slug %>"><%= cat.name %></a> / <% } %><%= p.name %></div>
+  <div class="pdp">
+    <div class="gallery">
+      <div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= p.name %>"></div>
+      <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt=""><% }) %></div><% } %>
+      <%- include('_videos', { vids: p.videos||[] }) %>
+    </div>
+    <div>
+      <% if (off) { %><span class="tag">Save <%= off %>%</span><% } %>
+      <h1 style="margin-top:10px"><%= p.name %></h1>
+      <% if (reviews.length) { %><div><span class="stars"><%= '★'.repeat(Math.round(avg)) %><%= '☆'.repeat(5-Math.round(avg)) %></span> <a href="#reviews" class="muted"><%= reviews.length %> reviews</a></div><% } %>
+      <div class="price" style="margin:14px 0"><b data-price><%= money(fp) %></b><% if (off) { %><s><%= money(p.price) %></s><% } %></div>
+      <% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date() && feat.flash_sale) { %><div class="flash" style="padding:12px 16px;display:flex;gap:12px;align-items:center;margin-bottom:12px"><b>⚡ Flash sale ends in</b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
+      <% if (p.short_desc) { %><p class="muted"><%= p.short_desc %></p><% } %>
+      <% if (p.track_stock) { %>
+        <% if (p.stock<=0 && !p.allow_preorder) { %><p style="color:#b91c1c;font-weight:700">Out of stock</p>
+        <% } else if (p.stock<=0) { %><p style="color:#b45309;font-weight:700">Available for pre-order</p>
+        <% } else if (p.stock<=p.low_stock_at) { %><p class="stockline" style="font-size:14px">🔥 Hurry, only <%= p.stock %> left in stock!</p>
+        <% } else { %><p style="color:#15803d;font-weight:600">✓ In stock</p><% } %>
+      <% } %>
+      <form method="post" action="<%= base %>/cart/add" id="buyForm">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pid" value="<%= p.id %>">
+        <% if (variants.length) { %>
+          <label>Choose option</label>
+          <div class="variants"><% variants.forEach((v,i)=>{ %><label><input type="radio" name="vid" value="<%= v.id %>" data-vprice="<%= v.price!=null?money(v.price):'' %>" <%= v.stock<=0 && p.track_stock && !p.allow_preorder ? 'disabled' : '' %> <%= i===0 && (v.stock>0||!p.track_stock||p.allow_preorder) ? 'checked':'' %>><span><%= v.name %><%= v.stock<=0 && p.track_stock ? ' (sold out)' : '' %></span></label><% }) %></div>
+        <% } %>
+        <label>Quantity</label>
+        <div class="qty"><button type="button" data-q="-1">−</button><input name="qty" value="1" inputmode="numeric"><button type="button" data-q="1">+</button></div>
+        <div class="buy-row">
+          <% if (inStock(p)) { %>
+          <button class="btn ghost lg" name="add" value="1" data-atc="<%= p.id %>">Add to cart</button>
+          <button class="btn lg" name="buy" value="1" data-atc="<%= p.id %>">Buy now</button>
+          <% } else { %><button class="btn lg" disabled>Sold out</button><% } %>
+        </div>
+      </form>
+      <% if (store.whatsapp) { %><a class="btn alt block" target="_blank" rel="noopener" href="https://wa.me/88<%= String(store.whatsapp).replace(/\D/g,'').replace(/^88/,'') %>?text=<%= encodeURIComponent('I want to order: '+p.name+' ('+pageUrl+')') %>">💬 Order on WhatsApp</a><% } %>
+      <% if (store.messenger) { %><a class="btn ghost block" style="margin-top:10px" target="_blank" rel="noopener" href="<%= /^https?:/.test(store.messenger)?store.messenger:'https://m.me/'+store.messenger %>">Chat on Messenger</a><% } %>
+      <div class="perks">
+        <div>🚚 Delivery: <%= money(store.delivery_inside||70) %> inside <%= store.inside_city||'Dhaka' %>, <%= money(store.delivery_outside||130) %> outside<%= store.free_delivery_above>0 ? ' · Free above '+money(store.free_delivery_above) : '' %></div>
+        <div>💵 Cash on delivery available</div>
+        <% if (store.emi_info) { %><div>💳 <%= store.emi_info %></div><% } %>
+        <% if (p.sku) { %><div class="muted">SKU: <%= p.sku %></div><% } %>
+      </div>
+      <div class="share">Share: <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(pageUrl) %>">Facebook</a><a target="_blank" rel="noopener" href="https://wa.me/?text=<%= encodeURIComponent(p.name+' '+pageUrl) %>">WhatsApp</a><a href="#" data-copy="<%= pageUrl %>">Copy link</a></div>
+    </div>
+  </div>
+  <div class="panel desc"><h3>Product details</h3><%- p.description || '<p class="muted">No description yet.</p>' %></div>
+
+  <% if (feat.reviews) { %>
+  <div class="panel" id="reviews" style="margin-top:20px">
+    <h3>Customer reviews (<%= reviews.length %>)</h3>
+    <% reviews.forEach(r=>{ %><div style="border-bottom:1px solid #f0f0f0;padding:12px 0"><span class="stars"><%= '★'.repeat(r.rating) %></span> <b><%= r.name %></b><p style="margin:6px 0"><%= r.body %></p><% if (r.image) { %><img src="<%= r.image %>" style="width:110px;border-radius:8px" alt=""><% } %></div><% }) %>
+    <form method="post" action="<%= base %>/product/<%= p.slug %>/review" style="margin-top:16px;max-width:520px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h4>Write a review</h4>
+      <div style="display:flex;gap:10px"><input name="name" placeholder="Your name" required><select name="rating" style="width:130px"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div>
+      <textarea name="body" rows="3" placeholder="How was the product?" style="margin-top:10px"></textarea>
+      <button class="btn" style="margin-top:10px">Submit review</button>
+    </form>
+  </div>
+  <% } %>
+
+  <% if (related.length) { %><section class="block"><div class="sec-head"><h2>You may also like</h2></div><div class="grid"><% related.forEach(p=>{ %><%- include('_card',{p}) %><% }) %></div></section><% } %>
+  <section class="block" data-recent style="display:none;padding-top:0"><div class="sec-head"><h2>Recently viewed</h2></div><div class="grid" data-recent-grid></div></section>
+</div>
+<script>
+window.KP_PRODUCT={id:<%= p.id %>,name:<%- JSON.stringify(p.name).replace(/</g,'\\u003c') %>,url:location.pathname,img:<%- JSON.stringify(imgs[0]) %>,price:<%- JSON.stringify(money(fp)) %>,value:<%= fp %>};
+if(window.fbq)fbq('track','ViewContent',{content_ids:['<%= p.id %>'],content_type:'product',value:<%= fp %>,currency:'BDT'},{eventID:'<%= eventId %>'});
+if(window.ttq)ttq.track('ViewContent',{content_id:'<%= p.id %>',value:<%= fp %>,currency:'BDT'});
+</script>
+<%- include('_foot') %>

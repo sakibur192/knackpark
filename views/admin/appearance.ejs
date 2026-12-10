@@ -1,0 +1,32 @@
+<%- include('_top') %>
+<% const o=overrides||{}, oc=o.colors||{}, of=o.fonts||{}, oh=o.hero||{}, os=theme.sections; const allFonts=[...new Set(Object.values(fonts).flatMap(f=>[f.heading,f.body]).concat(['Hind Siliguri','Roboto','Raleway','Merriweather','DM Sans']))]; %>
+<div class="card"><div class="flex" style="justify-content:space-between"><h2>Current theme: <%= theme.name %></h2><a class="btn gray" href="<%= localStoreUrl %>" target="_blank">Open store ↗</a></div>
+<p class="muted">Switching theme keeps all your products, orders, logo and settings. Tick "reset colors" to use the new theme's own colors.</p>
+<div class="tabs"><a href="?" class="<%= !cat?'on':'' %>">All (<%= themes.length %>)</a><% categories.forEach(c=>{ %><a href="?c=<%= c.key %>" class="<%= cat===c.key?'on':'' %>"><%= c.name %></a><% }) %></div>
+<div class="themes"><% themes.filter(t=>!cat||t.category===cat).forEach(t=>{ %>
+<div class="theme <%= tenant.theme_key===t.key?'on':'' %>"><div class="sw" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>);font-family:'<%= t.fonts.heading %>'"><%= t.name %></div>
+<div class="b"><a href="https://<%= config.platformDomain %>/preview/<%= t.key %>" target="_blank" class="muted">Preview</a>
+<% if (tenant.theme_key===t.key) { %><span class="pill active">In use</span><% } else { %><form method="post" action="<%= base %>/admin/appearance/theme" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="theme" value="<%= t.key %>"><label class="inline" style="margin:0;font-size:11px"><input type="checkbox" name="reset" value="1" checked>reset colors</label><button class="btn sm">Use</button></form><% } %></div></div><% }) %></div></div>
+
+<form id="customize" class="card" method="post" action="<%= base %>/admin/appearance" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h2>Customize your design</h2>
+<div class="row">
+  <div><h3>Logo & icon</h3><% if (theme.logo) { %><img src="<%= theme.logo %>" style="max-height:60px;background:#f3f4f6;padding:6px;border-radius:8px" alt=""><label class="inline"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label><% } %>
+    <label>Logo (PNG/WebP, transparent background is best)</label><input type="file" name="logo" accept="image/*"><label>Favicon / app icon (square)</label><input type="file" name="favicon" accept="image/*"></div>
+  <div><h3>Colors</h3><div class="row" style="grid-template-columns:1fr 1fr">
+    <div><label>Main color</label><input type="color" name="c_primary" value="<%= oc.primary||theme.colors.primary %>"></div><div><label>Accent color</label><input type="color" name="c_accent" value="<%= oc.accent||theme.colors.accent %>"></div>
+    <div><label>Background</label><input type="color" name="c_bg" value="<%= oc.bg||theme.colors.bg %>"></div><div><label>Text</label><input type="color" name="c_text" value="<%= oc.text||theme.colors.text %>"></div></div></div>
+  <div><h3>Fonts & style</h3>
+    <label>Heading font</label><select name="f_heading"><% allFonts.forEach(f=>{ %><option <%= (of.heading||theme.fonts.heading)===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <label>Body font</label><select name="f_body"><% allFonts.forEach(f=>{ %><option <%= (of.body||theme.fonts.body)===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <label>Layout style</label><select name="layout"><option value="">Theme default (<%= theme.layout %>)</option><% ['classic','boutique','tech','fresh'].forEach(l=>{ %><option value="<%= l %>" <%= o.layout===l?'selected':'' %>><%= l %></option><% }) %></select>
+    <label>Corner roundness (0–30 px)</label><input name="radius" value="<%= o.radius!=null?o.radius:'' %>" placeholder="<%= theme.radius %>" inputmode="numeric"></div>
+</div>
+<h3 class="mt">Home page hero</h3>
+<div class="row"><div><label>Headline</label><input name="hero_title" value="<%= oh.title||'' %>" placeholder="<%= theme.hero.title %>"></div><div><label>Sub-headline</label><input name="hero_subtitle" value="<%= oh.subtitle||'' %>" placeholder="<%= theme.hero.subtitle %>"></div><div><label>Button text</label><input name="hero_cta" value="<%= oh.cta||'' %>" placeholder="Shop now"></div></div>
+<div class="row"><div><label>Hero background image (optional, 1900×700)</label><input type="file" name="hero_image" accept="image/*"></div><% if (theme.hero.image) { %><div><img src="<%= theme.hero.image %>" style="height:60px;border-radius:8px" alt=""><label class="inline"><input type="checkbox" name="remove_hero" value="1"> Remove hero image</label></div><% } %></div>
+<h3 class="mt">Home page sections</h3>
+<div class="flex"><% [['categories','Category tiles'],['flash','Flash sale'],['featured','Best picks'],['promo','Promo blocks'],['newest','New arrivals'],['reviews','Customer reviews'],['trust','Trust badges']].forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="checkbox" name="s_<%= k %>" value="1" <%= os[k]?'checked':'' %>> <%= l %></label><% }) %></div>
+<details class="mt"><summary style="cursor:pointer;font-weight:600">Advanced: custom CSS</summary><textarea name="custom_css" rows="6" placeholder=".card h3{font-size:16px}"><%= o.custom_css||'' %></textarea></details>
+<button class="btn mt">Save design</button></form>
+<%- include('_bottom') %>

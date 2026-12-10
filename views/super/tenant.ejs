@@ -1,0 +1,43 @@
+<%- include('_top') %>
+<div class="flex" style="margin-bottom:12px"><a class="btn gray" href="/superadmin/tenants">← Stores</a><a class="btn gray" href="<%= storeUrl %>" target="_blank">Open store ↗</a>
+<form method="post" action="/superadmin/tenants/<%= t.id %>/login-as" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn dark">🔑 Log in as owner</button></form>
+<a class="btn green" target="_blank" href="https://wa.me/88<%= t.owner_phone %>">WhatsApp owner</a></div>
+<div class="stats"><div class="stat"><div class="l">Status</div><div class="v"><span class="pill <%= t.status %>" style="font-size:16px"><%= t.status %></span></div><div class="s">until <%= fmtDay(t.expires_at) %></div></div>
+<div class="stat"><div class="l">Orders (all time)</div><div class="v"><%= stats.orders %></div><div class="s">GMV <%= money(stats.gmv) %></div></div>
+<div class="stat"><div class="l">Products</div><div class="v"><%= stats.products %></div><div class="s"><%= stats.customers %> customers</div></div>
+<div class="stat"><div class="l">Storage</div><div class="v"><%= usage.storage_mb %> MB</div><div class="s">of <%= quotas.storage_mb %> MB</div></div></div>
+<div class="row" style="align-items:start">
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="info"><h2>Store info</h2>
+<label>Store name</label><input name="name" value="<%= t.name %>"><label>Store address (subdomain)</label><input name="slug" value="<%= t.slug %>">
+<label>Owner name</label><input name="owner_name" value="<%= t.owner_name||'' %>"><label>Owner phone</label><input name="owner_phone" value="<%= t.owner_phone||'' %>"><label>Owner email</label><input name="owner_email" value="<%= t.owner_email||'' %>">
+<label>Theme</label><select name="theme_key"><% themes.forEach(x=>{ %><option value="<%= x.key %>" <%= t.theme_key===x.key?'selected':'' %>><%= x.categoryName %> — <%= x.name %></option><% }) %></select>
+<label>Private notes (only super admins see)</label><textarea name="notes" rows="3"><%= t.notes||'' %></textarea><button class="btn mt">Save info</button></form>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="plan"><h2>Plan & status</h2>
+<label>Plan</label><select name="plan_id"><% plans.forEach(p=>{ %><option value="<%= p.id %>" <%= t.plan_id===p.id?'selected':'' %>><%= p.name %> (৳<%= Number(p.price) %>)</option><% }) %></select>
+<label>Status</label><select name="status"><% ['trial','active','suspended','expired'].forEach(s=>{ %><option <%= t.status===s?'selected':'' %>><%= s %></option><% }) %></select>
+<label>Expiry date</label><input type="date" name="expires_at" value="<%= t.expires_at?new Date(new Date(t.expires_at).getTime()+6*3600000).toISOString().slice(0,10):'' %>">
+<label>…or extend by days</label><select name="extend_days"><option value="">—</option><option value="7">+7 days</option><option value="30">+30 days</option><option value="90">+90 days</option><option value="365">+365 days</option></select>
+<p class="muted" style="font-size:12px">Suspended = storefront and admin blocked from selling. Expired = storefront paused after the grace period; owner can still log in to renew.</p>
+<button class="btn mt">Save plan</button></form>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="quotas"><h2>Resource allocation</h2><p class="muted">Leave empty to use the plan default. Values here override the plan for this store only.</p>
+<% Object.entries(QUOTA_KEYS).forEach(([k,l])=>{ const pv=plan?plan[k]:0; const ov=(t.quota_overrides||{})[k]; const pct=quotas[k]?Math.min(100,Math.round(usage[k]/quotas[k]*100)):0; %>
+<label><%= l %> <span class="muted" style="font-weight:400">(plan: <%= pv %> · used: <%= usage[k] %>)</span></label><input name="q_<%= k %>" value="<%= ov!=null?ov:'' %>" placeholder="<%= pv %>" inputmode="numeric"><div class="bar <%= pct>90?'bad':pct>70?'warn':'' %>" style="margin-top:4px"><i style="width:<%= pct %>%"></i></div><% }) %>
+<label class="inline"><input type="checkbox" name="reset_sms" value="1"> Reset SMS counter to 0</label><button class="btn mt">Save allocation</button></form>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="features"><h2>Features</h2><p class="muted">"Plan" follows the plan; On/Off overrides for this store.</p>
+<table><% Object.entries(FEATURES).forEach(([k,l])=>{ const o=(t.feature_overrides||{})[k]; %><tr><td><%= l %><div class="muted" style="font-size:12px">now: <%= features[k]?'on':'off' %></div></td><td><select name="f_<%= k %>" style="width:110px"><option value="inherit">Plan</option><option value="on" <%= o===true?'selected':'' %>>On</option><option value="off" <%= o===false?'selected':'' %>>Off</option></select></td></tr><% }) %></table><button class="btn mt">Save features</button></form>
+</div>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="lock">
+<div class="flex" style="justify-content:space-between"><h2>Storefront lock</h2><span class="pill <%= storeOpen?'active':'cancelled' %>"><%= storeOpen?'Storefront open':'Storefront locked' %></span></div>
+<p class="muted">Leave empty to use the platform default lock page. <a href="/superadmin/lock-preview?tenant=<%= t.id %>" target="_blank" style="text-decoration:underline">Preview this store's lock page</a></p>
+<div class="row"><div><label>Design</label><select name="lock_design"><option value="">Platform default</option><% Object.entries(LOCK_DESIGNS).forEach(([k,l])=>{ %><option value="<%= k %>" <%= t.lock_design===k?'selected':'' %>><%= l %></option><% }) %></select></div>
+<div><label>Title</label><input name="lock_title" value="<%= t.lock_title||'' %>"></div><div><label>Message</label><input name="lock_message" value="<%= t.lock_message||'' %>"></div></div>
+<div class="flex mt"><button class="btn">Save lock page</button><% if (storeOpen) { %><button class="btn red" name="lock_now" value="1">🔒 Lock storefront now</button><% } else { %><button class="btn green" name="unlock_now" value="1">🔓 Unlock now</button><% } %></div></form>
+<div class="row" style="align-items:start">
+<div class="card tbl"><h2>Store users</h2><table><% users.forEach(u=>{ %><tr><td><b><%= u.name %></b><div class="muted"><%= u.email %> · <%= u.role %><%= u.active?'':' · disabled' %></div><div class="muted" style="font-size:12px">last login <%= fmtDate(u.last_login) %></div></td><td><form method="post" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="user"><input type="hidden" name="user_id" value="<%= u.id %>"><input name="password" placeholder="New password" style="width:140px"><button class="btn gray sm">Set</button><button class="btn gray sm" name="toggle" value="1"><%= u.active?'Disable':'Enable' %></button></form></td></tr><% }) %></table></div>
+<div class="card tbl"><h2>Domains</h2><table><% doms.forEach(d=>{ %><tr><td><%= d.domain %></td><td><span class="pill <%= d.status %>"><%= d.status %></span></td></tr><% }) %></table><% if (!doms.length) { %><p class="muted">No custom domain.</p><% } %>
+<h2 class="mt">Payments</h2><table><% pays.forEach(p=>{ %><tr><td><%= fmtDay(p.created_at) %></td><td><%= money(p.amount) %></td><td><%= p.trx_id %></td><td><span class="pill <%= p.status %>"><%= p.status %></span></td></tr><% }) %></table></div></div>
+<div class="card tbl"><h2>Recent activity</h2><table><% logs.forEach(a=>{ %><tr><td class="muted"><%= fmtDate(a.created_at) %></td><td><%= a.actor_name||a.actor_type %></td><td><code><%= a.action %></code></td><td><%= a.detail %></td></tr><% }) %></table></div>
+<div class="card" style="border-color:#fecaca"><h2 style="color:#dc2626">Danger zone</h2>
+<form method="post" action="/superadmin/tenants/<%= t.id %>/reload-sample" class="flex" style="margin-bottom:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray">Load theme sample products again</button></form>
+<form method="post" action="/superadmin/tenants/<%= t.id %>/delete" class="flex" data-confirm="This deletes the store, all products, orders, customers and images. Continue?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="confirm" placeholder="Type <%= t.slug %> to confirm" style="max-width:260px"><button class="btn red">Delete store permanently</button></form></div>
+<%- include('_bottom') %>

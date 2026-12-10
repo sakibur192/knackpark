@@ -1,0 +1,4 @@
+<%- include('_top') %>
+<form class="flex" style="margin-bottom:12px"><input name="q" value="<%= query.q||'' %>" placeholder="Search action, detail, person" style="width:300px"><button class="btn gray">Search</button></form>
+<div class="card tbl"><table><tr><th>When</th><th>Store</th><th>Who</th><th>Action</th><th>Detail</th><th>IP</th></tr><% rows.forEach(a=>{ %><tr><td class="muted"><%= fmtDate(a.created_at) %></td><td><%= a.slug||'platform' %></td><td><%= a.actor_name||'' %> <span class="muted">(<%= a.actor_type %>)</span></td><td><code><%= a.action %></code></td><td><%= a.detail %></td><td class="muted"><%= a.ip %></td></tr><% }) %></table></div>
+<%- include('_bottom') %>

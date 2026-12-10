@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<div class="row" style="grid-template-columns:1fr 2fr;align-items:start">
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2><%= c.name||c.phone %></h2>
+<p><a href="tel:<%= c.phone %>"><%= c.phone %></a><br><span class="muted"><%= c.email||'' %></span><br><%= c.address||'' %></p>
+<p><b><%= c.order_count %></b> orders · <b><%= money(c.total_spent) %></b> spent<% if (c.referral_code) { %><br>Referral code: <b><%= c.referral_code %></b><% } %></p>
+<label>Name</label><input name="name" value="<%= c.name||'' %>">
+<% if (feat.loyalty) { %><label>Loyalty points</label><input name="points" value="<%= c.points %>"><% } else { %><input type="hidden" name="points" value="<%= c.points %>"><% } %>
+<% if (feat.fake_order) { %><label>Blacklist</label><select name="blacklisted"><option value="0">Not blacklisted</option><option value="1" <%= c.blacklisted?'selected':'' %>>Blacklisted (cannot order online)</option></select><label>Reason</label><input name="reason" value="<%= c.blacklist_reason||'' %>"><% } %>
+<button class="btn mt">Save</button></form>
+<div class="card tbl"><h2>Orders</h2><table><% orders.forEach(o=>{ %><tr><td><a href="<%= base %>/admin/orders/<%= o.id %>">#<%= o.order_no %></a></td><td><%= fmtDay(o.created_at) %></td><td><%= money(o.total) %></td><td><span class="pill <%= o.status %>"><%= o.status %></span></td></tr><% }) %></table></div></div>
+<%- include('_bottom') %>

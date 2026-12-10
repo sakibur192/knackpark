@@ -1,0 +1,8 @@
+<%- include('_head') %>
+<section style="background:#faf7ff"><div class="wrap"><form class="form" method="post" action="<%= action %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h1 style="font-size:28px">Verify your phone</h1><p class="muted">We sent a 6-digit code to <b><%= phone %></b>.</p>
+<% if (devOtp) { %><div class="ok">Test mode — your code is <b><%= devOtp %></b></div><% } %>
+<% if (error) { %><div class="err"><%= error %></div><% } %>
+<label>Code</label><input name="code" inputmode="numeric" maxlength="6" required autofocus>
+<button class="btn block lg" style="margin-top:16px">Verify & create store</button></form></div></section>
+<%- include('_foot') %>

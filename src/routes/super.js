@@ -1,0 +1,489 @@
+// Super admin: knackpark.com/superadmin
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const rateLimit = require('express-rate-limit');
+const config = require('../../config');
+const db = require('../db');
+const mw = require('../middleware');
+const platform = require('../services/platform');
+const provision = require('../services/provision');
+const domains = require('../services/domains');
+const { THEMES, THEME_MAP, CATEGORIES } = require('../themes');
+const U = require('../util');
+const { ssoUrl, storeBase } = require('./platform');
+
+const r = express.Router();
+const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: 20, standardHeaders: true, legacyHeaders: false });
+const log = (req, action, detail, tenantId = null) => U.audit(req, { tenantId, actorType: 'super', actorId: req.sadmin && req.sadmin.id, actorName: req.sadmin && req.sadmin.name, action, detail });
+
+r.get('/superadmin/login', (req, res) => res.render('super/login', { title: 'Super admin', error: null }));
+r.post('/superadmin/login', loginLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (await U.tooManyFailures('super', email, req.ip, 5, 30)) return res.status(429).render('super/login', { title: 'Super admin', error: 'Too many failed attempts. Wait 30 minutes.' });
+    const u = (await db.q('SELECT * FROM super_admins WHERE email=$1 AND active', [email])).rows[0];
+    const ok = u && await bcrypt.compare(String(req.body.password || ''), u.password_hash);
+    await U.logAttempt('super', email, req.ip, !!ok);
+    if (!ok) return res.status(401).render('super/login', { title: 'Super admin', error: 'Wrong email or password.' });
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+      req.session.sadmin = { id: u.id };
+      U.audit(req, { actorType: 'super', actorId: u.id, actorName: u.name, action: 'super.login' });
+      res.redirect('/superadmin');
+    });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/logout', (req, res) => { delete req.session.sadmin; res.redirect('/superadmin/login'); });
+
+r.use('/superadmin', mw.superAuth, async (req, res, next) => {
+  try {
+    res.locals.nav = req.path;
+    const c = await db.q(`SELECT (SELECT count(*) FROM platform_payments WHERE status='pending')::int pay,
+      (SELECT count(*) FROM tenant_domains WHERE status='verified')::int dom,
+      (SELECT count(*) FROM support_tickets WHERE status='open')::int tick`);
+    res.locals.badges = c.rows[0];
+    next();
+  } catch (e) { next(e); }
+});
+
+// ---------------- dashboard ----------------
+r.get('/superadmin', async (req, res, next) => {
+  try {
+    const [counts, revenue, signups, recent, expiring, storage, orders, plansMix] = await Promise.all([
+      db.q(`SELECT count(*)::int total, count(*) FILTER (WHERE status='active')::int active, count(*) FILTER (WHERE status='trial')::int trial,
+        count(*) FILTER (WHERE status='expired')::int expired, count(*) FILTER (WHERE status='suspended')::int suspended FROM tenants`),
+      db.q(`SELECT COALESCE(sum(amount) FILTER (WHERE reviewed_at >= date_trunc('month', now())),0)::float AS month,
+        COALESCE(sum(amount) FILTER (WHERE reviewed_at >= date_trunc('year', now())),0)::float AS year, COALESCE(sum(amount),0)::float total FROM platform_payments WHERE status='approved'`),
+      db.q(`SELECT to_char(d,'DD Mon') AS day, (SELECT count(*) FROM tenants t WHERE date_trunc('day', t.created_at)=d)::int n
+        FROM generate_series(date_trunc('day', now()) - interval '29 days', date_trunc('day', now()), interval '1 day') d ORDER BY d`),
+      db.q(`SELECT t.*, p.name AS plan FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id ORDER BY t.id DESC LIMIT 8`),
+      db.q(`SELECT t.*, p.name AS plan FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.status IN ('active','trial') AND t.expires_at < now() + interval '5 days' ORDER BY t.expires_at LIMIT 10`),
+      db.sq(`SELECT COALESCE(sum(bytes),0)::bigint b FROM media_files`),
+      db.sq(`SELECT count(*)::int n, COALESCE(sum(total),0)::float gmv FROM orders WHERE created_at >= date_trunc('month', now())`),
+      db.q(`SELECT p.name, count(t.id)::int n FROM plans p LEFT JOIN tenants t ON t.plan_id=p.id GROUP BY p.name ORDER BY n DESC`)
+    ]);
+    const dbSize = (await db.q('SELECT pg_database_size(current_database())::bigint b')).rows[0].b;
+    res.render('super/dashboard', { title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
+      storageMb: Math.round(Number(storage.rows[0].b) / 1048576), dbMb: Math.round(Number(dbSize) / 1048576), orders: orders.rows[0], plansMix: plansMix.rows });
+  } catch (e) { next(e); }
+});
+
+// ---------------- tenants ----------------
+r.get('/superadmin/tenants', async (req, res, next) => {
+  try {
+    const { page, limit, offset } = U.paginate(req, 40);
+    const params = []; const where = ['1=1'];
+    if (req.query.q) { params.push('%' + req.query.q + '%'); where.push(`(t.name ILIKE $${params.length} OR t.slug ILIKE $${params.length} OR t.owner_phone ILIKE $${params.length} OR t.owner_email ILIKE $${params.length})`); }
+    if (req.query.status) { params.push(req.query.status); where.push(`t.status=$${params.length}`); }
+    if (req.query.plan) { params.push(U.int(req.query.plan)); where.push(`t.plan_id=$${params.length}`); }
+    const total = (await db.q(`SELECT count(*)::int n FROM tenants t WHERE ${where.join(' AND ')}`, params)).rows[0].n;
+    params.push(limit, offset);
+    const rows = (await db.q(`SELECT t.*, p.name AS plan, (SELECT string_agg(domain, ', ') FROM tenant_domains d WHERE d.tenant_id=t.id AND d.status IN ('verified','active')) AS domains
+      FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
+    const plans = (await db.q('SELECT id, name FROM plans ORDER BY sort')).rows;
+    res.render('super/tenants', { title: 'Stores', rows, total, page, pages: Math.ceil(total / limit), query: req.query, plans });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/tenants/new', async (req, res, next) => {
+  try { res.render('super/tenant-new', { title: 'Create store', plans: (await db.q('SELECT * FROM plans ORDER BY sort')).rows, themes: THEMES, error: null, f: {} }); } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/new', async (req, res, next) => {
+  try {
+    const f = req.body;
+    const plans = (await db.q('SELECT * FROM plans ORDER BY sort')).rows;
+    const slug = U.slugify(f.slug || f.storeName).replace(/[^a-z0-9-]/g, '');
+    const fail = (error) => res.render('super/tenant-new', { title: 'Create store', plans, themes: THEMES, error, f });
+    if (!(await provision.slugAvailable(slug))) return fail('Store address is taken or not allowed.');
+    if (!U.validEmail(f.email) || !U.validPhone(f.phone) || String(f.password || '').length < 8) return fail('Valid email, phone and an 8+ char password are required.');
+    const plan = plans.find((p) => String(p.id) === String(f.plan_id));
+    if (!plan) return fail('Choose a plan.');
+    const { tenant } = await provision.createStore({ storeName: f.storeName, slug, ownerName: f.ownerName || f.storeName, email: f.email, phone: U.normPhone(f.phone), password: f.password, planCode: plan.code, themeKey: f.theme, status: f.status || 'active' });
+    if (f.days) await db.q(`UPDATE tenants SET expires_at = now() + ($1 || ' days')::interval, status=$2 WHERE id=$3`, [String(U.int(f.days, 30)), f.status || 'active', tenant.id]);
+    await log(req, 'tenant.create', slug, tenant.id);
+    res.redirect('/superadmin/tenants/' + tenant.id);
+  } catch (e) { next(e); }
+});
+
+r.get('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
+  try {
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [req.params.id])).rows[0];
+    if (!t) return res.redirect('/superadmin/tenants');
+    const plan = t.plan_id ? (await db.q('SELECT * FROM plans WHERE id=$1', [t.plan_id])).rows[0] : null;
+    const tdb = db.forTenant(t.id);
+    const [plans, users, doms, pays, usage, stats, logs] = await Promise.all([
+      db.q('SELECT * FROM plans ORDER BY sort'),
+      tdb.q('SELECT id,name,email,phone,role,active,last_login FROM tenant_users WHERE tenant_id=$1 ORDER BY id', [t.id]),
+      db.q('SELECT * FROM tenant_domains WHERE tenant_id=$1 ORDER BY id', [t.id]),
+      db.q('SELECT * FROM platform_payments WHERE tenant_id=$1 ORDER BY id DESC', [t.id]),
+      platform.usage(t),
+      tdb.one(`SELECT count(*)::int orders, COALESCE(sum(total),0)::float gmv, (SELECT count(*) FROM products WHERE tenant_id=$1)::int products, (SELECT count(*) FROM customers WHERE tenant_id=$1)::int customers FROM orders WHERE tenant_id=$1`, [t.id]),
+      db.q('SELECT * FROM audit_logs WHERE tenant_id=$1 ORDER BY id DESC LIMIT 40', [t.id])
+    ]);
+    res.render('super/tenant', { title: t.name, t, plan, plans: plans.rows, users: users.rows, doms: doms.rows, pays: pays.rows, usage, stats, logs: logs.rows,
+      quotas: platform.quotas(t, plan), features: platform.features(t, plan), LOCK_DESIGNS: platform.LOCK_DESIGNS, storeOpen: await platform.storeOpen(t), FEATURES: platform.FEATURES, QUOTA_KEYS: platform.QUOTA_KEYS, themes: THEMES, storeUrl: storeBase(req, t.slug) });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
+  try {
+    const b = req.body, id = U.int(req.params.id);
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [id])).rows[0];
+    if (!t) return res.redirect('/superadmin/tenants');
+    if (b.section === 'info') {
+      const slug = U.slugify(b.slug || t.slug).replace(/[^a-z0-9-]/g, '');
+      if (slug !== t.slug && !(await provision.slugAvailable(slug))) { req.flash('err', 'That store address is taken.'); return res.redirect('/superadmin/tenants/' + id); }
+      await db.q('UPDATE tenants SET name=$1, slug=$2, owner_name=$3, owner_phone=$4, owner_email=$5, notes=$6, theme_key=$7 WHERE id=$8',
+        [String(b.name).slice(0, 80), slug, b.owner_name, U.normPhone(b.owner_phone), String(b.owner_email || '').toLowerCase(), String(b.notes || '').slice(0, 4000), THEME_MAP[b.theme_key] ? b.theme_key : t.theme_key, id]);
+    }
+    if (b.section === 'plan') {
+      const status = ['trial', 'active', 'suspended', 'expired'].includes(b.status) ? b.status : t.status;
+      let expires = b.expires_at ? new Date(b.expires_at + 'T23:59:59+06:00') : t.expires_at;
+      if (b.extend_days) expires = new Date(Math.max(Date.now(), new Date(t.expires_at || Date.now()).getTime()) + U.int(b.extend_days) * 86400000);
+      await db.q('UPDATE tenants SET plan_id=$1, status=$2, expires_at=$3 WHERE id=$4', [U.int(b.plan_id) || t.plan_id, status, expires, id]);
+      await log(req, 'tenant.plan', `plan=${b.plan_id} status=${status} expires=${expires && new Date(expires).toISOString().slice(0, 10)}`, id);
+    }
+    if (b.section === 'quotas') {
+      const o = {};
+      for (const k of Object.keys(platform.QUOTA_KEYS)) if (b['q_' + k] !== '' && b['q_' + k] != null) o[k] = U.int(b['q_' + k]);
+      await db.q('UPDATE tenants SET quota_overrides=$1 WHERE id=$2', [JSON.stringify(o), id]);
+      if (b.reset_sms) await db.q('UPDATE tenants SET sms_used=0 WHERE id=$1', [id]);
+      await log(req, 'tenant.quotas', JSON.stringify(o), id);
+    }
+    if (b.section === 'features') {
+      const plan = (await db.q('SELECT features FROM plans WHERE id=$1', [t.plan_id])).rows[0] || { features: {} };
+      const o = {};
+      for (const k of Object.keys(platform.FEATURES)) {
+        const v = b['f_' + k]; // inherit | on | off
+        if (v === 'on') o[k] = true; else if (v === 'off') o[k] = false;
+      }
+      await db.q('UPDATE tenants SET feature_overrides=$1 WHERE id=$2', [JSON.stringify(o), id]);
+      await log(req, 'tenant.features', JSON.stringify(o), id);
+    }
+    if (b.section === 'lock') {
+      await db.q('UPDATE tenants SET lock_design=$1, lock_title=$2, lock_message=$3 WHERE id=$4',
+        [platform.LOCK_DESIGNS[b.lock_design] ? b.lock_design : null, String(b.lock_title || '').slice(0, 120) || null, String(b.lock_message || '').slice(0, 600) || null, id]);
+      if (b.lock_now) await db.q(`UPDATE tenants SET status='suspended' WHERE id=$1`, [id]);
+      if (b.unlock_now) await db.q(`UPDATE tenants SET status='active', expires_at=GREATEST(COALESCE(expires_at, now()), now() + interval '1 day') WHERE id=$1 AND status IN ('suspended','expired')`, [id]);
+      await log(req, 'tenant.lock_page', b.lock_now ? 'locked' : b.unlock_now ? 'unlocked' : 'updated', id);
+    }
+    if (b.section === 'user') {
+      const tdb = db.forTenant(id);
+      if (b.password && b.password.length >= 8) await tdb.q('UPDATE tenant_users SET password_hash=$1 WHERE tenant_id=$2 AND id=$3', [await bcrypt.hash(b.password, 12), id, U.int(b.user_id)]);
+      if (b.toggle) await tdb.q('UPDATE tenant_users SET active=NOT active WHERE tenant_id=$1 AND id=$2', [id, U.int(b.user_id)]);
+      await log(req, 'tenant.user_update', '#' + b.user_id, id);
+    }
+    mw.bust(id);
+    req.flash('ok', 'Saved.');
+    res.redirect('/superadmin/tenants/' + id);
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/:id(\\d+)/login-as', async (req, res, next) => {
+  try {
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [req.params.id])).rows[0];
+    const owner = t && await db.forTenant(t.id).one(`SELECT id FROM tenant_users WHERE tenant_id=$1 AND role='owner' ORDER BY id LIMIT 1`, [t.id]);
+    if (!owner) return res.redirect('/superadmin/tenants/' + req.params.id);
+    await log(req, 'tenant.login_as', t.slug, t.id);
+    res.redirect(await ssoUrl(req, t, owner.id, req.sadmin.id));
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/:id(\\d+)/delete', async (req, res, next) => {
+  try {
+    if (req.sadmin.role !== 'owner') return res.status(403).send('Only the owner super admin can delete stores.');
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [req.params.id])).rows[0];
+    if (!t || req.body.confirm !== t.slug) { req.flash('err', 'Type the store address exactly to confirm deletion.'); return res.redirect('/superadmin/tenants/' + req.params.id); }
+    await db.stx((c) => c.query('DELETE FROM tenants WHERE id=$1', [t.id]));
+    require('fs').rmSync(require('path').join(config.uploadsDir, String(t.id)), { recursive: true, force: true });
+    await log(req, 'tenant.delete', t.slug);
+    if (config.domains.mode === 'coolify') domains.scheduleSync();
+    req.flash('ok', `Store ${t.slug} and all its data were deleted.`);
+    res.redirect('/superadmin/tenants');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/:id(\\d+)/reload-sample', async (req, res, next) => {
+  try {
+    const t = (await db.q('SELECT t.*, p.single_product FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.id=$1', [req.params.id])).rows[0];
+    if (t) await provision.loadSample(t.id, t.theme_key, t.single_product);
+    res.redirect('/superadmin/tenants/' + req.params.id);
+  } catch (e) { next(e); }
+});
+
+// Preview of the lock page (expired / suspended stores)
+r.get('/superadmin/lock-preview', async (req, res, next) => {
+  try {
+    const ps = await platform.settings();
+    let t = req.query.tenant ? (await db.q('SELECT * FROM tenants WHERE id=$1', [U.int(req.query.tenant)])).rows[0] : null;
+    const lock = t ? await require('./store').lockInfo(t) : { design: ps.lock_design, title: ps.lock_title, message: ps.lock_message, showContact: ps.lock_show_contact === '1' };
+    if (platform.LOCK_DESIGNS[req.query.design]) lock.design = req.query.design;
+    let store = { store_name: 'Your Store', phone: '01XXXXXXXXX', whatsapp: '01XXXXXXXXX' }, theme = null;
+    if (t) { const ctx = await mw.buildContext(t); store = ctx.settings; theme = ctx.theme; }
+    res.render('store/closed', { title: 'Lock page preview', lock, store, theme });
+  } catch (e) { next(e); }
+});
+
+// ---------------- plans ----------------
+r.get('/superadmin/plans', async (req, res, next) => {
+  try {
+    const rows = (await db.q('SELECT p.*, (SELECT count(*) FROM tenants t WHERE t.plan_id=p.id)::int tenants FROM plans p ORDER BY sort, price')).rows;
+    res.render('super/plans', { title: 'Plans', rows, edit: rows.find((x) => String(x.id) === req.query.edit) || (req.query.new ? { features: platform.ALL_ON, period_days: 30 } : null), FEATURES: platform.FEATURES, QUOTA_KEYS: platform.QUOTA_KEYS });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/plans', mw.superRole(), async (req, res, next) => {
+  try {
+    const b = req.body, id = U.int(b.id);
+    const features = Object.fromEntries(Object.keys(platform.FEATURES).map((k) => [k, !!b['f_' + k]]));
+    const optNum = (v) => (v === '' || v == null ? null : U.num(v));
+    const cols = {
+      code: U.slugify(b.code).replace(/-/g, '_'), name: String(b.name).slice(0, 60),
+      price: U.num(b.price), monthly_enabled: !!b.monthly_enabled, price_quarterly: optNum(b.price_quarterly), price_yearly: optNum(b.price_yearly),
+      trial_days: b.trial_days === '' ? null : U.int(b.trial_days), period_days: 30,
+      single_product: !!b.single_product, features: JSON.stringify(features), is_public: !!b.is_public, sort: U.int(b.sort)
+    };
+    for (const k of Object.keys(platform.QUOTA_KEYS)) cols[k] = U.int(b[k]);
+    const keys = Object.keys(cols), vals = Object.values(cols);
+    if (id) await db.q(`UPDATE plans SET ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} WHERE id=$${keys.length + 1}`, [...vals, id]);
+    else await db.q(`INSERT INTO plans(${keys.join(',')}) VALUES (${keys.map((k, i) => '$' + (i + 1)).join(',')})`, vals);
+    await log(req, 'plan.save', vals[0]);
+    const ids = (await db.q('SELECT id FROM tenants')).rows; ids.forEach((x) => mw.bust(x.id));
+    req.flash('ok', 'Plan saved. Changes apply to every store on this plan.');
+    res.redirect('/superadmin/plans');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/plans/:id(\\d+)/delete', mw.superRole(), async (req, res, next) => {
+  try {
+    const n = (await db.q('SELECT count(*)::int n FROM tenants WHERE plan_id=$1', [req.params.id])).rows[0].n;
+    if (n) req.flash('err', `${n} store(s) use this plan. Move them first, or hide the plan instead.`);
+    else await db.q('DELETE FROM plans WHERE id=$1', [req.params.id]);
+    res.redirect('/superadmin/plans');
+  } catch (e) { next(e); }
+});
+
+// ---------------- themes ----------------
+r.get('/superadmin/themes', async (req, res, next) => {
+  try {
+    const rows = (await db.q(`SELECT th.*, (SELECT count(*) FROM tenants t WHERE t.theme_key=th.key)::int used FROM themes th ORDER BY sort`)).rows;
+    res.render('super/themes', { title: 'Themes', rows, THEME_MAP, categories: CATEGORIES });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/themes/:key', async (req, res, next) => {
+  try { await db.q('UPDATE themes SET enabled=NOT enabled WHERE key=$1', [req.params.key]); await log(req, 'theme.toggle', req.params.key); res.redirect('/superadmin/themes'); } catch (e) { next(e); }
+});
+
+// ---------------- domains ----------------
+r.get('/superadmin/domains', async (req, res, next) => {
+  try {
+    const rows = (await db.q(`SELECT d.*, t.name, t.slug FROM tenant_domains d JOIN tenants t ON t.id=d.tenant_id ORDER BY d.status='verified' DESC, d.id DESC`)).rows;
+    res.render('super/domains', { title: 'Custom domains', rows, list: (await domains.desiredDomainList()).join(','), mode: config.domains.mode, cfg: config.domains });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/domains/:id(\\d+)', async (req, res, next) => {
+  try {
+    const row = (await db.q('SELECT * FROM tenant_domains WHERE id=$1', [req.params.id])).rows[0];
+    if (row) {
+      if (req.body.action === 'recheck') { const v = await domains.verify(row); req.flash(v.ok ? 'ok' : 'err', `${row.domain}: ${v.ok ? 'DNS OK' : v.error}`); }
+      if (req.body.action === 'activate') await db.q(`UPDATE tenant_domains SET status='active', last_error=NULL WHERE id=$1`, [row.id]);
+      if (req.body.action === 'deactivate') await db.q(`UPDATE tenant_domains SET status='pending' WHERE id=$1`, [row.id]);
+      if (req.body.action === 'delete') await db.q('DELETE FROM tenant_domains WHERE id=$1', [row.id]);
+      mw.bust(row.tenant_id);
+      await log(req, 'domain.' + req.body.action, row.domain, row.tenant_id);
+    }
+    res.redirect('/superadmin/domains');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/domains-sync', async (req, res, next) => {
+  try {
+    try { const x = await domains.syncCoolify(); if (x.skipped) req.flash('err', 'Coolify mode is off or token/appUuid missing in config.js'); else { await db.q(`UPDATE tenant_domains SET status='active' WHERE status='verified'`); req.flash('ok', 'Coolify updated and redeploy started.'); } } catch (e) { req.flash('err', e.message); }
+    res.redirect('/superadmin/domains');
+  } catch (e) { next(e); }
+});
+
+// ---------------- payments ----------------
+r.get('/superadmin/payments', async (req, res, next) => {
+  try {
+    const status = req.query.status || 'pending';
+    const rows = (await db.q(`SELECT p.*, t.name AS store, t.slug, t.expires_at, pl.name AS plan_name, pl.period_days FROM platform_payments p JOIN tenants t ON t.id=p.tenant_id
+      LEFT JOIN plans pl ON pl.id=p.plan_id WHERE ($1='all' OR p.status=$1) ORDER BY p.id DESC LIMIT 300`, [status])).rows;
+    res.render('super/payments', { title: 'Payments', rows, status, tenants: (await db.q('SELECT id, name, slug FROM tenants ORDER BY name')).rows, plans: (await db.q('SELECT * FROM plans ORDER BY sort')).rows });
+  } catch (e) { next(e); }
+});
+async function approvePayment(req, p) {
+  const plan = (await db.q('SELECT * FROM plans WHERE id=$1', [p.plan_id])).rows[0];
+  const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [p.tenant_id])).rows[0];
+  let days;
+  const per = platform.PERIODS[p.period];
+  if (per) {
+    const qty = Math.max(1, parseInt(String(p.note || '').match(/^(\d+)x/) ? String(p.note).match(/^(\d+)x/)[1] : '1', 10));
+    days = per.days * qty;
+  } else {
+    days = Math.max(1, Math.round(Number(p.amount) / Math.max(1, Number(plan.price)))) * 30;
+  }
+  const start = Math.max(Date.now(), new Date(t.expires_at || Date.now()).getTime());
+  const expires = new Date(start + days * 86400000);
+  await db.q(`UPDATE tenants SET plan_id=$1, status='active', expires_at=$2 WHERE id=$3`, [plan.id, expires, t.id]);
+  await db.q(`UPDATE platform_payments SET status='approved', reviewed_by=$1, reviewed_at=now() WHERE id=$2`, [req.sadmin.id, p.id]);
+  mw.bust(t.id);
+  await log(req, 'payment.approve', `${p.trx_id || ''} ৳${p.amount} -> ${plan.code} +${days}d until ${expires.toISOString().slice(0, 10)}`, t.id);
+}
+r.post('/superadmin/payments/:id(\\d+)', mw.superRole('billing'), async (req, res, next) => {
+  try {
+    const p = (await db.q('SELECT * FROM platform_payments WHERE id=$1', [req.params.id])).rows[0];
+    if (p && p.status === 'pending') {
+      if (req.body.action === 'approve') await approvePayment(req, p);
+      if (req.body.action === 'reject') {
+        await db.q(`UPDATE platform_payments SET status='rejected', note=$1, reviewed_by=$2, reviewed_at=now() WHERE id=$3`, [String(req.body.note || '').slice(0, 200), req.sadmin.id, p.id]);
+        await log(req, 'payment.reject', p.trx_id, p.tenant_id);
+      }
+    }
+    res.redirect('/superadmin/payments');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/payments/manual', mw.superRole('billing'), async (req, res, next) => {
+  try {
+    const b = req.body;
+    const plan = (await db.q('SELECT * FROM plans WHERE id=$1', [U.int(b.plan_id)])).rows[0];
+    const period = platform.PERIODS[b.period] ? b.period : 'monthly';
+    const qty = Math.min(24, Math.max(1, U.int(b.qty, 1)));
+    const amount = b.amount !== '' && b.amount != null ? U.num(b.amount) : (Number(plan[platform.PERIODS[period].col] || 0) * qty);
+    const p = (await db.q(`INSERT INTO platform_payments(tenant_id,plan_id,amount,method,sender,trx_id,note,period) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [U.int(b.tenant_id), plan.id, amount, b.method || 'cash', U.normPhone(b.sender) || null, String(b.trx_id || '').trim() || null, `${qty}x ${period} (added by super admin)`, period])).rows[0];
+    await approvePayment(req, p);
+    req.flash('ok', 'Payment recorded and store extended.');
+    res.redirect('/superadmin/payments?status=approved');
+  } catch (e) { next(e); }
+});
+
+// ---------------- support & announcements ----------------
+r.get('/superadmin/support', async (req, res, next) => {
+  try {
+    const rows = (await db.sq(`SELECT s.*, t.name AS store, t.slug FROM support_tickets s JOIN tenants t ON t.id=s.tenant_id ORDER BY (s.status='open') DESC, s.updated_at DESC LIMIT 200`)).rows;
+    let open = null, msgs = [];
+    if (req.query.t) { open = rows.find((x) => String(x.id) === req.query.t); if (open) msgs = (await db.sq('SELECT * FROM ticket_messages WHERE ticket_id=$1 ORDER BY id', [open.id])).rows; }
+    res.render('super/support', { title: 'Support tickets', rows, open, msgs });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/support/:id(\\d+)', async (req, res, next) => {
+  try {
+    const t = (await db.sq('SELECT * FROM support_tickets WHERE id=$1', [req.params.id])).rows[0];
+    if (t) {
+      if (req.body.body) await db.sq('INSERT INTO ticket_messages(tenant_id,ticket_id,from_super,author,body) VALUES ($1,$2,true,$3,$4)', [t.tenant_id, t.id, req.sadmin.name, String(req.body.body).slice(0, 5000)]);
+      await db.sq('UPDATE support_tickets SET status=$1, updated_at=now() WHERE id=$2', [req.body.close ? 'closed' : 'answered', t.id]);
+    }
+    res.redirect('/superadmin/support?t=' + req.params.id);
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/announcements', async (req, res, next) => {
+  try { res.render('super/announcements', { title: 'Announcements', rows: (await db.q('SELECT * FROM announcements ORDER BY id DESC')).rows }); } catch (e) { next(e); }
+});
+r.post('/superadmin/announcements', async (req, res, next) => {
+  try {
+    const b = req.body;
+    if (b.id && b.action === 'toggle') await db.q('UPDATE announcements SET active=NOT active WHERE id=$1', [U.int(b.id)]);
+    else if (b.id && b.action === 'delete') await db.q('DELETE FROM announcements WHERE id=$1', [U.int(b.id)]);
+    else if (b.title) await db.q('INSERT INTO announcements(title,body,level) VALUES ($1,$2,$3)', [String(b.title).slice(0, 150), String(b.body || '').slice(0, 2000), ['info', 'warn', 'success'].includes(b.level) ? b.level : 'info']);
+    res.redirect('/superadmin/announcements');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/broadcast-sms', mw.superRole(), async (req, res, next) => {
+  try {
+    const { sendSms } = require('../services/integrations');
+    const msg = String(req.body.message || '').slice(0, 300);
+    const status = req.body.status || 'all';
+    const rows = (await db.q(`SELECT owner_phone FROM tenants WHERE owner_phone IS NOT NULL AND ($1='all' OR status=$1)`, [status])).rows;
+    let n = 0;
+    for (const t of rows) { if (msg && U.validPhone(t.owner_phone)) { await sendSms(null, t.owner_phone, msg); n++; } }
+    await log(req, 'broadcast.sms', `${n} stores: ${msg.slice(0, 60)}`);
+    req.flash('ok', `SMS sent to ${n} store owners.`);
+    res.redirect('/superadmin/announcements');
+  } catch (e) { next(e); }
+});
+
+// ---------------- usage & security ----------------
+r.get('/superadmin/usage', async (req, res, next) => {
+  try {
+    const rows = (await db.sq(`SELECT t.id, t.name, t.slug, t.status, p.name AS plan, p.storage_mb, p.max_products, p.max_orders_month, t.quota_overrides,
+      (SELECT COALESCE(sum(bytes),0) FROM media_files m WHERE m.tenant_id=t.id)::bigint bytes,
+      (SELECT count(*) FROM products x WHERE x.tenant_id=t.id)::int products,
+      (SELECT count(*) FROM orders o WHERE o.tenant_id=t.id AND o.created_at >= date_trunc('month', now()))::int orders_month,
+      t.sms_used FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id ORDER BY bytes DESC LIMIT 300`)).rows;
+    rows.forEach((x) => {
+      const q = platform.quotas(x, x);
+      x.q = q; x.mb = Math.round(Number(x.bytes) / 1048576 * 10) / 10;
+      x.pct = q.storage_mb ? Math.round(x.mb / q.storage_mb * 100) : 0;
+    });
+    res.render('super/usage', { title: 'Usage & resources', rows });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/security', async (req, res, next) => {
+  try {
+    const [fails, locked, logs] = await Promise.all([
+      db.q(`SELECT scope, identifier, ip, count(*)::int n, max(created_at) last FROM login_attempts WHERE NOT success AND created_at > now() - interval '24 hours' GROUP BY 1,2,3 ORDER BY n DESC LIMIT 50`),
+      db.q(`SELECT scope, identifier, count(*)::int n FROM login_attempts WHERE NOT success AND created_at > now() - interval '15 minutes' GROUP BY 1,2 HAVING count(*) >= 5`),
+      db.q(`SELECT * FROM audit_logs ORDER BY id DESC LIMIT 200`)
+    ]);
+    const role = (await db.q('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user')).rows[0] || {};
+    const rls = (await db.q(`SELECT count(*)::int n FROM pg_class WHERE relrowsecurity AND relforcerowsecurity AND relname = ANY($1)`, [db.TENANT_TABLES])).rows[0].n;
+    const checks = [
+      { ok: rls === db.TENANT_TABLES.length, label: `Row-Level Security enabled on ${rls}/${db.TENANT_TABLES.length} tenant tables` },
+      { ok: !role.rolsuper && !role.rolbypassrls, label: 'App connects with a non-superuser database role (RLS enforced by PostgreSQL)', fix: 'See README → Hardening to create a dedicated role.' },
+      { ok: !/CHANGE_ME/.test(config.sessionSecret), label: 'Session secret changed from default', fix: 'Edit sessionSecret in config.js' },
+      { ok: !/CHANGE_ME/.test(config.encryptionKey), label: 'Encryption key changed from default', fix: 'Edit encryptionKey in config.js (before any store saves keys)' },
+      { ok: !config.devMode, label: 'Dev mode is off', fix: 'Set devMode: false in config.js' },
+      { ok: config.sms.enabled, label: 'SMS gateway configured (OTP + order SMS)', fix: 'Fill sms.urlTemplate in config.js' },
+      { ok: config.domains.serverIp !== '0.0.0.0', label: 'Server IP set for custom domain checks', fix: 'Set domains.serverIp in config.js' }
+    ];
+    res.render('super/security', { title: 'Security center', fails: fails.rows, locked: locked.rows, logs: logs.rows, checks });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/audit', async (req, res, next) => {
+  try {
+    const params = []; let where = '1=1';
+    if (req.query.q) { params.push('%' + req.query.q + '%'); where = '(action ILIKE $1 OR detail ILIKE $1 OR actor_name ILIKE $1)'; }
+    const rows = (await db.q(`SELECT a.*, t.slug FROM audit_logs a LEFT JOIN tenants t ON t.id=a.tenant_id WHERE ${where} ORDER BY a.id DESC LIMIT 500`, params)).rows;
+    res.render('super/audit', { title: 'Audit log', rows, query: req.query });
+  } catch (e) { next(e); }
+});
+
+// ---------------- settings & team ----------------
+r.get('/superadmin/settings', async (req, res, next) => {
+  try {
+    res.render('super/settings', { title: 'Platform settings', LOCK_DESIGNS: platform.LOCK_DESIGNS, s: await platform.settings(), admins: (await db.q('SELECT id,name,email,role,active FROM super_admins ORDER BY id')).rows, cfg: { sms: config.sms.enabled, mode: config.domains.mode, devMode: config.devMode } });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/settings', mw.superRole(), async (req, res, next) => {
+  try {
+    const b = req.body;
+    const keys = ['trial_days', 'grace_days', 'delete_after_days', 'bkash_number', 'nagad_number', 'rocket_number', 'support_phone', 'support_whatsapp', 'support_email', 'lock_title', 'lock_message'];
+    const obj = Object.fromEntries(keys.map((k) => [k, String(b[k] || '').trim().slice(0, 200)]));
+    ['signup_open', 'require_otp', 'maintenance', 'footer_branding', 'lock_show_contact'].forEach((k) => { obj[k] = b[k] ? '1' : '0'; });
+    obj.lock_design = platform.LOCK_DESIGNS[b.lock_design] ? b.lock_design : 'construction';
+    await platform.setSettings(obj);
+    await log(req, 'platform.settings');
+    req.flash('ok', 'Platform settings saved.');
+    res.redirect('/superadmin/settings');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/admins', mw.superRole(), async (req, res, next) => {
+  try {
+    const b = req.body;
+    if (b.id && b.action === 'toggle' && U.int(b.id) !== req.sadmin.id) await db.q('UPDATE super_admins SET active=NOT active WHERE id=$1', [U.int(b.id)]);
+    else if (b.email && b.password && b.password.length >= 10) {
+      await db.q('INSERT INTO super_admins(name,email,password_hash,role) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING',
+        [String(b.name || b.email).slice(0, 60), b.email.toLowerCase(), await bcrypt.hash(b.password, 12), ['owner', 'support', 'billing'].includes(b.role) ? b.role : 'support']);
+    } else req.flash('err', 'Email and a 10+ character password are required.');
+    await log(req, 'super.admins', b.email || '#' + b.id);
+    res.redirect('/superadmin/settings');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/password', async (req, res, next) => {
+  try {
+    const u = (await db.q('SELECT * FROM super_admins WHERE id=$1', [req.sadmin.id])).rows[0];
+    if (!(await bcrypt.compare(String(req.body.current || ''), u.password_hash)) || String(req.body.password || '').length < 10) {
+      req.flash('err', 'Current password wrong, or new password shorter than 10 characters.');
+    } else {
+      await db.q('UPDATE super_admins SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(req.body.password, 12), u.id]);
+      await log(req, 'super.password');
+      req.flash('ok', 'Password changed.');
+    }
+    res.redirect('/superadmin/settings');
+  } catch (e) { next(e); }
+});
+
+module.exports = r;

@@ -1,0 +1,42 @@
+<%- include('_top') %>
+<div class="flex noprint" style="margin-bottom:12px"><a class="btn gray" href="<%= base %>/admin/orders">← Orders</a><a class="btn gray" href="<%= base %>/admin/orders/<%= o.id %>/invoice" target="_blank">🖨 Invoice</a><a class="btn gray" href="<%= base %>/admin/orders/<%= o.id %>/invoice?slip=1" target="_blank">📦 Packing slip</a><a class="btn gray" href="tel:<%= o.phone %>">📞 Call</a><a class="btn gray" target="_blank" href="https://wa.me/88<%= o.phone %>?text=<%= encodeURIComponent('Hello '+o.name+', about your order #'+o.order_no+' from '+store.store_name) %>">💬 WhatsApp</a></div>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div>
+  <div class="card"><div class="flex" style="justify-content:space-between"><h2>Order #<%= o.order_no %></h2><span class="pill <%= o.status %>"><%= o.status %></span></div>
+    <p class="muted"><%= fmtDate(o.created_at) %> · IP <%= o.ip||'—' %></p>
+    <table><tr><th>Item</th><th>Price</th><th>Qty</th><th class="right">Total</th></tr><% items.forEach(i=>{ %><tr><td><%= i.name %><% if (i.variant_name) { %><div class="muted"><%= i.variant_name %></div><% } %></td><td><%= money(i.price) %></td><td><%= i.qty %></td><td class="right"><%= money(i.price*i.qty) %></td></tr><% }) %>
+    <tr><td colspan="3">Subtotal</td><td class="right"><%= money(o.subtotal) %></td></tr><% if (Number(o.discount)) { %><tr><td colspan="3">Discount <%= o.coupon_code?'('+o.coupon_code+')':'' %></td><td class="right">−<%= money(o.discount) %></td></tr><% } %>
+    <tr><td colspan="3">Delivery (<%= o.zone %>)</td><td class="right"><%= money(o.delivery_charge) %></td></tr><tr><td colspan="3"><b>Total</b></td><td class="right"><b style="font-size:18px"><%= money(o.total) %></b></td></tr>
+    <% if (Number(o.advance_paid)) { %><tr><td colspan="3">Advance paid</td><td class="right">−<%= money(o.advance_paid) %></td></tr><tr><td colspan="3"><b>To collect</b></td><td class="right"><b><%= money(o.total-o.advance_paid) %></b></td></tr><% } %>
+    <% if (Number(o.cashback)) { %><tr><td colspan="3">Cashback (points on delivery)</td><td class="right"><%= Number(o.cashback) %></td></tr><% } %>
+    <tr><td colspan="3" class="muted">Profit (after cost & delivery)</td><td class="right muted"><%= money(o.total - o.delivery_charge - o.cost_total) %></td></tr></table>
+  </div>
+  <form class="card" method="post" action="<%= base %>/admin/orders/<%= o.id %>/edit"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Customer & delivery</h2>
+    <div class="row"><div><label>Name</label><input name="name" value="<%= o.name %>"></div><div><label>Phone</label><input name="phone" value="<%= o.phone %>"></div></div>
+    <label>Address</label><textarea name="address" rows="2"><%= o.address %></textarea>
+    <div class="row"><div><label>Delivery charge</label><input name="delivery_charge" value="<%= Number(o.delivery_charge) %>"></div><div><label>Discount</label><input name="discount" value="<%= Number(o.discount) %>"></div></div>
+    <label>Note</label><input name="note" value="<%= o.note||'' %>"><button class="btn gray mt">Save changes</button></form>
+  <div class="card"><h2>Timeline</h2><% events.forEach(e=>{ %><div style="padding:6px 0;border-bottom:1px solid #f2f3f6"><span class="pill <%= e.status %>"><%= e.status %></span> <%= e.note||'' %> <span class="muted">· <%= e.by_user||'' %> · <%= fmtDate(e.created_at) %></span></div><% }) %></div>
+</div>
+<div>
+  <form class="card" method="post" action="<%= base %>/admin/orders/<%= o.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Update status</h2>
+    <select name="status"><% statuses.forEach(s=>{ %><option value="<%= s %>" <%= s===o.status?'selected':'' %>><%= s %></option><% }) %></select>
+    <label>Note (optional)</label><input name="note"><button class="btn mt" style="width:100%;justify-content:center">Update</button>
+    <p class="muted" style="font-size:12px">Cancelled/returned puts stock back automatically.<%= store.order_sms?' Customer gets an SMS on confirmed, shipped and delivered.':'' %></p></form>
+  <% if (feat.fake_order) { %><div class="card"><h2>Fake-order check</h2>
+    <div class="flex"><span class="risk <%= o.risk_score>=60?'h':o.risk_score>=30?'m':'l' %>" style="font-size:28px"><%= o.risk_score %></span><span class="muted">/100 risk</span></div>
+    <p class="muted"><%= o.risk_notes||'No warning signs.' %></p>
+    <p>This phone: <b><%= history.total %></b> other orders · <b style="color:#16a34a"><%= history.delivered %></b> delivered · <b style="color:#dc2626"><%= history.bad %></b> returned/cancelled</p>
+    <% if (cust) { %><a class="btn gray sm" href="<%= base %>/admin/customers/<%= cust.id %>"><%= cust.blacklisted?'⛔ Blacklisted — view':'View customer / blacklist' %></a><% } %></div><% } %>
+  <form class="card" method="post" action="<%= base %>/admin/orders/<%= o.id %>/payment"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Payment</h2>
+    <p>Method: <b><%= o.payment_method.toUpperCase() %></b><%= o.payment_trx?' · TrxID '+o.payment_trx:'' %></p>
+    <select name="payment_status"><option value="unpaid" <%= o.payment_status==='unpaid'?'selected':'' %>>Unpaid</option><option value="partial" <%= o.payment_status==='partial'?'selected':'' %>>Partially paid (advance)</option><option value="paid" <%= o.payment_status==='paid'?'selected':'' %>>Paid</option></select>
+    <label>Advance paid (৳)</label><input name="advance_paid" value="<%= Number(o.advance_paid) %>"><label>TrxID</label><input name="payment_trx" value="<%= o.payment_trx||'' %>"><button class="btn gray mt">Save payment</button></form>
+  <% if (feat.courier) { %><div class="card"><h2>Courier</h2>
+    <% if (o.tracking_code) { %><p><b><%= o.courier %></b> · <%= o.tracking_code %> <% if (trackUrl) { %><a href="<%= trackUrl %>" target="_blank" style="text-decoration:underline">track</a><% } %></p>
+      <% if (o.courier==='steadfast') { %><form method="post" action="<%= base %>/admin/orders/<%= o.id %>/courier-sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray sm">Refresh status from Steadfast</button></form><% } %>
+    <% } else if (couriers.length) { %><form method="post" action="<%= base %>/admin/orders/<%= o.id %>/courier" data-confirm="Send this parcel to the courier now?"><input type="hidden" name="_csrf" value="<%= csrf %>"><select name="courier"><% couriers.forEach(c=>{ %><option value="<%= c %>"><%= c[0].toUpperCase()+c.slice(1) %></option><% }) %></select><button class="btn mt" style="width:100%;justify-content:center">Book courier (COD <%= money(o.total-o.advance_paid) %>)</button></form>
+    <% } else { %><p class="muted">Connect Steadfast, Pathao or RedX in <a href="<%= base %>/admin/settings?tab=courier" style="text-decoration:underline">Settings → Courier</a> to book in one click.</p><% } %>
+    <details class="mt"><summary class="muted" style="cursor:pointer">Enter tracking manually</summary><form method="post" action="<%= base %>/admin/orders/<%= o.id %>/courier"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="manual" value="1"><label>Courier</label><input name="courier" value="<%= o.courier||'' %>"><label>Tracking code</label><input name="tracking_code" value="<%= o.tracking_code||'' %>"><button class="btn gray mt">Save</button></form></details></div><% } %>
+</div></div>
+<%- include('_bottom') %>

@@ -1,0 +1,31 @@
+<%- include('_top') %>
+<div class="flex" style="justify-content:space-between;margin-bottom:12px">
+  <form class="flex" method="get"><input name="q" placeholder="Search name or SKU" value="<%= query.q||'' %>" style="width:220px">
+    <select name="cat" style="width:170px"><option value="">All categories</option><% cats.forEach(c=>{ %><option value="<%= c.id %>" <%= String(query.cat)===String(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+    <select name="status" style="width:120px"><option value="">Any status</option><option value="active" <%= query.status==='active'?'selected':'' %>>Active</option><option value="hidden" <%= query.status==='hidden'?'selected':'' %>>Hidden</option></select>
+    <select name="stock" style="width:120px"><option value="">Any stock</option><option value="low" <%= query.stock==='low'?'selected':'' %>>Low stock</option></select><button class="btn gray">Filter</button></form>
+  <div class="flex"><a class="btn gray" href="<%= base %>/admin/products/export.csv">Export CSV</a><a class="btn" href="<%= base %>/admin/products/new">+ Add product</a></div>
+</div>
+<% if (samples) { %><div class="card flex" style="justify-content:space-between;background:#fffbeb"><span>You have <b><%= samples %></b> sample products from your theme. Remove them when you add your own.</span><form method="post" action="<%= base %>/admin/products/clear-samples" data-confirm="Remove all sample products?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Remove sample products</button></form></div><% } %>
+<div class="card tbl">
+  <form id="bulk" method="post" action="<%= base %>/admin/products/bulk" class="flex" style="margin-bottom:10px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <select name="action" style="width:200px"><option value="hide">Hide selected</option><option value="show">Show selected</option><option value="feature">Toggle featured</option><option value="discount">Set discount %</option><option value="delete">Delete selected</option></select>
+    <input name="pct" placeholder="%" style="width:70px" inputmode="numeric"><button class="btn gray sm">Apply</button><span class="muted"><%= total %> products · limit <%= ctx.quotas.max_products %></span></form>
+  <table><tr><th><input type="checkbox" data-checkall></th><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th>Status</th><th></th></tr>
+  <% rows.forEach(p=>{ %><tr>
+    <td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulk"></td>
+    <td><img class="thumb" src="<%= (p.images||[])[0] || '/ph/'+p.slug+'.svg?t='+encodeURIComponent(p.name)+'&c='+theme.colors.primary.slice(1)+'&c2='+theme.colors.accent.slice(1) %>" alt=""></td>
+    <td><a href="<%= base %>/admin/products/<%= p.id %>"><b><%= p.name %></b></a><% if (p.featured) { %> ⭐<% } %><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted"><%= p.sku||'' %></div></td>
+    <td><%= p.cat||'—' %></td>
+    <td><% if (p.sale_price) { %><b><%= money(p.sale_price) %></b> <s class="muted"><%= money(p.price) %></s><% } else { %><b><%= money(p.price) %></b><% } %></td>
+    <td><% if (!p.track_stock) { %><span class="muted">∞</span><% } else { %><span class="pill <%= p.stock<=0?'cancelled':p.stock<=p.low_stock_at?'pending':'delivered' %>"><%= p.stock %></span><% } %></td>
+    <td><%= p.sold_count %></td><td><span class="pill <%= p.status %>"><%= p.status %></span></td>
+    <td class="right"><form method="post" action="<%= base %>/admin/products/<%= p.id %>/duplicate" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray sm" title="Duplicate">⧉</button></form> <a class="btn gray sm" href="<%= base %>/admin/products/<%= p.id %>">Edit</a></td></tr><% }) %></table>
+  <% if (!rows.length) { %><div class="empty">No products found. <a href="<%= base %>/admin/products/new" style="text-decoration:underline">Add your first product</a></div><% } %>
+  <% if (pages>1) { %><div class="flex mt"><% for(let i=1;i<=pages;i++){ %><a class="btn <%= i===page?'':'gray' %> sm" href="?<%= new URLSearchParams({...query,page:i}) %>"><%= i %></a><% } %></div><% } %>
+</div>
+<% if (feat.csv_import) { %>
+<div class="card"><h2>Import products from CSV</h2><p class="muted">Columns: name, sku, category, price, sale_price, cost_price, stock, status, short_desc. Categories are created automatically. Download "Export CSV" to see the format.</p>
+<form method="post" action="<%= base %>/admin/products/import?_csrf=<%= csrf %>" enctype="multipart/form-data" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="file" name="csv" accept=".csv" required style="width:auto"><button class="btn">Import</button></form></div>
+<% } %>
+<%- include('_bottom') %>

@@ -1,0 +1,9 @@
+<%- include('_head') %>
+<section style="background:#faf7ff"><div class="wrap"><form class="form" method="post" action="/forgot"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h1 style="font-size:28px">Reset password</h1>
+<% if (error) { %><div class="err"><%= error %></div><% } %>
+<% if (step===1) { %><input type="hidden" name="step" value="1"><p class="muted">Enter the mobile number of your store account. We'll send a code.</p><label>Mobile number</label><input name="phone" required inputmode="tel"><button class="btn block lg" style="margin-top:16px">Send code</button>
+<% } else { %><input type="hidden" name="step" value="2"><p class="muted">If this number has an account, a code was sent.</p><% if (devOtp) { %><div class="ok">Test mode code: <b><%= devOtp %></b></div><% } %>
+<label>Code</label><input name="code" required inputmode="numeric"><label>New password</label><input name="password" type="password" required minlength="8"><button class="btn block lg" style="margin-top:16px">Change password</button><% } %>
+</form></div></section>
+<%- include('_foot') %>

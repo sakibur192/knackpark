@@ -1,0 +1,5 @@
+<%- include('_top') %>
+<p class="muted">Disabled themes are hidden from signup and the theme gallery. Stores already using them keep working.</p>
+<% categories.forEach(c=>{ %><div class="card"><h2><%= c.name %></h2><div class="themes"><% rows.filter(r=>r.category===c.key).forEach(r=>{ const t=THEME_MAP[r.key]; %>
+<div class="theme <%= r.enabled?'on':'' %>"><div class="sw" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>)"><%= t.name %></div><div class="b"><span class="muted"><%= r.used %> stores · <a href="/preview/<%= r.key %>" target="_blank" style="text-decoration:underline">preview</a></span><form method="post" action="/superadmin/themes/<%= r.key %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm <%= r.enabled?'gray':'' %>"><%= r.enabled?'Disable':'Enable' %></button></form></div></div><% }) %></div></div><% }) %>
+<%- include('_bottom') %>

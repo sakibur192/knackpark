@@ -1,0 +1,31 @@
+<%- include('_head') %>
+<div class="wrap">
+  <div class="breadcrumb"><a href="<%= base %>/">Home</a> / <%= title %></div>
+  <div class="shop">
+    <aside class="filters">
+      <h4>Categories</h4>
+      <a href="<%= base %>/shop" class="<%= !category?'on':'' %>">All products</a>
+      <% categories.forEach(c=>{ %><a href="<%= base %>/category/<%= c.slug %>" class="<%= category && category.id===c.id?'on':'' %>"><%= c.parent_id?'— ':'' %><%= c.name %></a><% }) %>
+      <form method="get" style="margin-top:18px">
+        <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+        <h4>Price</h4>
+        <div style="display:flex;gap:8px"><input name="min" placeholder="Min" value="<%= query.min||'' %>" inputmode="numeric"><input name="max" placeholder="Max" value="<%= query.max||'' %>" inputmode="numeric"></div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="instock" value="1" style="width:auto" <%= query.instock?'checked':'' %>> In stock only</label>
+        <input type="hidden" name="sort" value="<%= sort %>">
+        <button class="btn block" style="margin-top:10px">Apply</button>
+      </form>
+    </aside>
+    <div>
+      <div class="sec-head" style="justify-content:space-between;flex-direction:row">
+        <h2 style="font-size:24px"><%= title %> <span class="muted" style="font-size:15px">(<%= total %>)</span></h2>
+        <form method="get"><% Object.entries(query).filter(([k])=>k!=='sort'&&k!=='page').forEach(([k,v])=>{ %><input type="hidden" name="<%= k %>" value="<%= v %>"><% }) %>
+          <select name="sort" onchange="this.form.submit()" style="width:auto"><option value="new" <%= sort==='new'?'selected':'' %>>Newest</option><option value="popular" <%= sort==='popular'?'selected':'' %>>Best selling</option><option value="low" <%= sort==='low'?'selected':'' %>>Price: low to high</option><option value="high" <%= sort==='high'?'selected':'' %>>Price: high to low</option><option value="name" <%= sort==='name'?'selected':'' %>>Name</option></select>
+        </form>
+      </div>
+      <% if (!products.length) { %><div class="panel" style="text-align:center;padding:50px"><h3>No products found</h3><p class="muted">Try another search or category.</p></div><% } %>
+      <div class="grid"><% products.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+      <% if (pageCount>1) { %><div class="pager"><% for (let i=1;i<=pageCount;i++){ const qs=new URLSearchParams({...query,page:i}).toString(); %><a class="<%= i===page?'on':'' %>" href="?<%= qs %>"><%= i %></a><% } %></div><% } %>
+    </div>
+  </div>
+</div>
+<%- include('_foot') %>

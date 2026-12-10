@@ -1,0 +1,7 @@
+<%- include('_head') %>
+<section style="padding-top:40px"><div class="wrap">
+  <h1 class="center">Store themes</h1><p class="center muted">Every theme can be customized: colors, fonts, logo, banners and sections.</p>
+  <div class="tabs"><a href="/themes" class="<%= !cat?'on':'' %>">All</a><% categories.forEach(c=>{ %><a href="/themes?c=<%= c.key %>" class="<%= cat===c.key?'on':'' %>"><%= c.name %></a><% }) %></div>
+  <div class="themes"><% list.forEach(t=>{ %><%- include('_theme', { t }) %><% }) %></div>
+</div></section>
+<%- include('_foot') %>

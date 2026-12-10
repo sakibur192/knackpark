@@ -1,0 +1,10 @@
+<%- include('_top') %>
+<div class="card"><h2>Platform checks</h2><% checks.forEach(c=>{ %><div class="check"><span class="i <%= c.ok?'ok':'warn' %>"><%= c.ok?'✓':'!' %></span><div><b><%= c.label %></b><% if (!c.ok && c.fix) { %><div class="muted"><%= c.fix %></div><% } %></div></div><% }) %>
+<div class="check"><span class="i ok">✓</span><div><b>Passwords hashed (bcrypt cost 12), login lockout, rate limits on login/signup/checkout</b></div></div>
+<div class="check"><span class="i ok">✓</span><div><b>CSRF tokens on every form, secure HttpOnly SameSite cookies, Helmet security headers + CSP</b></div></div>
+<div class="check"><span class="i ok">✓</span><div><b>Uploads type-checked by file signature and re-encoded; per-tenant folders and storage quotas</b></div></div>
+<div class="check"><span class="i ok">✓</span><div><b>Courier keys and CAPI tokens encrypted with AES-256-GCM</b></div></div></div>
+<div class="row" style="align-items:start">
+<div class="card tbl"><h2>Failed logins (24 h)</h2><table><tr><th>Area</th><th>Account</th><th>IP</th><th>Fails</th><th>Last</th></tr><% fails.forEach(f=>{ %><tr><td><%= f.scope %></td><td><%= f.identifier %></td><td><%= f.ip %></td><td><b><%= f.n %></b></td><td class="muted"><%= fmtDate(f.last) %></td></tr><% }) %></table><% if (!fails.length) { %><div class="empty">No failed logins.</div><% } %></div>
+<div class="card tbl"><h2>Currently locked (15 min)</h2><table><% locked.forEach(l=>{ %><tr><td><%= l.scope %></td><td><%= l.identifier %></td><td><%= l.n %></td></tr><% }) %></table><% if (!locked.length) { %><div class="empty">None.</div><% } %></div></div>
+<%- include('_bottom') %>

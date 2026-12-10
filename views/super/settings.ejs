@@ -1,0 +1,23 @@
+<%- include('_top') %>
+<div class="row" style="align-items:start">
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Business rules</h2>
+<div class="row"><div><label>Default free trial (days, 0 = none; plans can override)</label><input name="trial_days" value="<%= s.trial_days %>"></div><div><label>Grace period after expiry (days)</label><input name="grace_days" value="<%= s.grace_days %>"></div><div><label>Delete data after (days expired)</label><input name="delete_after_days" value="<%= s.delete_after_days %>"></div></div>
+<h3 class="mt">Where tenants pay you</h3><div class="row"><div><label>bKash</label><input name="bkash_number" value="<%= s.bkash_number %>"></div><div><label>Nagad</label><input name="nagad_number" value="<%= s.nagad_number %>"></div><div><label>Rocket</label><input name="rocket_number" value="<%= s.rocket_number %>"></div></div>
+<h3 class="mt">Support contact</h3><div class="row"><div><label>Phone</label><input name="support_phone" value="<%= s.support_phone %>"></div><div><label>WhatsApp</label><input name="support_whatsapp" value="<%= s.support_whatsapp %>"></div><div><label>Email</label><input name="support_email" value="<%= s.support_email %>"></div></div>
+<h3 class="mt">Lock page for expired / suspended stores</h3>
+<p class="muted">Shown on the storefront when a store's plan ends (after the grace period) or when you suspend it. You can override it per store.</p>
+<label>Design</label><div class="flex"><% Object.entries(LOCK_DESIGNS).forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="radio" name="lock_design" value="<%= k %>" <%= s.lock_design===k?'checked':'' %>> <%= l %> <a href="/superadmin/lock-preview?design=<%= k %>" target="_blank" class="muted" style="text-decoration:underline">preview</a></label><% }) %></div>
+<label>Title</label><input name="lock_title" value="<%= s.lock_title %>"><label>Message</label><textarea name="lock_message" rows="2"><%= s.lock_message %></textarea>
+<label class="inline"><input type="checkbox" name="lock_show_contact" value="1" <%= s.lock_show_contact==='1'?'checked':'' %>> Show the store's phone and WhatsApp on the lock page</label>
+<h3 class="mt">Switches</h3>
+<label class="inline"><input type="checkbox" name="signup_open" value="1" <%= s.signup_open==='1'?'checked':'' %>> Allow new signups</label>
+<label class="inline"><input type="checkbox" name="require_otp" value="1" <%= s.require_otp==='1'?'checked':'' %>> Require phone OTP at signup (needs SMS gateway)</label>
+<label class="inline"><input type="checkbox" name="footer_branding" value="1" <%= s.footer_branding==='1'?'checked':'' %>> "Powered by" in store footers (plans can remove it)</label>
+<label class="inline"><input type="checkbox" name="maintenance" value="1" <%= s.maintenance==='1'?'checked':'' %>> Maintenance mode (all stores show "upgrading")</label>
+<button class="btn mt">Save settings</button>
+<p class="muted mt">From config.js: SMS <b><%= cfg.sms?'on':'off' %></b> · domain mode <b><%= cfg.mode %></b> · dev mode <b><%= cfg.devMode?'ON':'off' %></b></p></form>
+<div>
+<div class="card tbl"><h2>Super admin team</h2><table><% admins.forEach(a=>{ %><tr><td><b><%= a.name %></b><div class="muted"><%= a.email %></div></td><td><span class="pill"><%= a.role %></span><%= a.active?'':' disabled' %></td><td><% if (a.id!==sadmin.id) { %><form method="post" action="/superadmin/admins"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= a.id %>"><button class="btn gray sm" name="action" value="toggle"><%= a.active?'Disable':'Enable' %></button></form><% } %></td></tr><% }) %></table>
+<form method="post" action="/superadmin/admins" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><div class="row"><div><label>Name</label><input name="name"></div><div><label>Email</label><input name="email" type="email" required></div><div><label>Password (10+)</label><input name="password" required minlength="10"></div><div><label>Role</label><select name="role"><option value="support">Support (stores, tickets)</option><option value="billing">Billing (payments)</option><option value="owner">Owner (everything)</option></select></div></div><button class="btn mt">Add admin</button></form></div>
+<form class="card" method="post" action="/superadmin/password"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Change my password</h2><label>Current</label><input name="current" type="password" required><label>New (10+ characters)</label><input name="password" type="password" required minlength="10"><button class="btn mt">Change</button></form></div></div>
+<%- include('_bottom') %>

@@ -1,0 +1,54 @@
+<%- include('_head') %>
+<% const S=store; const deliveryIn=Number(S.delivery_inside||70), deliveryOut=Number(S.delivery_outside||130), free=Number(S.free_delivery_above||0); %>
+<div class="wrap">
+  <h1 style="margin-top:26px">Checkout</h1>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <form method="post" action="<%= base %>/checkout" class="two" style="padding-top:0" id="checkoutForm">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="panel">
+      <h3>Delivery information</h3>
+      <label>Full name *</label><input name="name" required value="<%= form.name||'' %>" autocomplete="name">
+      <label>Mobile number *</label><input name="phone" required value="<%= form.phone||'' %>" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel" data-capture>
+      <% if (S.otp_checkout && feat.fake_order) { %>
+        <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn ghost" data-otp-send>Send code</button><input name="otp" placeholder="4-digit code" style="max-width:150px" data-otp-code><button type="button" class="btn ghost" data-otp-verify>Verify</button></div>
+        <div class="muted" data-otp-msg style="font-size:13px;margin-top:6px">We will send a code to confirm your number.</div>
+      <% } %>
+      <label>Full address *</label><textarea name="address" rows="3" required placeholder="House, road, area, thana, district"><%= form.address||'' %></textarea>
+      <label>Delivery area *</label>
+      <div class="zone paybox">
+        <label><input type="radio" name="zone" value="inside" <%= form.zone!=='outside'?'checked':'' %> data-fee="<%= deliveryIn %>"> Inside <%= S.inside_city||'Dhaka' %> (<%= money(deliveryIn) %>)</label>
+        <label><input type="radio" name="zone" value="outside" <%= form.zone==='outside'?'checked':'' %> data-fee="<%= deliveryOut %>"> Outside <%= S.inside_city||'Dhaka' %> (<%= money(deliveryOut) %>)</label>
+      </div>
+      <label>Email (optional)</label><input name="email" type="email" value="<%= form.email||'' %>">
+      <label>Order note (optional)</label><input name="note" value="<%= form.note||'' %>" placeholder="Size, color, delivery time…">
+      <% if (feat.loyalty) { %><label>Referral code (optional)</label><input name="ref" value="<%= form.ref||'' %>"><% } %>
+      <h3 style="margin-top:22px">Payment method</h3>
+      <div class="paybox">
+        <% if (S.cod !== false) { %><label><input type="radio" name="payment" value="cod" <%= (!form.payment||form.payment==='cod')?'checked':'' %>> 💵 Cash on delivery</label><% } %>
+        <% if (S.bkash) { %><label><input type="radio" name="payment" value="bkash" <%= form.payment==='bkash'?'checked':'' %>> bKash — send to <b><%= S.bkash_number %></b> <%= S.bkash_type?('('+S.bkash_type+')'):'' %></label><% } %>
+        <% if (S.nagad) { %><label><input type="radio" name="payment" value="nagad" <%= form.payment==='nagad'?'checked':'' %>> Nagad — send to <b><%= S.nagad_number %></b></label><% } %>
+      </div>
+      <% if (S.advance_delivery) { %><div class="notice" style="background:#fff7ed;color:#9a3412">For cash on delivery, please pay the delivery charge in advance by bKash/Nagad (<%= S.bkash_number || S.nagad_number %>) and enter the TrxID below.</div><% } %>
+      <div data-trx style="<%= (S.advance_delivery || (form.payment && form.payment!=='cod')) ? '' : 'display:none' %>"><label>Transaction ID (TrxID)</label><input name="trx" value="<%= form.trx||'' %>" placeholder="e.g. 9AB3CD4EFG"></div>
+      <% if (S.payment_note) { %><p class="muted" style="font-size:13px"><%= S.payment_note %></p><% } %>
+    </div>
+    <div class="panel" style="height:max-content;position:sticky;top:90px">
+      <h3>Your order</h3>
+      <% items.forEach(it=>{ %><div class="line" style="padding:8px 0"><img src="<%= pimg(it.product) %>" style="width:52px;height:52px" alt=""><div class="grow"><b style="font-size:14px"><%= it.product.name %></b><div class="muted" style="font-size:13px"><%= it.variant?it.variant.name+' · ':'' %>× <%= it.qty %></div></div><b><%= money(it.line) %></b></div><% }) %>
+      <div class="sumrow"><span>Subtotal</span><b><%= money(subtotal) %></b></div>
+      <% if (discount) { %><div class="sumrow" style="color:#15803d"><span>Discount (<%= coupon %>)</span><b>−<%= money(discount) %></b></div><% } %>
+      <div class="sumrow"><span>Delivery</span><b data-fee-show></b></div>
+      <div class="sumrow total"><span>Total</span><span data-total></span></div>
+      <% if (feat.coupons) { %><input type="hidden" name="coupon" value="<%= coupon||'' %>"><% } %>
+      <button class="btn block lg" style="margin-top:14px">Confirm order</button>
+      <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">🔒 Your information is safe. We call to confirm every order.</p>
+    </div>
+  </form>
+  <% if (feat.coupons) { %><form method="post" action="<%= base %>/cart/coupon" style="display:flex;gap:8px;max-width:420px;margin:-40px 0 40px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="checkout"><input name="code" placeholder="Have a coupon?" value="<%= coupon||'' %>"><button class="btn ghost">Apply</button></form><% } %>
+</div>
+<script>
+window.KP_CHECKOUT={subtotal:<%= subtotal %>,discount:<%= discount||0 %>,free:<%= free %>};
+if(window.fbq)fbq('track','InitiateCheckout',{value:<%= subtotal %>,currency:'BDT',num_items:<%= items.length %>},{eventID:'<%= eventId %>'});
+if(window.ttq)ttq.track('InitiateCheckout',{value:<%= subtotal %>,currency:'BDT'});
+</script>
+<%- include('_foot') %>

@@ -1,0 +1,20 @@
+<%- include('_top') %>
+<div class="row" style="align-items:start">
+<div class="card"><h2>Current plan</h2><p style="font-size:20px"><b><%= ctx.plan?ctx.plan.name:'—' %></b> <span class="pill <%= tenant.status %>"><%= tenant.status %></span></p>
+<p>Valid until <b><%= fmtDay(tenant.expires_at) %></b><%= daysLeft!==null ? ' ('+(daysLeft<0?'expired':daysLeft+' days left')+')' : '' %></p>
+<% Object.entries(QUOTA_KEYS).forEach(([k,l])=>{ const Q=ctx.quotas[k], U=usage[k], pct=Q?Math.min(100,Math.round(U/Q*100)):0; %><div style="margin-bottom:10px"><div class="flex" style="justify-content:space-between"><span><%= l %></span><span class="muted"><%= U %> / <%= Q %></span></div><div class="bar <%= pct>90?'bad':pct>70?'warn':'' %>"><i style="width:<%= pct %>%"></i></div></div><% }) %></div>
+<form class="card" method="post" action="<%= base %>/admin/billing/pay"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Renew or upgrade</h2>
+<ol class="muted" style="padding-left:18px"><li>Send the amount by bKash/Nagad (Send Money) to: <% if (ps.bkash_number) { %><b>bKash <%= ps.bkash_number %></b><% } %> <% if (ps.nagad_number) { %><b>Nagad <%= ps.nagad_number %></b><% } %></li><li>Enter the transaction ID below.</li><li>We verify and activate your plan, usually within a few hours.</li></ol>
+<label>Plan</label><select name="plan_id" id="planSel"><% plans.forEach(p=>{ %><option value="<%= p.id %>" <%= ctx.plan&&ctx.plan.id===p.id?'selected':'' %>><%= p.name %></option><% }) %></select>
+<label>Billing period</label><select name="period" id="perSel"></select>
+<label>How many periods</label><select name="qty" id="qtySel"><% [1,2,3,4,6,12].forEach(n=>{ %><option><%= n %></option><% }) %></select>
+<div class="card" style="background:#f9fafb;margin-top:10px">Amount to send: <b id="amt" style="font-size:20px"></b></div>
+<script>var PL=<%- JSON.stringify(plans.map(p=>({id:p.id,periods:p.periods}))) %>;
+function fill(){var p=PL.find(function(x){return String(x.id)===document.getElementById('planSel').value});var s=document.getElementById('perSel');s.innerHTML=p.periods.map(function(x){return '<option value="'+x.key+'" data-price="'+x.price+'">'+x.label+' — ৳'+x.price.toLocaleString('en-IN')+'</option>'}).join('');amt()}
+function amt(){var o=document.getElementById('perSel').selectedOptions[0];document.getElementById('amt').textContent=o?'৳'+(o.dataset.price*document.getElementById('qtySel').value).toLocaleString('en-IN'):'—'}
+document.getElementById('planSel').onchange=fill;document.getElementById('perSel').onchange=amt;document.getElementById('qtySel').onchange=amt;fill();</script>
+<label>Method</label><select name="method"><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option><option value="bank">Bank</option></select>
+<label>Your sending number</label><input name="sender" inputmode="tel"><label>Transaction ID</label><input name="trx_id" required>
+<button class="btn mt">Submit payment</button></form></div>
+<div class="card tbl"><h2>Payment history</h2><table><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Status</th></tr><% payments.forEach(p=>{ %><tr><td><%= fmtDate(p.created_at) %></td><td><%= p.plan_name %><div class="muted"><%= p.note||'' %></div></td><td><%= money(p.amount) %></td><td><%= p.method %></td><td><%= p.trx_id %></td><td><span class="pill <%= p.status %>"><%= p.status %></span><%= p.status==='rejected'&&p.note?' — '+p.note:'' %></td></tr><% }) %></table><% if (!payments.length) { %><div class="empty">No payments yet.</div><% } %></div>
+<%- include('_bottom') %>

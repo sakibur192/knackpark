@@ -1,0 +1,22 @@
+<%- include('_top') %>
+<form class="flex noprint" style="margin-bottom:14px"><label style="margin:0">From</label><input type="date" name="from" value="<%= from %>" style="width:160px"><label style="margin:0">To</label><input type="date" name="to" value="<%= to %>" style="width:160px"><button class="btn gray">Show</button><button type="button" class="btn gray" onclick="print()">🖨 Print</button></form>
+<div class="stats">
+<div class="stat"><div class="l">Sales</div><div class="v"><%= money(sum.sales) %></div><div class="s"><%= sum.orders %> orders · avg <%= money(sum.aov) %></div></div>
+<div class="stat"><div class="l">Gross profit</div><div class="v" style="color:#16a34a"><%= money(sum.gross_profit) %></div><div class="s">sales − delivery − product cost</div></div>
+<div class="stat"><div class="l">Delivered sales</div><div class="v"><%= money(sum.delivered_sales) %></div></div>
+<div class="stat"><div class="l">Discounts given</div><div class="v"><%= money(sum.discounts) %></div></div>
+<div class="stat"><div class="l">Delivery charges</div><div class="v"><%= money(sum.delivery) %></div></div>
+<div class="stat"><div class="l">Returned / cancelled</div><div class="v" style="color:#dc2626"><%= sum.returned %> / <%= sum.cancelled %></div><div class="s">return rate <%= sum.orders?Math.round((sum.returned+sum.cancelled)/sum.orders*100):0 %>%</div></div>
+</div>
+<div class="card"><h2>Sales by day</h2><% const mx=Math.max(1,...byDay.map(d=>d.total)); %><div class="chart" style="margin-bottom:24px"><% byDay.forEach(d=>{ %><div style="height:<%= Math.max(1,d.total/mx*100) %>%" title="<%= d.day %>: <%= money(d.total) %> (<%= d.n %>)"><span><%= d.day.slice(8) %></span></div><% }) %></div><% if (!byDay.length) { %><div class="empty">No sales in this period.</div><% } %></div>
+<div class="row">
+<div class="card tbl"><h2>Top products</h2><table><tr><th>Product</th><th>Qty</th><th>Revenue</th><th>Profit</th></tr><% top.forEach(t=>{ %><tr><td><%= t.name %></td><td><%= t.qty %></td><td><%= money(t.revenue) %></td><td><%= money(t.profit) %></td></tr><% }) %></table></div>
+<div class="card tbl"><h2>Top customers</h2><table><tr><th>Customer</th><th>Orders</th><th>Total</th></tr><% topCust.forEach(c=>{ %><tr><td><%= c.name %><div class="muted"><%= c.phone %></div></td><td><%= c.n %></td><td><%= money(c.total) %></td></tr><% }) %></table></div>
+</div>
+<div class="row">
+<div class="card"><h2>By status</h2><% byStatus.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span class="pill <%= s.status %>"><%= s.status %></span><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %></div>
+<div class="card"><h2>By payment</h2><% byPay.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b><%= s.m.toUpperCase() %></b><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %>
+<h2 class="mt">By area</h2><% byZone.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b><%= s.zone %></b><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %></div>
+<div class="card"><h2>By category</h2><% cats.forEach(c=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span><%= c.cat %></span><span><%= c.qty %> · <%= money(c.revenue) %></span></div><% }) %></div>
+</div>
+<%- include('_bottom') %>

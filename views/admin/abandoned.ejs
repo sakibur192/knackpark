@@ -1,0 +1,10 @@
+<%- include('_top') %>
+<div class="stats"><div class="stat"><div class="l">Open carts</div><div class="v"><%= rows.length %></div></div><div class="stat"><div class="l">Value not yet bought</div><div class="v"><%= money(stats.lost) %></div></div><div class="stat"><div class="l">Recovered</div><div class="v" style="color:#16a34a"><%= stats.rec %> / <%= stats.total %></div></div></div>
+<p class="muted">These customers typed their phone number at checkout but did not finish. Call or WhatsApp them — many will order.</p>
+<div class="card tbl"><table><tr><th>Customer</th><th>Items</th><th>Value</th><th>Last seen</th><th></th></tr>
+<% rows.forEach(a=>{ %><tr><td><b><%= a.name||'—' %></b><div><a href="tel:<%= a.phone %>"><%= a.phone %></a></div></td><td><% (a.items||[]).forEach(i=>{ %><div><%= i.name %><%= i.variant?' ('+i.variant+')':'' %> × <%= i.qty %></div><% }) %></td><td><b><%= money(a.total) %></b></td><td class="muted"><%= fmtDate(a.updated_at) %></td>
+<td class="right"><a class="btn green sm" target="_blank" href="https://wa.me/88<%= a.phone %>?text=<%= encodeURIComponent('Hello '+(a.name||'')+', you left items in your cart at '+store.store_name+'. Can we help you complete the order?') %>">WhatsApp</a>
+<form method="post" action="<%= base %>/admin/abandoned/<%= a.id %>" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn <%= a.contacted?'':'gray' %> sm"><%= a.contacted?'✓ Contacted':'Mark contacted' %></button></form>
+<form method="post" action="<%= base %>/admin/abandoned/<%= a.id %>" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="delete"><button class="btn gray sm">✕</button></form></td></tr><% }) %></table>
+<% if (!rows.length) { %><div class="empty">No abandoned carts. 🎉</div><% } %></div>
+<%- include('_bottom') %>

@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<p class="muted">"Hero" banners with an image become a slideshow at the top of your home page (1600×600 works best). "Promo" blocks show as cards in the middle of the home page.</p>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div class="card tbl"><table><tr><th></th><th>Title</th><th>Position</th><th>Link</th><th></th></tr>
+<% rows.forEach(b=>{ %><tr><td><% if (b.image) { %><img src="<%= b.image %>" style="width:90px;height:44px;object-fit:cover;border-radius:6px" alt=""><% } %></td><td><b><%= b.title %></b><div class="muted"><%= b.subtitle %></div></td><td><span class="pill"><%= b.position %></span><%= b.active?'':' (off)' %></td><td class="muted"><%= b.link %></td>
+<td class="right"><form method="post" action="<%= base %>/admin/banners/<%= b.id %>/delete" data-confirm="Delete banner?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form></td></tr><% }) %></table></div>
+<form class="card" method="post" action="<%= base %>/admin/banners" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Add banner</h2>
+<label>Position</label><select name="position"><option value="hero">Hero slideshow</option><option value="promo">Promo block</option></select>
+<label>Title</label><input name="title"><label>Subtitle</label><input name="subtitle"><label>Link</label><input name="link" placeholder="/shop or /category/sarees"><label>Image</label><input type="file" name="image" accept="image/*"><label>Order</label><input name="sort" value="0">
+<button class="btn mt">Add</button></form></div>
+<%- include('_bottom') %>

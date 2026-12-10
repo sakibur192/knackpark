@@ -1,0 +1,26 @@
+<% const B2=typeof base!=='undefined'?base:''; const S2=store||{}; const F2=typeof feat!=='undefined'?feat:{}; %>
+<footer class="site">
+  <div class="wrap cols">
+    <div>
+      <h4 style="font-size:20px"><%= S2.store_name %></h4>
+      <p style="color:#9aa0aa;max-width:340px"><%= S2.footer_text || S2.tagline || theme.hero.subtitle %></p>
+      <% if (S2.showroom) { %><p style="color:#9aa0aa">📍 <%= S2.showroom %></p><% } %>
+    </div>
+    <div><h4>Shop</h4><a href="<%= B2 %>/shop">All products</a><% (categories||[]).slice(0,5).forEach(c=>{ %><a href="<%= B2 %>/category/<%= c.slug %>"><%= c.name %></a><% }) %></div>
+    <div><h4>Help</h4><a href="<%= B2 %>/track">Track order</a><a href="<%= B2 %>/account">My account</a><% (pages||[]).forEach(p=>{ %><a href="<%= B2 %>/page/<%= p.slug %>"><%= p.title %></a><% }) %></div>
+    <div><h4>Contact</h4>
+      <% if (S2.phone) { %><a href="tel:<%= S2.phone %>">📞 <%= S2.phone %></a><% } %>
+      <% if (S2.email) { %><a href="mailto:<%= S2.email %>">✉️ <%= S2.email %></a><% } %>
+      <% if (S2.address) { %><span style="display:block;color:#aeb4be;padding:4px 0">🏠 <%= S2.address %></span><% } %>
+      <div style="display:flex;gap:12px;margin-top:8px"><% [['facebook','Facebook'],['instagram','Instagram'],['youtube','YouTube'],['tiktok','TikTok']].forEach(([k,n])=>{ if(S2[k] && /^https?:\/\//.test(S2[k])){ %><a href="<%= S2[k] %>" target="_blank" rel="noopener"><%= n %></a><% }}) %></div>
+      <p style="margin-top:14px;font-size:13px;color:#7c828d">We accept: Cash on delivery<%= S2.bkash?', bKash':'' %><%= S2.nagad?', Nagad':'' %></p>
+    </div>
+  </div>
+  <div class="bottom">© <%= new Date().getFullYear() %> <%= S2.store_name %>. All rights reserved.<% if (!F2.remove_branding) { %> · Powered by <a href="https://<%= config.platformDomain %>" style="display:inline;color:#cfd3da"><%= config.platformName %></a><% } %></div>
+</footer>
+<% const wa = (S2.whatsapp||'').replace(/\D/g,''); if (wa) { %>
+<a class="wa-float" href="https://wa.me/88<%= wa.replace(/^88/,'') %>?text=<%= encodeURIComponent('Hello '+S2.store_name+', I want to order') %>" target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg></a>
+<% } %>
+<nav class="mobile-bar"><a href="<%= B2 %>/"><div>🏠</div>Home</a><a href="<%= B2 %>/shop"><div>🛍️</div>Shop</a><a href="<%= B2 %>/cart"><div>🛒</div>Cart (<span data-cart-count><%= cartCount||0 %></span>)</a><a href="<%= B2 %>/account"><div>👤</div>Account</a></nav>
+<script src="/public/js/store.js" defer></script>
+</body></html>

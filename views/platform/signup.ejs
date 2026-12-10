@@ -1,0 +1,32 @@
+<%- include('_head') %>
+<section style="background:#faf7ff;padding:40px 0 70px"><div class="wrap">
+<form class="form" method="post" action="/signup" style="max-width:760px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h1 style="font-size:32px">Create your store</h1>
+  <p class="muted">Takes less than 5 minutes. <%= ps.trial_days>0 ? ps.trial_days+'-day free trial, no payment now.' : '' %></p>
+  <% if (error) { %><div class="err"><%= error %></div><% } %>
+  <label>Store name</label><input name="storeName" required value="<%= form.storeName||'' %>" id="storeName" placeholder="e.g. Glow Beauty BD">
+  <label>Store address</label>
+  <div class="slug"><input name="slug" id="slug" value="<%= form.slug||'' %>" placeholder="glowbeauty" pattern="[a-z0-9-]{3,40}"><span>.<%= config.platformDomain %></span></div>
+  <div id="slugMsg" class="muted" style="font-size:13px;margin-top:4px">Lowercase letters, numbers and dashes.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div><label>Your name</label><input name="ownerName" required value="<%= form.ownerName||'' %>"></div>
+    <div><label>Mobile number</label><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX" value="<%= form.phone||'' %>"></div>
+  </div>
+  <label>Email</label><input name="email" type="email" required value="<%= form.email||'' %>">
+  <label>Password</label><input name="password" type="password" required minlength="8" placeholder="8+ characters, letters and numbers">
+  <label>Plan</label>
+  <div class="planpick"><% plans.forEach(p=>{ %><label><input type="radio" name="plan" value="<%= p.code %>" <%= form.plan===p.code?'checked':'' %> required> <b><%= p.name %></b> — <%= periodsOf(p).map(x=>'৳'+x.price.toLocaleString('en-IN')+'/'+x.label.toLowerCase()).join(' · ') %><% const td=p.trial_days!=null?p.trial_days:Number(ps.trial_days); if (td>0) { %> · <%= td %>-day trial<% } %><div class="muted" style="font-size:13px"><%= p.single_product?'1 product landing page':'Full store, up to '+p.max_products+' products' %></div></label><% }) %></div>
+  <label>Choose a theme <span class="muted" style="font-weight:400">(you can change it later)</span></label>
+  <select id="themeCat" style="margin-bottom:10px"><option value="">All categories</option><% categories.forEach(c=>{ %><option value="<%= c.key %>"><%= c.name %></option><% }) %></select>
+  <div class="pick"><% themes.forEach((t,i)=>{ %><label data-cat="<%= t.category %>"><input type="radio" name="theme" value="<%= t.key %>" <%= (form.theme===t.key || (!form.theme && i===0))?'checked':'' %>><div class="s" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>)"><%= t.name %></div></label><% }) %></div>
+  <button class="btn block lg" style="margin-top:22px">Create my store</button>
+  <p class="muted" style="font-size:13px;text-align:center">By signing up you agree to our <a href="/terms" style="text-decoration:underline">terms</a>. Already have a store? <a href="/login" style="text-decoration:underline">Log in</a></p>
+</form></div></section>
+<script>
+(function(){var n=document.getElementById('storeName'),s=document.getElementById('slug'),m=document.getElementById('slugMsg'),touched=!!s.value,t;
+function check(){clearTimeout(t);t=setTimeout(function(){if(!s.value)return;fetch('/api/slug?s='+encodeURIComponent(s.value)).then(function(r){return r.json()}).then(function(d){s.value=d.slug;m.textContent=d.available?'✓ '+d.slug+'.<%= config.platformDomain %> is available':'✗ Not available, try another';m.style.color=d.available?'#16a34a':'#dc2626'})},300)}
+n.addEventListener('input',function(){if(!touched){s.value=n.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');check()}});s.addEventListener('input',function(){touched=true;check()});
+document.getElementById('themeCat').addEventListener('change',function(e){var v=e.target.value;document.querySelectorAll('.pick label').forEach(function(l){l.style.display=!v||l.dataset.cat===v?'':'none'})});})();
+</script>
+<%- include('_foot') %>

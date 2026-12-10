@@ -1,0 +1,81 @@
+<%- include('_head') %>
+<% const sec = theme.sections; const heroBanners = (locals.banners||[]).filter(b=>b.image); %>
+<% if (heroBanners.length) { %>
+<div class="slides" data-slider>
+  <% heroBanners.forEach((b,i)=>{ %>
+  <section class="hero has-image slide <%= i===0?'on':'' %>" style="background-image:url('<%= b.image %>')">
+    <div class="wrap"><div><h1><%= b.title %></h1><p><%= b.subtitle %></p><a class="btn alt lg" href="<%= b.link && b.link.startsWith('/') ? base + b.link : (b.link||base+'/shop') %>"><%= theme.hero.cta || 'Shop now' %></a></div></div>
+  </section>
+  <% }) %>
+  <% if (heroBanners.length>1) { %><div class="dots"><% heroBanners.forEach((b,i)=>{ %><button class="<%= i===0?'on':'' %>" aria-label="slide"></button><% }) %></div><% } %>
+</div>
+<% } else { %>
+<section class="hero <%= theme.hero.image ? 'has-image' : '' %>" <% if (theme.hero.image) { %>style="background-image:url('<%= theme.hero.image %>')"<% } %>>
+  <div class="blob" style="width:420px;height:420px;right:-120px;top:-140px"></div>
+  <div class="blob" style="width:260px;height:260px;left:-80px;bottom:-120px;opacity:.15"></div>
+  <div class="wrap">
+    <div>
+      <span class="tag" style="margin-bottom:14px"><%= (categories[0]||{}).name || 'New arrivals' %></span>
+      <h1><%= theme.hero.title || store.store_name %></h1>
+      <p><%= theme.hero.subtitle %></p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn lg" href="<%= base %>/shop"><%= theme.hero.cta || 'Shop now' %></a><% if (store.whatsapp) { %><a class="btn alt lg" href="https://wa.me/88<%= String(store.whatsapp).replace(/\D/g,'').replace(/^88/,'') %>" target="_blank" rel="noopener">Order on WhatsApp</a><% } %></div>
+    </div>
+    <% if (!theme.hero.image && (products||[])[0]) { %><div class="art"><img src="<%= pimg(products[0]) %>" alt=""></div><% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (sec.categories && categories.length) { %>
+<section class="block"><div class="wrap">
+  <div class="sec-head"><h2>Shop by category</h2><a href="<%= base %>/shop">View all →</a></div>
+  <div class="cat-grid">
+    <% categories.filter(c=>!c.parent_id).forEach(c => { %>
+      <a class="cat-tile" href="<%= base %>/category/<%= c.slug %>"><div class="ic"><% if (c.image) { %><img src="<%= c.image %>" alt=""><% } else { %><%= c.name.slice(0,1) %><% } %></div><%= c.name %></a>
+    <% }) %>
+  </div>
+</div></section>
+<% } %>
+
+<% if (sec.flash && feat.flash_sale && (flashItems||[]).length) { %>
+<section class="block" style="padding-top:0"><div class="wrap"><div class="flash">
+  <div class="sec-head"><h2>⚡ Flash sale</h2><div class="timer" data-countdown="<%= new Date(flashItems[0].flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div>
+  <div class="grid"><% flashItems.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+</div></div></section>
+<% } %>
+
+<% if (sec.featured && (featured||[]).length) { %>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><h2>Best picks for you</h2><a href="<%= base %>/shop?sort=popular">See more →</a></div>
+  <div class="grid"><% featured.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+</div></section>
+<% } %>
+
+<% if (sec.promo && (promos||[]).length) { %>
+<section class="block" style="padding-top:0"><div class="wrap promo-row">
+  <% promos.forEach(b => { %><a class="promo" href="<%= b.link && b.link.startsWith('/') ? base + b.link : (b.link || base+'/shop') %>"><% if (b.image) { %><img src="<%= b.image %>" alt=""><% } %><h3 style="position:relative"><%= b.title %></h3><p style="position:relative;margin:0"><%= b.subtitle %></p></a><% }) %>
+</div></section>
+<% } %>
+
+<% if (sec.newest && (newest||[]).length) { %>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><h2>New arrivals</h2><a href="<%= base %>/shop?sort=new">View all →</a></div>
+  <div class="grid"><% newest.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+</div></section>
+<% } %>
+
+<% if (sec.reviews && (reviewsTop||[]).length) { %>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><h2>What customers say</h2></div>
+  <div class="grid"><% reviewsTop.forEach(r => { %><div class="quote"><div class="stars"><%= '★'.repeat(r.rating) %></div><p><%= r.body %></p><b><%= r.name %></b><div class="muted" style="font-size:13px"><%= r.product_name %></div></div><% }) %></div>
+</div></section>
+<% } %>
+
+<% if (sec.trust) { %>
+<section class="block" style="padding-top:0"><div class="wrap trust">
+  <div><span class="ic">🚚</span><div><b>Fast delivery</b><div class="muted" style="font-size:13px">All over Bangladesh</div></div></div>
+  <div><span class="ic">💵</span><div><b>Cash on delivery</b><div class="muted" style="font-size:13px">Pay when you receive</div></div></div>
+  <div><span class="ic">↩️</span><div><b>Easy return</b><div class="muted" style="font-size:13px">If damaged or wrong</div></div></div>
+  <div><span class="ic">🔒</span><div><b>Secure shopping</b><div class="muted" style="font-size:13px">Your data is protected</div></div></div>
+</div></section>
+<% } %>
+<%- include('_foot') %>

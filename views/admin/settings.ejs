@@ -1,0 +1,45 @@
+<%- include('_top') %>
+<% const T=[['store','Store info'],['delivery','Delivery'],['payments','Payments'],['checkout','Checkout & protection'],['marketing','Pixel & tracking'],['courier','Courier'],['seo','SEO']]; const chk=(k)=>s[k]?'checked':''; %>
+<div class="tabs"><% T.forEach(([k,l])=>{ %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><%= l %></a><% }) %></div>
+<form class="card" method="post" action="<%= base %>/admin/settings/<%= tab %>" style="max-width:860px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<% if (tab==='store') { %>
+  <h2>Store information</h2><div class="row"><div><label>Store name</label><input name="store_name" value="<%= s.store_name||'' %>"></div><div><label>Tagline</label><input name="tagline" value="<%= s.tagline||'' %>"></div></div>
+  <div class="row"><div><label>Phone</label><input name="phone" value="<%= s.phone||'' %>"></div><div><label>WhatsApp number (shows floating button)</label><input name="whatsapp" value="<%= s.whatsapp||'' %>"></div><div><label>Email</label><input name="email" value="<%= s.email||'' %>"></div></div>
+  <label>Address</label><input name="address" value="<%= s.address||'' %>"><label>Showroom / outlet location</label><input name="showroom" value="<%= s.showroom||'' %>">
+  <label>Announcement bar (top of every page)</label><input name="announcement" value="<%= s.announcement||'' %>">
+  <label>Footer text</label><input name="footer_text" value="<%= s.footer_text||'' %>"><label>EMI information (optional)</label><input name="emi_info" value="<%= s.emi_info||'' %>" placeholder="EMI available on 13 banks for orders above ৳5,000">
+  <div class="row"><div><label>Facebook page URL</label><input name="facebook" value="<%= s.facebook||'' %>"></div><div><label>Messenger (page username or m.me link)</label><input name="messenger" value="<%= s.messenger||'' %>"></div><div><label>Instagram URL</label><input name="instagram" value="<%= s.instagram||'' %>"></div><div><label>YouTube URL</label><input name="youtube" value="<%= s.youtube||'' %>"></div><div><label>TikTok URL</label><input name="tiktok" value="<%= s.tiktok||'' %>"></div></div>
+  <label>Store language</label><select name="lang"><option value="en">English</option><option value="bn" <%= s.lang==='bn'?'selected':'' %>>বাংলা (Bangla fonts enabled)</option></select>
+<% } else if (tab==='delivery') { %>
+  <h2>Delivery charges</h2><div class="row"><div><label>Main city name</label><input name="inside_city" value="<%= s.inside_city||'Dhaka' %>"></div><div><label>Inside city (৳)</label><input name="delivery_inside" value="<%= s.delivery_inside %>"></div><div><label>Outside city (৳)</label><input name="delivery_outside" value="<%= s.delivery_outside %>"></div><div><label>Free delivery above (৳, 0 = off)</label><input name="free_delivery_above" value="<%= s.free_delivery_above||0 %>"></div></div>
+  <label>Delivery note</label><input name="delivery_note" value="<%= s.delivery_note||'' %>" placeholder="Inside Dhaka 1–2 days, outside 3–5 days">
+<% } else if (tab==='payments') { %>
+  <h2>Payment methods</h2><label class="inline"><input type="checkbox" name="cod" value="1" <%= s.cod!==false?'checked':'' %>> Cash on delivery</label>
+  <label class="inline"><input type="checkbox" name="bkash" value="1" <%= chk('bkash') %>> bKash (customer sends money and enters TrxID)</label><div class="row"><div><label>bKash number</label><input name="bkash_number" value="<%= s.bkash_number||'' %>"></div><div><label>Account type</label><select name="bkash_type"><option value="Personal">Personal (Send Money)</option><option value="Merchant" <%= s.bkash_type==='Merchant'?'selected':'' %>>Merchant (Payment)</option><option value="Agent" <%= s.bkash_type==='Agent'?'selected':'' %>>Agent (Cash out)</option></select></div></div>
+  <label class="inline"><input type="checkbox" name="nagad" value="1" <%= chk('nagad') %>> Nagad</label><label>Nagad number</label><input name="nagad_number" value="<%= s.nagad_number||'' %>">
+  <label class="inline mt"><input type="checkbox" name="advance_delivery" value="1" <%= chk('advance_delivery') %>> Require delivery charge in advance for cash on delivery (reduces fake orders)</label>
+  <label>Payment note shown at checkout</label><input name="payment_note" value="<%= s.payment_note||'' %>">
+<% } else if (tab==='checkout') { %>
+  <h2>Checkout & fake-order protection</h2>
+  <% if (feat.fake_order) { %><label class="inline"><input type="checkbox" name="otp_checkout" value="1" <%= chk('otp_checkout') %>> Verify customer phone with OTP before ordering (uses SMS credits)</label>
+  <label class="inline"><input type="checkbox" name="block_high_risk" value="1" <%= chk('block_high_risk') %>> Block high-risk orders (risk score 60+) — customer is asked to call you</label>
+  <label>Max orders per phone in 24 hours (0 = no limit)</label><input name="max_orders_per_phone_day" value="<%= s.max_orders_per_phone_day!=null?s.max_orders_per_phone_day:3 %>" style="max-width:160px"><% } %>
+  <% if (feat.sms) { %><label class="inline mt"><input type="checkbox" name="order_sms" value="1" <%= chk('order_sms') %>> Send SMS to customer when order is placed, confirmed, shipped and delivered</label><p class="muted">SMS credits: <%= tenant.sms_used||0 %> used of <%= ctx.quotas.sms_credits %>.</p><% } %>
+  <% if (feat.loyalty) { %><h3 class="mt">Loyalty & referral</h3><div class="row"><div><label>Points per ৳100 spent (on delivery)</label><input name="loyalty_rate" value="<%= s.loyalty_rate||0 %>"></div><div><label>Referral bonus points (to the referrer, on first delivered order)</label><input name="referral_bonus" value="<%= s.referral_bonus||0 %>"></div></div><% } %>
+<% } else if (tab==='marketing') { %>
+  <h2>Meta Pixel, Conversion API & analytics</h2>
+  <div class="row"><div><label>Meta (Facebook) Pixel ID</label><input name="pixel_id" value="<%= s.pixel_id||'' %>" placeholder="123456789012345"></div><div><label>Conversion API access token <%= has.capi_token?'(saved ✓)':'' %></label><input name="capi_token" type="password" placeholder="<%= has.capi_token?'•••••••• leave empty to keep':'Paste from Events Manager' %>"></div><div><label>CAPI test event code (optional)</label><input name="capi_test_code" value="<%= s.capi_test_code||'' %>"></div></div>
+  <% if (has.capi_token) { %><label class="inline"><input type="checkbox" name="clear_capi" value="1"> Remove saved CAPI token</label><% } %>
+  <p class="muted">Tracked events: PageView, ViewContent, AddToCart, InitiateCheckout, Purchase. Purchase is sent from the browser and from the server (Conversion API) with the same event ID, so Facebook removes duplicates and iPhone users are tracked too.</p>
+  <div class="row"><div><label>TikTok Pixel ID</label><input name="tiktok_pixel" value="<%= s.tiktok_pixel||'' %>"></div><div><label>Google Analytics 4 ID</label><input name="ga_id" value="<%= s.ga_id||'' %>" placeholder="G-XXXXXXX"></div></div>
+<% } else if (tab==='courier') { %>
+  <h2>Courier accounts</h2><p class="muted">Keys are encrypted and never shown again. Leave a field empty to keep the saved value.</p>
+  <h3>Steadfast <%= has.steadfast_api_key?'✓ connected':'' %></h3><div class="row"><div><label>API key</label><input name="steadfast_api_key" type="password"></div><div><label>Secret key</label><input name="steadfast_secret_key" type="password"></div></div><% if (has.steadfast_api_key) { %><label class="inline"><input type="checkbox" name="clear" value="steadfast"> Disconnect Steadfast</label><% } %>
+  <h3 class="mt">Pathao <%= has.pathao_client_id?'✓ connected':'' %></h3><div class="row"><div><label>Client ID</label><input name="pathao_client_id" type="password"></div><div><label>Client secret</label><input name="pathao_client_secret" type="password"></div><div><label>Merchant email</label><input name="pathao_username"></div><div><label>Merchant password</label><input name="pathao_password" type="password"></div><div><label>Store ID</label><input name="pathao_store_id"></div></div><% if (has.pathao_client_id) { %><label class="inline"><input type="checkbox" name="clear" value="pathao"> Disconnect Pathao</label><% } %>
+  <h3 class="mt">RedX <%= has.redx_token?'✓ connected':'' %></h3><div class="row"><div><label>API access token</label><input name="redx_token" type="password"></div><div><label>Default delivery area ID</label><input name="redx_area_id"></div></div><% if (has.redx_token) { %><label class="inline"><input type="checkbox" name="clear" value="redx"> Disconnect RedX</label><% } %>
+<% } else if (tab==='seo') { %>
+  <h2>Search engine (Google)</h2><label>Home page title</label><input name="meta_title" value="<%= s.meta_title||'' %>"><label>Meta description (150 characters)</label><textarea name="meta_description" rows="3"><%= s.meta_description||'' %></textarea><label>Keywords</label><input name="meta_keywords" value="<%= s.meta_keywords||'' %>">
+  <p class="muted">Your sitemap is at <b>/sitemap.xml</b> and robots.txt at <b>/robots.txt</b> — submit the sitemap in Google Search Console.</p>
+<% } %>
+<button class="btn mt">Save</button></form>
+<%- include('_bottom') %>

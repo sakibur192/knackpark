@@ -1,0 +1,8 @@
+<%- include('_top') %>
+<div class="row" style="grid-template-columns:1fr 2fr;align-items:start">
+<div class="card"><% rows.forEach(t=>{ %><a href="?t=<%= t.id %>" style="display:block;padding:8px 0;border-bottom:1px solid #f2f3f6"><b><%= t.subject %></b> <span class="pill <%= t.status==='open'?'pending':t.status==='answered'?'active':'hidden' %>"><%= t.status %></span><div class="muted"><%= t.store %> · <%= fmtDate(t.updated_at) %></div></a><% }) %><% if (!rows.length) { %><div class="empty">No tickets.</div><% } %></div>
+<div class="card"><% if (open) { %><h2><%= open.subject %> <span class="muted" style="font-weight:400">— <a href="/superadmin/tenants/<%= open.tenant_id %>"><%= open.store %></a></span></h2>
+<% msgs.forEach(m=>{ %><div class="msg <%= m.from_super?'me':'them' %>"><b><%= m.author %></b> <span class="muted" style="font-size:12px"><%= fmtDate(m.created_at) %></span><div style="white-space:pre-wrap"><%= m.body %></div></div><% }) %>
+<form method="post" action="/superadmin/support/<%= open.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><textarea name="body" rows="4" placeholder="Reply"></textarea><div class="flex mt"><button class="btn">Send reply</button><button class="btn gray" name="close" value="1">Send & close</button></div></form>
+<% } else { %><div class="empty">Select a ticket.</div><% } %></div></div>
+<%- include('_bottom') %>

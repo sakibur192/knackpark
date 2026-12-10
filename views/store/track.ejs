@@ -1,0 +1,24 @@
+<%- include('_head') %>
+<div class="wrap" style="max-width:760px;padding:30px 18px">
+  <h1>Track your order</h1>
+  <form method="post" action="<%= base %>/track" class="panel" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label>Order number</label><input name="no" value="<%= form.no %>" required></div>
+    <div><label>Mobile number</label><input name="phone" value="<%= form.phone %>" required inputmode="tel"></div>
+    <button class="btn">Track</button>
+  </form>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+  <% if (o) { const flow=['pending','confirmed','shipped','delivered']; const idx=flow.indexOf(o.status); %>
+  <div class="panel" style="margin-top:16px">
+    <h3>Order #<%= o.order_no %> — <span style="text-transform:capitalize;color:var(--primary)"><%= o.status %></span></h3>
+    <% if (['cancelled','returned'].includes(o.status)) { %><div class="notice err">This order was <%= o.status %>.</div><% } else { %>
+    <div class="steps"><% flow.forEach((s,i)=>{ %><div class="<%= i<=idx || (o.status==='processing'&&i<=1)?'done':'' %>" style="text-transform:capitalize"><%= s %></div><% }) %></div><% } %>
+    <% if (o.tracking_code) { %><p>Courier: <b><%= o.courier %></b> · Tracking: <b><%= o.tracking_code %></b> <% if (trackUrl) { %><a class="btn ghost" style="padding:6px 12px" href="<%= trackUrl %>" target="_blank" rel="noopener">Open courier tracking</a><% } %></p><% } %>
+    <% (items||[]).forEach(it=>{ %><div class="sumrow"><span><%= it.name %> × <%= it.qty %></span><b><%= money(it.price*it.qty) %></b></div><% }) %>
+    <div class="sumrow total"><span>Total</span><span><%= money(o.total) %></span></div>
+    <h4 style="margin-top:16px">History</h4>
+    <% events.forEach(e=>{ %><div class="muted" style="font-size:14px">• <%= fmtDate(e.created_at) %> — <b style="text-transform:capitalize"><%= e.status %></b> <%= e.note && !/^Booked|Manual/.test(e.note) ? '· '+e.note : '' %></div><% }) %>
+  </div>
+  <% } %>
+</div>
+<%- include('_foot') %>

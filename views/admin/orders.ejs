@@ -1,0 +1,20 @@
+<%- include('_top') %>
+<div class="tabs"><a href="?" class="<%= !query.status?'on':'' %>">All</a><% statuses.forEach(s=>{ %><a href="?status=<%= s %>" class="<%= query.status===s?'on':'' %>" style="text-transform:capitalize"><%= s %> (<%= counts[s]||0 %>)</a><% }) %><% if (feat.fake_order) { %><a href="?risk=1" class="<%= query.risk?'on':'' %>">⚠ High risk</a><% } %></div>
+<div class="flex" style="justify-content:space-between;margin-bottom:12px">
+<form class="flex" method="get"><% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>"><% } %><input name="q" placeholder="Order no, phone or name" value="<%= query.q||'' %>" style="width:220px"><input type="date" name="from" value="<%= query.from||'' %>" style="width:150px"><input type="date" name="to" value="<%= query.to||'' %>" style="width:150px"><button class="btn gray">Filter</button><button class="btn gray" name="export" value="1">Export CSV</button></form>
+<a class="btn" href="<%= base %>/admin/orders/new">+ Manual order</a></div>
+<div class="card tbl">
+<form id="bulk" method="post" action="<%= base %>/admin/orders/bulk" class="flex" style="margin-bottom:10px"><input type="hidden" name="_csrf" value="<%= csrf %>"><select name="status" style="width:200px"><% statuses.forEach(s=>{ %><option value="<%= s %>">Mark selected: <%= s %></option><% }) %></select><button class="btn gray sm">Apply</button><span class="muted"><%= total %> orders</span></form>
+<table><tr><th><input type="checkbox" data-checkall></th><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><% if (feat.fake_order) { %><th>Risk</th><% } %><th>Courier</th><th></th></tr>
+<% rows.forEach(o=>{ %><tr><td><input type="checkbox" name="ids" value="<%= o.id %>" form="bulk"></td>
+<td><a href="<%= base %>/admin/orders/<%= o.id %>"><b>#<%= o.order_no %></b></a><div class="muted"><%= fmtDate(o.created_at) %></div></td>
+<td><%= o.name %><div class="muted"><a href="tel:<%= o.phone %>"><%= o.phone %></a> · <%= o.zone %></div></td>
+<td><b><%= money(o.total) %></b></td><td><%= o.payment_method.toUpperCase() %><div><span class="pill <%= o.payment_status %>"><%= o.payment_status %></span></div></td>
+<td><span class="pill <%= o.status %>"><%= o.status %></span></td>
+<% if (feat.fake_order) { %><td><span class="risk <%= o.risk_score>=60?'h':o.risk_score>=30?'m':'l' %>"><%= o.risk_score %></span></td><% } %>
+<td class="muted"><%= o.courier||'' %> <%= o.tracking_code||'' %></td>
+<td class="right"><a class="btn gray sm" href="<%= base %>/admin/orders/<%= o.id %>">Open</a></td></tr><% }) %></table>
+<% if (!rows.length) { %><div class="empty">No orders here.</div><% } %>
+<% if (pages>1) { %><div class="flex mt"><% for(let i=1;i<=pages;i++){ %><a class="btn <%= i===page?'':'gray' %> sm" href="?<%= new URLSearchParams({...query,page:i}) %>"><%= i %></a><% } %></div><% } %>
+</div>
+<%- include('_bottom') %>

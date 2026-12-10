@@ -1,0 +1,9 @@
+<%- include('_top') %>
+<div class="row" style="grid-template-columns:1fr 2fr;align-items:start">
+<div class="card"><% rows.forEach(p=>{ %><div class="flex" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #f2f3f6"><span><%= p.title %> <span class="muted">/page/<%= p.slug %></span></span><a class="btn gray sm" href="?edit=<%= p.id %>">Edit</a></div><% }) %><a class="btn mt" href="?new=1">+ New page</a></div>
+<% if (edit) { %><form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (edit.id) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+<label>Title</label><input name="title" required value="<%= edit.title||'' %>"><label>Slug</label><input name="slug" value="<%= edit.slug||'' %>">
+<label>Content (simple HTML allowed)</label><textarea name="body" rows="14"><%= edit.body||'' %></textarea>
+<div class="flex mt"><button class="btn">Save</button><% if (edit.id) { %><button class="btn red" name="action" value="delete">Delete</button><% } %></div></form><% } %>
+</div>
+<%- include('_bottom') %>

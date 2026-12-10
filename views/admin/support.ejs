@@ -1,0 +1,8 @@
+<%- include('_top') %>
+<div class="row" style="grid-template-columns:1fr 2fr;align-items:start">
+<div class="card"><h2>Your tickets</h2><% rows.forEach(t=>{ %><a href="?t=<%= t.id %>" class="flex" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #f2f3f6"><span><%= t.subject %></span><span class="pill <%= t.status==='answered'?'active':t.status==='closed'?'hidden':'pending' %>"><%= t.status %></span></a><% }) %><a class="btn mt" href="?">+ New ticket</a>
+<p class="muted mt">Urgent? <% if (ps.support_whatsapp) { %>WhatsApp <b><%= ps.support_whatsapp %></b><% } %> <% if (ps.support_phone) { %>Call <b><%= ps.support_phone %></b><% } %></p></div>
+<div class="card"><% if (open) { %><h2><%= open.subject %></h2><% msgs.forEach(m=>{ %><div class="msg <%= m.from_super?'them':'me' %>"><b><%= m.from_super?'KnackPark support':m.author %></b> <span class="muted" style="font-size:12px"><%= fmtDate(m.created_at) %></span><div style="white-space:pre-wrap"><%= m.body %></div></div><% }) %>
+<form method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ticket_id" value="<%= open.id %>"><textarea name="body" rows="4" required placeholder="Write a reply"></textarea><button class="btn mt">Send</button></form>
+<% } else { %><h2>New support ticket</h2><form method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><label>Subject</label><input name="subject" required><label>Message</label><textarea name="body" rows="6" required></textarea><button class="btn mt">Send</button></form><% } %></div></div>
+<%- include('_bottom') %>

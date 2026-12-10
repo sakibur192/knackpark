@@ -1,0 +1,5 @@
+<%- include('_top') %>
+<div class="card empty"><div style="font-size:40px">🔒</div><h2><%= title %></h2>
+<% if (locals.feature) { %><p>"<%= feature %>" is not included in your current plan.</p><% if (user.role==='owner') { %><a class="btn" href="<%= base %>/admin/billing">Upgrade plan</a><% } %>
+<% } else { %><p>You don't have permission for this section. Ask the store owner.</p><% } %></div>
+<%- include('_bottom') %>

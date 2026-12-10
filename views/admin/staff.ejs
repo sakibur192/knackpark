@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div class="card tbl"><table><tr><th>Name</th><th>Role</th><th>Permissions</th><th>Last login</th><th></th></tr>
+<% rows.forEach(u=>{ %><tr><td><b><%= u.name %></b><div class="muted"><%= u.email %></div></td><td><span class="pill <%= u.role==='owner'?'active':'' %>"><%= u.role %></span><%= u.active?'':' (disabled)' %></td>
+<td><% if (u.role==='owner') { %>Everything<% } else { %><form method="post" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= u.id %>"><% Object.entries(PERMS).forEach(([k,l])=>{ %><label class="inline" style="margin:0 6px 0 0" title="<%= l %>"><input type="checkbox" name="perms" value="<%= k %>" <%= (u.permissions||[]).includes(k)?'checked':'' %>><%= k %></label><% }) %><select name="active" style="width:100px"><option value="1">Active</option><option value="0" <%= u.active?'':'selected' %>>Disabled</option></select><input name="password" type="password" placeholder="New password" style="width:130px"><button class="btn gray sm">Save</button></form><% } %></td>
+<td class="muted"><%= fmtDate(u.last_login) %></td><td><% if (u.role!=='owner') { %><form method="post" action="<%= base %>/admin/staff/<%= u.id %>/delete" data-confirm="Delete this staff account?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form><% } %></td></tr><% }) %></table></div>
+<% if (feat.staff) { %><form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Add staff</h2><p class="muted">Your plan allows <%= ctx.quotas.max_staff %> staff account(s). Staff log in at <b><%= storeUrl %>/admin</b>.</p>
+<label>Name</label><input name="name" required><label>Email</label><input name="email" type="email" required><label>Phone</label><input name="phone"><label>Password</label><input name="password" type="password" required minlength="8">
+<label>Can manage</label><% Object.entries(PERMS).forEach(([k,l])=>{ %><label class="inline"><input type="checkbox" name="perms" value="<%= k %>" <%= k==='orders'?'checked':'' %>> <%= l %></label><% }) %>
+<button class="btn mt">Add staff</button></form><% } %></div>
+<%- include('_bottom') %>

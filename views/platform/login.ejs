@@ -1,0 +1,20 @@
+<%- include('_head') %>
+<section style="background:#faf7ff"><div class="wrap">
+<% if (stores) { %>
+<form class="form" method="post" action="/login/choose"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h1 style="font-size:28px">Choose a store</h1>
+<% stores.forEach(s=>{ %><button class="btn ghost block" style="margin-top:10px;justify-content:space-between" name="tenant" value="<%= s.tenant_id %>"><span><%= s.store_name %></span><span class="muted"><%= s.slug %></span></button><% }) %>
+</form>
+<% } else { %>
+<form class="form" method="post" action="/login"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h1 style="font-size:28px">Log in to your store</h1>
+<% if (locals.notice) { %><div class="ok"><%= notice %></div><% } %>
+<% if (error) { %><div class="err"><%= error %></div><% } %>
+<label>Email</label><input name="email" type="email" required value="<%= email %>" autofocus>
+<label>Password</label><input name="password" type="password" required>
+<button class="btn block lg" style="margin-top:18px">Log in</button>
+<p class="center" style="margin-top:14px"><a href="/forgot" class="muted" style="text-decoration:underline">Forgot password?</a> · <a href="/signup" class="muted" style="text-decoration:underline">Create a store</a></p>
+</form>
+<% } %>
+</div></section>
+<%- include('_foot') %>

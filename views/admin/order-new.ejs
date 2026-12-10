@@ -1,0 +1,12 @@
+<%- include('_top') %>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %>
+<p class="muted">Use this for orders you receive by phone, Facebook inbox or WhatsApp. Stock is reduced and the order appears in reports.</p>
+<form method="post" class="row" style="grid-template-columns:1fr 1fr;align-items:start"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="card"><h2>Customer</h2><label>Name *</label><input name="name" required><label>Phone *</label><input name="phone" required inputmode="tel"><label>Address *</label><textarea name="address" rows="3" required></textarea>
+<div class="row"><div><label>Area</label><select name="zone"><option value="inside">Inside <%= store.inside_city||'Dhaka' %></option><option value="outside">Outside</option></select></div><div><label>Delivery charge (blank = default)</label><input name="delivery" inputmode="decimal"></div></div>
+<div class="row"><div><label>Discount (৳)</label><input name="discount" value="0" inputmode="decimal"></div><div><label>Payment</label><select name="payment"><option value="cod">Cash on delivery</option><option value="bkash">bKash</option><option value="nagad">Nagad</option></select></div></div>
+<label>Note</label><input name="note"></div>
+<div class="card"><h2>Products</h2><div id="lines"><% for (let i=0;i<3;i++){ %><div class="flex" style="margin-bottom:8px"><select name="pid" style="flex:1"><option value="">— choose —</option><% products.forEach(p=>{ %><option value="<%= p.id %>"><%= p.name %> — <%= money(p.sale_price&&Number(p.sale_price)<Number(p.price)?p.sale_price:p.price) %> (stock <%= p.stock %>)</option><% }) %></select><input name="qty" value="1" style="width:70px" inputmode="numeric"></div><% } %></div>
+<button type="button" class="btn gray sm" onclick="var l=document.getElementById('lines');l.appendChild(l.firstElementChild.cloneNode(true))">+ Add line</button>
+<button class="btn" style="width:100%;justify-content:center;margin-top:16px;padding:12px">Create order</button></div></form>
+<%- include('_bottom') %>

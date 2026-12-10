@@ -1,0 +1,24 @@
+<%- include('_top') %>
+<% const dt=(d)=>d?new Date(new Date(d).getTime()+6*3600000).toISOString().slice(0,16):''; %>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div>
+<div class="card"><h2>Site-wide sale (one click)</h2><p class="muted">Sets a sale price on every product. Use 0 to remove all sale prices.</p>
+<form method="post" action="<%= base %>/admin/products/sitewide-discount" class="flex" data-confirm="Apply this discount to ALL products?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="pct" placeholder="e.g. 15" style="width:100px" inputmode="numeric"><span>% off everything</span><button class="btn">Apply</button></form>
+<p class="muted" style="font-size:12px">For a discount on one product, open the product and set a sale price. For several products, select them in Products and use "Set discount %".</p></div>
+<% if (feat.coupons) { %><div class="card tbl"><h2>Coupons</h2><table><tr><th>Code</th><th>Type</th><th>Value</th><th>Min order</th><th>Used</th><th>Valid</th><th></th></tr>
+<% rows.forEach(c=>{ %><tr><td><b><%= c.code %></b> <% if (!c.active) { %><span class="pill hidden">off</span><% } %></td><td><%= c.type %></td><td><%= c.type==='percent'?Number(c.value)+'%':money(c.value) %></td><td><%= money(c.min_order) %></td><td><%= c.used %><%= c.max_uses?' / '+c.max_uses:'' %></td><td class="muted"><%= c.expires_at?'until '+fmtDay(c.expires_at):'no expiry' %></td>
+<td class="right"><a class="btn gray sm" href="?edit=<%= c.id %>">Edit</a> <form method="post" action="<%= base %>/admin/coupons/<%= c.id %>/delete" style="display:inline" data-confirm="Delete coupon?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form></td></tr><% }) %></table>
+<% if (!rows.length) { %><div class="empty">No coupons yet.</div><% } %></div><% } %>
+<% if (feat.flash_sale) { %><div class="card"><h2>Running flash sales</h2><% flashProducts.forEach(f=>{ %><div class="flex" style="justify-content:space-between;padding:6px 0"><a href="<%= base %>/admin/products/<%= f.id %>"><%= f.name %></a><span class="muted">ends <%= fmtDate(f.flash_ends_at) %></span></div><% }) %><% if (!flashProducts.length) { %><p class="muted">Set "Flash sale ends at" on a product to show a countdown timer.</p><% } %></div><% } %>
+</div>
+<% if (feat.coupons) { %><form class="card" method="post" action="<%= base %>/admin/coupons"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2><%= edit?'Edit coupon':'New coupon' %></h2><% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+<label>Code</label><input name="code" required value="<%= edit?edit.code:'' %>" placeholder="EID20" style="text-transform:uppercase">
+<label>Type</label><select name="type"><option value="percent" <%= edit&&edit.type==='percent'?'selected':'' %>>Percent off</option><option value="fixed" <%= edit&&edit.type==='fixed'?'selected':'' %>>Fixed amount off (৳)</option><option value="cashback" <%= edit&&edit.type==='cashback'?'selected':'' %>>Cashback (points after delivery)</option></select>
+<label>Value</label><input name="value" required value="<%= edit?Number(edit.value):'' %>" inputmode="decimal">
+<div class="row"><div><label>Min order (৳)</label><input name="min_order" value="<%= edit?Number(edit.min_order):0 %>"></div><div><label>Max discount (৳)</label><input name="max_discount" value="<%= edit&&edit.max_discount?Number(edit.max_discount):'' %>"></div></div>
+<div class="row"><div><label>Total uses limit</label><input name="max_uses" value="<%= edit&&edit.max_uses||'' %>"></div><div><label>Uses per customer</label><input name="per_customer" value="<%= edit?edit.per_customer:1 %>"></div></div>
+<label>Starts</label><input type="datetime-local" name="starts_at" value="<%= edit?dt(edit.starts_at):'' %>"><label>Expires</label><input type="datetime-local" name="expires_at" value="<%= edit?dt(edit.expires_at):'' %>">
+<label>Status</label><select name="active"><option value="1">Active</option><option value="0" <%= edit&&!edit.active?'selected':'' %>>Off</option></select>
+<button class="btn mt">Save coupon</button></form><% } %>
+</div>
+<%- include('_bottom') %>

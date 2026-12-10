@@ -1,0 +1,6 @@
+<%- include('_top') %>
+<div class="card tbl"><table><tr><th>Store</th><th>Plan</th><th>Storage</th><th>Products</th><th>Orders this month</th><th>SMS used</th><th></th></tr>
+<% rows.forEach(r=>{ %><tr><td><a href="/superadmin/tenants/<%= r.id %>"><b><%= r.name %></b></a> <span class="pill <%= r.status %>"><%= r.status %></span></td><td><%= r.plan %></td>
+<td style="min-width:180px"><div class="flex" style="justify-content:space-between"><span><%= r.mb %> MB</span><span class="muted">/ <%= r.q.storage_mb %></span></div><div class="bar <%= r.pct>90?'bad':r.pct>70?'warn':'' %>"><i style="width:<%= Math.min(100,r.pct) %>%"></i></div></td>
+<td><%= r.products %> / <%= r.q.max_products %></td><td><%= r.orders_month %> / <%= r.q.max_orders_month %></td><td><%= r.sms_used %> / <%= r.q.sms_credits %></td><td><a class="btn gray sm" href="/superadmin/tenants/<%= r.id %>">Allocate</a></td></tr><% }) %></table></div>
+<%- include('_bottom') %>

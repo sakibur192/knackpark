@@ -1,0 +1,213 @@
+// knackpark.com — marketing site, theme gallery, signup, login, password reset.
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const rateLimit = require('express-rate-limit');
+const config = require('../../config');
+const db = require('../db');
+const platform = require('../services/platform');
+const provision = require('../services/provision');
+const { sendSms } = require('../services/integrations');
+const { THEMES, THEME_MAP, CATEGORIES } = require('../themes');
+const { token, normPhone, validPhone, validEmail, slugify, audit, tooManyFailures, logAttempt } = require('../util');
+
+const r = express.Router();
+const authLimiter = rateLimit({ windowMs: 15 * 60000, max: 30, standardHeaders: true, legacyHeaders: false });
+
+function storeBase(req, slug) {
+  const local = req.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(req.hostname);
+  if (!config.useSubdomains || local) return `${req.protocol}://${req.get('host')}/s/${slug}`;
+  return `https://${slug}.${config.platformDomain}`;
+}
+async function ssoUrl(req, tenant, userId, impersonatedBy = null) {
+  const t = token(32);
+  await db.q('INSERT INTO login_tokens(token,user_id,tenant_id,impersonated_by,expires_at) VALUES ($1,$2,$3,$4, now() + interval \'2 minutes\')',
+    [t, userId, tenant.id, impersonatedBy]);
+  return `${storeBase(req, tenant.slug)}/admin/sso?token=${t}`;
+}
+r.storeBase = storeBase;
+r.ssoUrl = ssoUrl;
+
+async function common(req, res, next) {
+  res.locals.ps = await platform.settings();
+  res.locals.plans = (await db.q('SELECT * FROM plans WHERE is_public=true ORDER BY sort, price')).rows;
+  res.locals.periodsOf = platform.planPeriods;
+  next();
+}
+r.use(common);
+
+r.get('/', (req, res) => {
+  const enabled = THEMES.slice(0, 8);
+  res.render('platform/home', { title: `${config.platformName} — Your complete online store in 5 minutes`, featured: enabled, categories: CATEGORIES, themeCount: THEMES.length });
+});
+r.get('/pricing', (req, res) => res.render('platform/pricing', { title: 'Pricing' }));
+
+r.get('/themes', async (req, res) => {
+  const enabled = new Set((await db.q('SELECT key FROM themes WHERE enabled=true')).rows.map((x) => x.key));
+  const cat = req.query.c || '';
+  const list = THEMES.filter((t) => enabled.has(t.key) && (!cat || t.category === cat));
+  res.render('platform/themes', { title: 'Store themes', list, categories: CATEGORIES, cat });
+});
+
+// Live preview of any theme with its sample catalog (no database writes)
+r.get('/preview/:key', async (req, res) => {
+  const t = THEME_MAP[req.params.key];
+  if (!t) return res.redirect('/themes');
+  const preview = require('./store').previewContext(t);
+  res.render('store/home', { ...preview, base: '/preview/' + t.key, title: t.name + ' — preview', isPreview: true });
+});
+
+r.get('/api/slug', async (req, res) => {
+  const s = slugify(req.query.s || '').replace(/[^a-z0-9-]/g, '');
+  res.json({ slug: s, available: await provision.slugAvailable(s) });
+});
+
+// ---------------- Signup ----------------
+r.get('/signup', (req, res) => {
+  const enabledThemes = THEMES;
+  res.render('platform/signup', { title: 'Create your store', themes: enabledThemes, categories: CATEGORIES, form: { plan: req.query.plan || 'multi', theme: req.query.theme || '' }, error: null });
+});
+
+r.post('/signup', authLimiter, async (req, res, next) => {
+  try {
+    const ps = res.locals.ps;
+    const f = {
+      storeName: String(req.body.storeName || '').trim().slice(0, 80),
+      slug: slugify(req.body.slug || req.body.storeName).replace(/[^a-z0-9-]/g, ''),
+      ownerName: String(req.body.ownerName || '').trim().slice(0, 80),
+      phone: normPhone(req.body.phone),
+      email: String(req.body.email || '').trim().toLowerCase(),
+      password: String(req.body.password || ''),
+      plan: req.body.plan, theme: req.body.theme
+    };
+    const fail = (error) => res.status(400).render('platform/signup', { title: 'Create your store', themes: THEMES, categories: CATEGORIES, form: f, error });
+    if (ps.signup_open !== '1') return fail('New signups are paused right now. Please contact support.');
+    if (f.storeName.length < 2) return fail('Enter your store name.');
+    if (!(await provision.slugAvailable(f.slug))) return fail(`The store address "${f.slug}" is taken or not allowed. Try another.`);
+    if (f.ownerName.length < 2) return fail('Enter your name.');
+    if (!validPhone(f.phone)) return fail('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    if (!validEmail(f.email)) return fail('Enter a valid email address.');
+    if (f.password.length < 8 || !/\d/.test(f.password) || !/[a-zA-Z]/.test(f.password)) return fail('Password must be at least 8 characters with letters and numbers.');
+    if (!THEME_MAP[f.theme]) return fail('Choose a theme for your store.');
+    const plan = (await db.q('SELECT code FROM plans WHERE code=$1 AND is_public=true', [f.plan])).rows[0];
+    if (!plan) return fail('Choose a plan.');
+
+    if (ps.require_otp === '1' && (config.sms.enabled || config.devMode)) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      await db.q(`INSERT INTO otp_codes(phone,code,expires_at) VALUES ($1,$2, now() + interval '10 minutes')
+                  ON CONFLICT (phone) DO UPDATE SET code=EXCLUDED.code, attempts=0, expires_at=EXCLUDED.expires_at`, [f.phone, await bcrypt.hash(code, 8)]);
+      await sendSms(null, f.phone, `${config.platformName} verification code: ${code}`);
+      const { password, ...rest } = f;
+      req.session.pendingSignup = { ...rest, passwordHash: await bcrypt.hash(password, 12) };
+      req.session.devOtp = config.devMode && !config.sms.enabled ? code : null;
+      return res.redirect('/signup/verify');
+    }
+    return finishSignup(req, res, f);
+  } catch (e) { next(e); }
+});
+
+r.get('/signup/verify', (req, res) => {
+  if (!req.session.pendingSignup) return res.redirect('/signup');
+  res.render('platform/otp', { title: 'Verify your phone', phone: req.session.pendingSignup.phone, devOtp: req.session.devOtp, error: null, action: '/signup/verify' });
+});
+r.post('/signup/verify', authLimiter, async (req, res, next) => {
+  try {
+    const f = req.session.pendingSignup;
+    if (!f) return res.redirect('/signup');
+    const row = (await db.q('SELECT * FROM otp_codes WHERE phone=$1 AND expires_at > now()', [f.phone])).rows[0];
+    const fail = (error) => res.render('platform/otp', { title: 'Verify your phone', phone: f.phone, devOtp: req.session.devOtp, error, action: '/signup/verify' });
+    if (!row) return fail('Code expired. Go back and sign up again.');
+    if (row.attempts >= 5) return fail('Too many wrong attempts. Sign up again in 10 minutes.');
+    if (!(await bcrypt.compare(String(req.body.code || '').trim(), row.code))) {
+      await db.q('UPDATE otp_codes SET attempts=attempts+1 WHERE phone=$1', [f.phone]);
+      return fail('Wrong code. Try again.');
+    }
+    await db.q('DELETE FROM otp_codes WHERE phone=$1', [f.phone]);
+    delete req.session.pendingSignup; delete req.session.devOtp;
+    if (!(await provision.slugAvailable(f.slug))) return res.redirect('/signup');
+    return finishSignup(req, res, f);
+  } catch (e) { next(e); }
+});
+
+async function finishSignup(req, res, f) {
+  const { tenant, ownerId } = await provision.createStore({
+    storeName: f.storeName, slug: f.slug, ownerName: f.ownerName, email: f.email, phone: f.phone,
+    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme
+  });
+  await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme}` });
+  res.redirect(await ssoUrl(req, tenant, ownerId));
+}
+
+// ---------------- Login ----------------
+r.get('/login', (req, res) => res.render('platform/login', { title: 'Log in', error: null, stores: null, email: '' }));
+r.post('/login', authLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    const fail = (error) => res.status(401).render('platform/login', { title: 'Log in', error, stores: null, email });
+    if (await tooManyFailures('tenant', email, req.ip)) return fail('Too many failed attempts. Wait 15 minutes and try again.');
+    const users = (await db.sq(`SELECT u.id, u.password_hash, u.tenant_id, u.active, t.name AS store_name, t.slug
+        FROM tenant_users u JOIN tenants t ON t.id=u.tenant_id WHERE lower(u.email)=$1 ORDER BY t.created_at`, [email])).rows;
+    const ok = [];
+    for (const u of users) if (u.active && await bcrypt.compare(password, u.password_hash)) ok.push(u);
+    await logAttempt('tenant', email, req.ip, ok.length > 0);
+    if (!ok.length) return fail('Wrong email or password.');
+    if (ok.length === 1) {
+      const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [ok[0].tenant_id])).rows[0];
+      return res.redirect(await ssoUrl(req, t, ok[0].id));
+    }
+    req.session.loginChoices = { at: Date.now(), list: ok.map((u) => ({ uid: u.id, tid: u.tenant_id })) };
+    res.render('platform/login', { title: 'Choose your store', error: null, stores: ok, email });
+  } catch (e) { next(e); }
+});
+
+r.post('/login/choose', authLimiter, async (req, res, next) => {
+  try {
+    const c = req.session.loginChoices;
+    if (!c || Date.now() - c.at > 5 * 60000) return res.redirect('/login');
+    const pick = c.list.find((x) => String(x.tid) === String(req.body.tenant));
+    if (!pick) return res.redirect('/login');
+    delete req.session.loginChoices;
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [pick.tid])).rows[0];
+    res.redirect(await ssoUrl(req, t, pick.uid));
+  } catch (e) { next(e); }
+});
+
+// ---------------- Forgot password (OTP to owner phone) ----------------
+r.get('/forgot', (req, res) => res.render('platform/forgot', { title: 'Reset password', step: 1, error: null, devOtp: null }));
+r.post('/forgot', authLimiter, async (req, res, next) => {
+  try {
+    if (req.body.step === '1') {
+      const phone = normPhone(req.body.phone);
+      if (!validPhone(phone)) return res.render('platform/forgot', { title: 'Reset password', step: 1, error: 'Enter a valid mobile number.', devOtp: null });
+      const exists = (await db.sq('SELECT 1 FROM tenant_users WHERE phone=$1 LIMIT 1', [phone])).rowCount;
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      if (exists) {
+        await db.q(`INSERT INTO otp_codes(phone,code,expires_at) VALUES ($1,$2, now() + interval '10 minutes')
+          ON CONFLICT (phone) DO UPDATE SET code=EXCLUDED.code, attempts=0, expires_at=EXCLUDED.expires_at`, [phone, await bcrypt.hash(code, 8)]);
+        await sendSms(null, phone, `${config.platformName} password reset code: ${code}`);
+      }
+      req.session.resetPhone = phone;
+      return res.render('platform/forgot', { title: 'Reset password', step: 2, error: null, devOtp: config.devMode && !config.sms.enabled && exists ? code : null });
+    }
+    const phone = req.session.resetPhone;
+    const fail = (error) => res.render('platform/forgot', { title: 'Reset password', step: 2, error, devOtp: null });
+    if (!phone) return res.redirect('/forgot');
+    const row = (await db.q('SELECT * FROM otp_codes WHERE phone=$1 AND expires_at > now()', [phone])).rows[0];
+    if (!row || row.attempts >= 5) return fail('Code expired or too many attempts. Start again.');
+    if (!(await bcrypt.compare(String(req.body.code || '').trim(), row.code))) {
+      await db.q('UPDATE otp_codes SET attempts=attempts+1 WHERE phone=$1', [phone]);
+      return fail('Wrong code.');
+    }
+    const pw = String(req.body.password || '');
+    if (pw.length < 8 || !/\d/.test(pw) || !/[a-zA-Z]/.test(pw)) return fail('Password must be at least 8 characters with letters and numbers.');
+    await db.sq('UPDATE tenant_users SET password_hash=$1 WHERE phone=$2', [await bcrypt.hash(pw, 12), phone]);
+    await db.q('DELETE FROM otp_codes WHERE phone=$1', [phone]);
+    delete req.session.resetPhone;
+    res.render('platform/login', { title: 'Log in', error: null, stores: null, email: '', notice: 'Password changed. Log in with your new password.' });
+  } catch (e) { next(e); }
+});
+
+r.get('/terms', (req, res) => res.render('platform/page', { title: 'Terms of service', body: 'terms' }));
+r.get('/privacy', (req, res) => res.render('platform/page', { title: 'Privacy policy', body: 'privacy' }));
+
+module.exports = r;

@@ -1,0 +1,7 @@
+<%- include('_top') %>
+<form class="card" method="post" style="max-width:480px"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>My account</h2>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %>
+<p><%= user.email %> · <span class="pill"><%= user.role %></span></p>
+<label>Name</label><input name="name" value="<%= user.name %>"><label>Current password</label><input name="current" type="password" required><label>New password</label><input name="password" type="password" required minlength="8">
+<button class="btn mt">Change password</button></form>
+<%- include('_bottom') %>
