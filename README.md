@@ -81,7 +81,13 @@ Activation depends on `domains.mode`:
 - **Expiry:** when a store's plan ends and the grace period passes (Platform settings → grace days; use 0 for an instant lock), the storefront shows the **lock page**. There are 3 designs (Under construction, Maintenance, Minimal), each with your own title and message, and each store can have its own. You can also lock or unlock any store with one button.
 - **Payments:** tenants submit bKash/Nagad TrxIDs for the period they choose. You approve them and the store is extended by 30, 90 or 365 days × the number of periods. Cash and bank payments can be recorded manually.
 
-## 6. Security built in
+## 6. Languages and product images
+
+- **Store language:** each store owner picks **English**, **বাংলা** or **both** (an EN | বাংলা switch for customers) at signup or in Admin → Settings → Language. All storefront text is translated, and Bangla shows Bangla digits (৳১,২৫০). In "both" mode, products, categories, banners, pages, the hero and store texts get extra Bangla fields; an empty Bangla field shows the English text.
+- **Sample catalog:** all 56 themes come with sample products in English and Bangla.
+- **Product images:** products without photos (including the samples) show a drawn illustration that matches the product type (saree, phone, lipstick, honey jar, sofa and so on) in the store's own colors (`src/art.js`). Owners replace them by uploading real photos.
+
+## 7. Security built in
 
 - Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 18 tenant tables, plus app-level filters
 - bcrypt password hashes, login lockout after 5 failures, rate limits on login, signup, checkout and OTP
@@ -92,10 +98,10 @@ Activation depends on `domains.mode`:
 - Every admin and super-admin action is written to the audit log
 - Stock changes run inside locked transactions, so stock never goes negative from double orders
 
-## 7. Updating
+## 8. Updating
 
 Push to Git and redeploy. The schema uses `CREATE TABLE IF NOT EXISTS`, so data is kept.
 
-## 8. Backups
+## 9. Backups
 
 Turn on scheduled backups for the PostgreSQL resource in Coolify, and back up the `/app/uploads` volume.

@@ -5,6 +5,7 @@
 <div class="row"><div><label>Owner name</label><input name="ownerName" value="<%= f.ownerName||'' %>"></div><div><label>Owner phone</label><input name="phone" required value="<%= f.phone||'' %>"></div></div>
 <div class="row"><div><label>Login email</label><input name="email" type="email" required value="<%= f.email||'' %>"></div><div><label>Password</label><input name="password" required minlength="8" value="<%= f.password||'' %>"></div></div>
 <div class="row"><div><label>Plan</label><select name="plan_id"><% plans.forEach(p=>{ %><option value="<%= p.id %>"><%= p.name %> (৳<%= Number(p.price) %>)</option><% }) %></select></div><div><label>Status</label><select name="status"><option value="active">Active (paid)</option><option value="trial">Trial</option></select></div><div><label>Valid for (days)</label><input name="days" value="<%= f.days||30 %>"></div></div>
+<label>Store language</label><select name="langMode"><option value="both">English + বাংলা</option><option value="en">English</option><option value="bn">বাংলা</option></select>
 <label>Theme</label><select name="theme"><% themes.forEach(t=>{ %><option value="<%= t.key %>" <%= f.theme===t.key?'selected':'' %>><%= t.categoryName %> — <%= t.name %></option><% }) %></select>
 <button class="btn mt">Create store</button></form>
 <%- include('_bottom') %>

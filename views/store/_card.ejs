@@ -1,20 +1,20 @@
 <% const off = offPct(p); const fp = finalPrice(p); const flashOn = p.flash_ends_at && new Date(p.flash_ends_at) > new Date(); %>
 <div class="card">
   <a class="img" href="<%= base %>/product/<%= p.slug %>">
-    <% if (off) { %><span class="tag badge">-<%= off %>%</span><% } %>
-    <% if (!inStock(p)) { %><span class="tag badge right">Out of stock</span><% } else if (p.allow_preorder && p.track_stock && p.stock<=0) { %><span class="tag badge right">Pre-order</span><% } %>
-    <img src="<%= pimg(p) %>" alt="<%= p.name %>" loading="lazy">
-    <% if ((p.videos||[]).length) { %><span class="vbadge">▶ Video</span><% } %>
+    <% if (off) { %><span class="tag badge">-<%= num(off) %>%</span><% } %>
+    <% if (!inStock(p)) { %><span class="tag badge right"><%= t('out_of_stock') %></span><% } else if (p.allow_preorder && p.track_stock && p.stock<=0) { %><span class="tag badge right"><%= t('preorder') %></span><% } %>
+    <img src="<%= pimg(p) %>" alt="<%= L(p,'name') %>" loading="lazy">
+    <% if ((p.videos||[]).length) { %><span class="vbadge">▶ <%= t('video') %></span><% } %>
   </a>
   <div class="body">
-    <a href="<%= base %>/product/<%= p.slug %>"><h3><%= p.name %></h3></a>
+    <a href="<%= base %>/product/<%= p.slug %>"><h3><%= L(p,'name') %></h3></a>
     <div class="price"><b><%= money(fp) %></b><% if (off) { %><s><%= money(p.price) %></s><% } %></div>
-    <% if (p.track_stock && p.stock > 0 && p.stock <= (p.low_stock_at||5)) { %><div class="stockline">Only <%= p.stock %> left!</div><% } %>
+    <% if (p.track_stock && p.stock > 0 && p.stock <= (p.low_stock_at||5)) { %><div class="stockline"><%= t('only_left',{n:p.stock}) %></div><% } %>
     <% if (inStock(p)) { %>
     <form method="post" action="<%= base %>/cart/add" data-add>
       <input type="hidden" name="_csrf" value="<%= locals.csrf %>"><input type="hidden" name="pid" value="<%= p.id %>">
-      <button class="btn">Add to cart</button>
+      <button class="btn"><%= t('add_to_cart') %></button>
     </form>
-    <% } else { %><button class="btn" disabled>Sold out</button><% } %>
+    <% } else { %><button class="btn" disabled><%= t('sold_out') %></button><% } %>
   </div>
 </div>

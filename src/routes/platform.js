@@ -65,7 +65,7 @@ r.get('/api/slug', async (req, res) => {
 // ---------------- Signup ----------------
 r.get('/signup', (req, res) => {
   const enabledThemes = THEMES;
-  res.render('platform/signup', { title: 'Create your store', themes: enabledThemes, categories: CATEGORIES, form: { plan: req.query.plan || 'multi', theme: req.query.theme || '' }, error: null });
+  res.render('platform/signup', { title: 'Create your store', themes: enabledThemes, categories: CATEGORIES, form: { plan: req.query.plan || 'multi', theme: req.query.theme || '', langMode: 'both' }, error: null });
 });
 
 r.post('/signup', authLimiter, async (req, res, next) => {
@@ -78,7 +78,8 @@ r.post('/signup', authLimiter, async (req, res, next) => {
       phone: normPhone(req.body.phone),
       email: String(req.body.email || '').trim().toLowerCase(),
       password: String(req.body.password || ''),
-      plan: req.body.plan, theme: req.body.theme
+      plan: req.body.plan, theme: req.body.theme,
+      langMode: ['en', 'bn', 'both'].includes(req.body.langMode) ? req.body.langMode : 'en'
     };
     const fail = (error) => res.status(400).render('platform/signup', { title: 'Create your store', themes: THEMES, categories: CATEGORIES, form: f, error });
     if (ps.signup_open !== '1') return fail('New signups are paused right now. Please contact support.');
@@ -132,7 +133,7 @@ r.post('/signup/verify', authLimiter, async (req, res, next) => {
 async function finishSignup(req, res, f) {
   const { tenant, ownerId } = await provision.createStore({
     storeName: f.storeName, slug: f.slug, ownerName: f.ownerName, email: f.email, phone: f.phone,
-    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme
+    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode
   });
   await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme}` });
   res.redirect(await ssoUrl(req, tenant, ownerId));

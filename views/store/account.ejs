@@ -1,24 +1,24 @@
 <%- include('_head') %>
 <div class="wrap" style="max-width:820px;padding:30px 18px">
-  <h1>My account</h1>
+  <h1><%= t('my_account') %></h1>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
   <% if (step==='phone') { %>
     <form method="post" class="panel" style="max-width:420px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="phone">
-      <p class="muted">Log in with your mobile number. We will send you a one-time code.</p>
-      <label>Mobile number</label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX"><button class="btn block" style="margin-top:12px">Send code</button></form>
+      <p class="muted"><%= t('login_phone') %></p>
+      <label><%= t('mobile') %></label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX"><button class="btn block" style="margin-top:12px"><%= t('send_code') %></button></form>
   <% } else if (step==='code') { %>
     <form method="post" class="panel" style="max-width:420px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="code"><input type="hidden" name="phone" value="<%= phone %>">
-      <p>Code sent to <b><%= phone %></b>.</p><% if (dev) { %><div class="notice ok">Test mode code: <b><%= dev %></b></div><% } %>
-      <label>Code</label><input name="code" inputmode="numeric" required autofocus><button class="btn block" style="margin-top:12px">Log in</button></form>
+      <p><%= t('code_sent',{p:phone}) %></p><% if (dev) { %><div class="notice ok"><%= t('test_code') %>: <b><%= dev %></b></div><% } %>
+      <label><%= t('code') %></label><input name="code" inputmode="numeric" required autofocus><button class="btn block" style="margin-top:12px"><%= t('log_in') %></button></form>
   <% } else { %>
     <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
       <div><b><%= me.name || me.phone %></b><div class="muted"><%= me.phone %></div></div>
-      <% if (feat.loyalty) { %><div><div class="muted">Points</div><b style="font-size:24px;color:var(--primary)"><%= me.points %></b></div><div><div class="muted">Your referral code</div><b style="font-size:20px"><%= me.referral_code %></b></div><% } %>
-      <form method="post" action="<%= base %>/account/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">Log out</button></form>
+      <% if (feat.loyalty) { %><div><div class="muted"><%= t('points') %></div><b style="font-size:24px;color:var(--primary)"><%= num(me.points) %></b></div><div><div class="muted"><%= t('your_ref') %></div><b style="font-size:20px"><%= me.referral_code %></b></div><% } %>
+      <form method="post" action="<%= base %>/account/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost"><%= t('log_out') %></button></form>
     </div>
-    <div class="panel" style="margin-top:16px"><h3>My orders</h3>
-      <% if (!orders.length) { %><p class="muted">No orders yet.</p><% } %>
-      <% orders.forEach(o=>{ %><div class="sumrow"><span>#<%= o.order_no %> · <%= fmtDay(o.created_at) %> · <span style="text-transform:capitalize"><%= o.status %></span></span><span><b><%= money(o.total) %></b> <a href="<%= base %>/track?no=<%= o.order_no %>" style="color:var(--primary)">Track</a></span></div><% }) %>
+    <div class="panel" style="margin-top:16px"><h3><%= t('my_orders') %></h3>
+      <% if (!orders.length) { %><p class="muted"><%= t('no_orders') %></p><% } %>
+      <% orders.forEach(o=>{ %><div class="sumrow"><span>#<%= o.order_no %> · <%= fmtDay(o.created_at) %> · <span><%= t(o.status) %></span></span><span><b><%= money(o.total) %></b> <a href="<%= base %>/track?no=<%= o.order_no %>" style="color:var(--primary)"><%= t('track') %></a></span></div><% }) %>
     </div>
   <% } %>
 </div>

@@ -6,15 +6,15 @@
   const fontsQ=[...new Set([theme.fonts.heading,theme.fonts.body,'Hind Siliguri'])].map(f=>'family='+f.replace(/ /g,'+')+':wght@400;500;600;700;800').join('&');
   const isPreview = typeof locals.isPreview!=='undefined' && locals.isPreview;
 %><!doctype html>
-<html lang="<%= S.lang==='bn'?'bn':'en' %>">
+<html lang="<%= locals.lang || 'en' %>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= title %><%= title!==S.store_name ? ' | '+(S.store_name||'') : '' %></title>
-<meta name="description" content="<%= locals.metaDesc || S.meta_description || theme.hero.subtitle %>">
+<% const SN = L(S,'store_name') || S.store_name; %><title><%= title %><%= title!==SN ? ' | '+(SN||'') : '' %></title>
+<meta name="description" content="<%= locals.metaDesc || L(S,'meta_description') || L(theme.hero,'subtitle') %>">
 <% if (S.meta_keywords) { %><meta name="keywords" content="<%= S.meta_keywords %>"><% } %>
 <meta property="og:title" content="<%= title %>">
-<meta property="og:site_name" content="<%= S.store_name %>">
+<meta property="og:site_name" content="<%= SN %>"><meta property="og:locale" content="<%= lang==='bn'?'bn_BD':'en_US' %>">
 <meta property="og:type" content="<%= locals.ogType || 'website' %>">
 <% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
 <meta name="theme-color" content="<%= C.primary %>">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?<%= fontsQ %>&display=swap">
 <link rel="stylesheet" href="/public/css/store.css">
 <style>
-:root{--primary:<%= C.primary %>;--primary-dark:<%= _mix(C.primary,-0.35) %>;--primary-soft:<%= _mix(C.primary,0.9) %>;--accent:<%= C.accent %>;--on-accent:<%= _lum(C.accent)>0.6?'#111':'#fff' %>;--bg:<%= C.bg %>;--surface:<%= C.surface||'#fff' %>;--text:<%= C.text %>;--muted:<%= C.muted||'#6b7280' %>;--radius:<%= theme.radius %>px;--font-heading:'<%= theme.fonts.heading %>';--font-body:'<%= theme.fonts.body %>'}
+:root{--primary:<%= C.primary %>;--primary-dark:<%= _mix(C.primary,-0.35) %>;--primary-soft:<%= _mix(C.primary,0.9) %>;--accent:<%= C.accent %>;--on-accent:<%= _lum(C.accent)>0.6?'#111':'#fff' %>;--bg:<%= C.bg %>;--surface:<%= C.surface||'#fff' %>;--text:<%= C.text %>;--muted:<%= C.muted||'#6b7280' %>;--radius:<%= theme.radius %>px;--font-heading:<%- lang==='bn' ? "'Hind Siliguri','"+theme.fonts.heading+"'" : "'"+theme.fonts.heading+"'" %>;--font-body:<%- lang==='bn' ? "'Hind Siliguri','"+theme.fonts.body+"'" : "'"+theme.fonts.body+"'" %>}
 <%- theme.custom_css || '' %>
 </style>
 <% if (!isPreview && F.pixel && S.pixel_id) { %>
@@ -35,24 +35,24 @@
 </head>
 <body class="layout-<%= theme.layout %>" data-base="<%= B %>" data-csrf="<%= locals.csrf || '' %>">
 <% if (isPreview) { %><div style="background:#111;color:#fff;text-align:center;padding:10px;font:600 14px system-ui">Theme preview: <%= theme.name %> · <a href="/signup?theme=<%= theme.key %>" style="color:#fde047;text-decoration:underline">Start your store with this theme →</a></div><% } %>
-<% if (S.announcement) { %><div class="topbar"><%= S.announcement %></div><% } %>
+<% const ANN = L(S,'announcement'); if (ANN || langMode==='both') { %><div class="topbar"><span><%= ANN %></span><% if (langMode==='both') { %><span class="langsw"><a href="<%= B %>/lang/en?back=<%= encodeURIComponent(locals.reqPath||'') %>" class="<%= lang==='en'?'on':'' %>">EN</a><a href="<%= B %>/lang/bn?back=<%= encodeURIComponent(locals.reqPath||'') %>" class="<%= lang==='bn'?'on':'' %>">বাংলা</a></span><% } %></div><% } %>
 <header class="site">
   <div class="wrap bar">
-    <a class="logo" href="<%= B %>/"><% if (theme.logo) { %><img src="<%= theme.logo %>" alt="<%= S.store_name %>"><% } else { %><%= S.store_name %><% } %></a>
+    <a class="logo" href="<%= B %>/"><% if (theme.logo) { %><img src="<%= theme.logo %>" alt="<%= SN %>"><% } else { %><%= SN %><% } %></a>
     <form class="search" action="<%= B %>/shop" autocomplete="off">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input name="q" placeholder="Search products…" value="<%= locals.q || '' %>" data-live>
+      <input name="q" placeholder="<%= t('search') %>" value="<%= locals.q || '' %>" data-live>
       <div class="results"></div>
     </form>
     <div class="icons">
       <a class="icon-btn menu-toggle" href="#" data-search-toggle aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></a>
-      <a class="icon-btn" href="<%= B %>/track" title="Track order"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></a>
-      <a class="icon-btn" href="<%= B %>/account" title="Account"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></a>
-      <a class="icon-btn" href="<%= B %>/cart" title="Cart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="count" data-cart-count><%= cartCount || 0 %></span></a>
+      <a class="icon-btn" href="<%= B %>/track" title="<%= t('track_order') %>"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></a>
+      <a class="icon-btn" href="<%= B %>/account" title="<%= t('account') %>"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></a>
+      <a class="icon-btn" href="<%= B %>/cart" title="<%= t('cart') %>"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="count" data-cart-count><%= cartCount || 0 %></span></a>
     </div>
   </div>
   <% if ((categories||[]).length) { %>
-  <nav class="cats"><div class="wrap"><a href="<%= B %>/shop">All products</a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= c.name %></a><% }) %></div></nav>
+  <nav class="cats"><div class="wrap"><a href="<%= B %>/shop"><%= t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div></nav>
   <% } %>
 </header>
 <% if (locals.flash) { %><div class="wrap"><div class="notice <%= flash.type %>"><%= flash.msg %></div></div><% } %>

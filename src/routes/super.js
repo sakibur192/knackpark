@@ -97,7 +97,7 @@ r.post('/superadmin/tenants/new', async (req, res, next) => {
     if (!U.validEmail(f.email) || !U.validPhone(f.phone) || String(f.password || '').length < 8) return fail('Valid email, phone and an 8+ char password are required.');
     const plan = plans.find((p) => String(p.id) === String(f.plan_id));
     if (!plan) return fail('Choose a plan.');
-    const { tenant } = await provision.createStore({ storeName: f.storeName, slug, ownerName: f.ownerName || f.storeName, email: f.email, phone: U.normPhone(f.phone), password: f.password, planCode: plan.code, themeKey: f.theme, status: f.status || 'active' });
+    const { tenant } = await provision.createStore({ storeName: f.storeName, slug, ownerName: f.ownerName || f.storeName, email: f.email, phone: U.normPhone(f.phone), password: f.password, planCode: plan.code, themeKey: f.theme, status: f.status || 'active', langMode: f.langMode });
     if (f.days) await db.q(`UPDATE tenants SET expires_at = now() + ($1 || ' days')::interval, status=$2 WHERE id=$3`, [String(U.int(f.days, 30)), f.status || 'active', tenant.id]);
     await log(req, 'tenant.create', slug, tenant.id);
     res.redirect('/superadmin/tenants/' + tenant.id);
@@ -201,7 +201,10 @@ r.post('/superadmin/tenants/:id(\\d+)/delete', async (req, res, next) => {
 r.post('/superadmin/tenants/:id(\\d+)/reload-sample', async (req, res, next) => {
   try {
     const t = (await db.q('SELECT t.*, p.single_product FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.id=$1', [req.params.id])).rows[0];
-    if (t) await provision.loadSample(t.id, t.theme_key, t.single_product);
+    if (t) {
+      const st = await db.forTenant(t.id).one('SELECT data FROM store_settings WHERE tenant_id=$1', [t.id]);
+      await provision.loadSample(t.id, t.theme_key, t.single_product, (st && st.data.lang_mode) || 'en');
+    }
     res.redirect('/superadmin/tenants/' + req.params.id);
   } catch (e) { next(e); }
 });

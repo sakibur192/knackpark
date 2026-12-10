@@ -6,12 +6,15 @@
 <div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
 <div>
   <div class="card"><h2>Basic info</h2>
-    <label>Product name *</label><input name="name" required value="<%= p.name||'' %>">
+    <label>Product name <%= langMode==='bn'?'(বাংলায় লিখুন)':BN?'(English)':'' %> *</label><input name="name" required value="<%= p.name||'' %>">
+    <% if (BN) { %><input type="hidden" name="bn_present" value="1"><label>Product name (বাংলা)</label><input name="name_bn" value="<%= p.name_bn||'' %>" placeholder="যেমন: ঢাকাই জামদানি শাড়ি"><% } %>
     <label>Short description (shown under the price)</label><input name="short_desc" value="<%= p.short_desc||'' %>" maxlength="400">
+    <% if (BN) { %><label>Short description (বাংলা)</label><input name="short_desc_bn" value="<%= p.short_desc_bn||'' %>" maxlength="400"><% } %>
     <label>Full description</label>
     <div class="flex" style="margin-bottom:6px"><button type="button" class="btn gray sm" data-tag="b">Bold</button><button type="button" class="btn gray sm" data-tag="li">• List item</button><button type="button" class="btn gray sm" data-tag="h3">Heading</button><button type="button" class="btn gray sm" data-tag="p">Paragraph</button></div>
     <textarea name="description" id="desc" rows="10" placeholder="Material, size guide, how to use…"><%= p.description||'' %></textarea>
     <p class="muted" style="font-size:12px">Simple HTML is allowed (b, p, ul, li, h3, img). Scripts are removed automatically.</p>
+    <% if (BN) { %><label>Full description (বাংলা)</label><textarea name="description_bn" rows="8" placeholder="উপাদান, সাইজ, ব্যবহারবিধি…"><%= p.description_bn||'' %></textarea><% } %>
   </div>
   <div class="card"><h2>Photos</h2>
     <% if ((p.images||[]).length) { %><div class="imgs"><% p.images.forEach((u,i)=>{ %><div><img src="<%= u %>" alt=""><div class="flex" style="margin-top:4px"><% if (i>0) { %><button class="btn gray sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-first" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded">Main</button><% } else { %><span class="pill">main</span><% } %><button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-delete" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded" formnovalidate>✕</button></div></div><% }) %></div><% } %>

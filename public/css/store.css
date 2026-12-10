@@ -220,3 +220,8 @@ footer.site .bottom{border-top:1px solid #23262d;padding:16px;text-align:center;
 
 .videos{display:grid;gap:12px;margin-top:12px}.video{aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:#000}.video iframe,.video video{width:100%;height:100%;border:0;display:block}
 .card .vbadge{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 7px;border-radius:6px;z-index:2}
+.topbar{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;position:relative}
+.langsw{display:inline-flex;background:rgba(255,255,255,.18);border-radius:99px;padding:2px}
+.langsw a{padding:3px 10px;border-radius:99px;font-weight:700;font-size:12px}.langsw a.on{background:#fff;color:var(--primary)}
+.cat-tile .ic img{width:100%;height:100%;object-fit:cover}
+html[lang=bn] body{font-size:15.5px}

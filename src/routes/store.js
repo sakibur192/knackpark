@@ -8,17 +8,19 @@ const platform = require('../services/platform');
 const { sendSms, capiEvent, trackingUrl } = require('../services/integrations');
 const { decrypt, normPhone, validPhone, int, num, token, money, slugify, sanitizeHtml } = require('../util');
 const { THEME_MAP } = require('../themes');
+const i18n = require('../i18n');
 
 const r = express.Router();
 const orderLimiter = rateLimit({ windowMs: 10 * 60000, max: 15, standardHeaders: true, legacyHeaders: false, message: 'Too many orders from your network. Please wait a few minutes.' });
 const formLimiter = rateLimit({ windowMs: 10 * 60000, max: 40, standardHeaders: true, legacyHeaders: false });
 
-const COLUMNS = 'id, name, slug, price, sale_price, stock, track_stock, allow_preorder, images, videos, featured, flash_ends_at, short_desc, category_id, sold_count, created_at, low_stock_at';
+const COLUMNS = 'id, name, name_bn, slug, price, sale_price, stock, track_stock, allow_preorder, images, videos, featured, flash_ends_at, short_desc, short_desc_bn, category_id, sold_count, created_at, low_stock_at';
 
 function helpers(theme, base) {
   const c1 = theme.colors.primary.replace('#', ''), c2 = theme.colors.accent.replace('#', '');
   return {
-    pimg: (p, i = 0) => (p.images && p.images[i]) || `/ph/${encodeURIComponent(p.slug || 'p')}.svg?t=${encodeURIComponent(p.name)}&c=${c1}&c2=${c2}`,
+    pimg: (p, i = 0) => (p.images && p.images[i]) || `/ph/${encodeURIComponent(p.slug || 'p')}.svg?t=${encodeURIComponent(String(p.slug || '').replace(/-/g, ' ') + ' ' + p.name)}&c=${c1}&c2=${c2}`,
+    catimg: (c) => c.image || `/ph/cat-${encodeURIComponent(c.slug || 'c')}.svg?t=${encodeURIComponent(String(c.slug || '').replace(/-/g, ' ') + ' ' + c.name)}&c=${c1}&c2=${c2}`,
     finalPrice: (p) => (p.sale_price != null && Number(p.sale_price) > 0 && Number(p.sale_price) < Number(p.price) ? Number(p.sale_price) : Number(p.price)),
     offPct: (p) => (p.sale_price && Number(p.sale_price) < Number(p.price) ? Math.round((1 - p.sale_price / p.price) * 100) : 0),
     inStock: (p) => !p.track_stock || p.stock > 0 || p.allow_preorder,
@@ -40,15 +42,40 @@ function previewContext(t) {
     theme, store, tenant: { slug: 'preview', name: t.name }, feat: platform.ALL_ON, ctx: { features: platform.ALL_ON, plan: { single_product: false }, theme },
     categories, products, flashItems: products.filter((p) => p.flash_ends_at), featured: products, newest: products,
     banners: [], promos: [{ title: 'Free delivery', subtitle: 'On orders above ৳2,000 inside Dhaka' }, { title: 'Cash on delivery', subtitle: 'Pay when you receive your parcel' }],
-    pages: [], cartCount: 0, customer: null, reviewsTop: [], ...helpers(theme, '/preview/' + t.key)
+    pages: [], cartCount: 0, customer: null, reviewsTop: [], ...helpers(theme, '/preview/' + t.key), ...i18n.make('en'), langMode: 'en'
   };
 }
 r.previewContext = previewContext;
 
 // ---------------- common locals ----------------
+function storeLang(req) {
+  const S = req.ctx.settings;
+  const mode = S.lang_mode || (S.lang === 'bn' ? 'bn' : 'en');
+  if (mode !== 'both') return { mode, lang: mode };
+  const chosen = (req.session.lang || {})[req.tenant.id];
+  return { mode, lang: chosen === 'bn' || chosen === 'en' ? chosen : (S.default_lang === 'bn' ? 'bn' : 'en') };
+}
+r.storeLang = storeLang;
+
+// Language switch (only when the store shows both languages)
+r.get('/lang/:code', (req, res) => {
+  if (['en', 'bn'].includes(req.params.code)) {
+    req.session.lang = req.session.lang || {};
+    req.session.lang[req.tenant.id] = req.params.code;
+  }
+  const back = String(req.query.back || '');
+  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : (res.locals.base || '') + '/');
+});
+
 r.use(async (req, res, next) => {
   try {
     Object.assign(res.locals, helpers(req.ctx.theme, res.locals.base));
+    const { mode, lang } = storeLang(req);
+    const tr = i18n.make(lang);
+    Object.assign(res.locals, tr, { langMode: mode });
+    req.t = tr.t;
+    res.locals.reqPath = req.originalUrl;
+    if (lang === 'bn') res.locals.money = (n) => '৳' + i18n.toBn(Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }));
     const cart = cartOf(req);
     res.locals.cartCount = cart.reduce((a, b) => a + b.qty, 0);
     res.locals.customer = (req.session.customers || {})[req.tenant.id] || null;
@@ -56,8 +83,8 @@ r.use(async (req, res, next) => {
       const open = await platform.storeOpen(req.tenant);
       if (!open && !['/robots.txt'].includes(req.path)) return res.status(503).render('store/closed', { title: req.ctx.settings.store_name, lock: await lockInfo(req.tenant) });
       const [cats, pages] = await Promise.all([
-        req.tdb.q('SELECT id,name,slug,image,parent_id FROM categories WHERE tenant_id=$1 AND active ORDER BY sort,name', [req.tenant.id]),
-        req.tdb.q('SELECT title,slug FROM pages WHERE tenant_id=$1 AND active ORDER BY id', [req.tenant.id])
+        req.tdb.q('SELECT id,name,name_bn,slug,image,parent_id FROM categories WHERE tenant_id=$1 AND active ORDER BY sort,name', [req.tenant.id]),
+        req.tdb.q('SELECT title,title_bn,slug FROM pages WHERE tenant_id=$1 AND active ORDER BY id', [req.tenant.id])
       ]);
       res.locals.categories = cats.rows;
       res.locals.pages = pages.rows;
@@ -139,17 +166,17 @@ r.get('/', async (req, res, next) => {
       const p = await req.tdb.one(`SELECT * FROM products WHERE tenant_id=$1 AND status='active' ORDER BY featured DESC, id LIMIT 1`, [tid]);
       const variants = p ? (await req.tdb.q('SELECT * FROM product_variants WHERE tenant_id=$1 AND product_id=$2 ORDER BY id', [tid, p.id])).rows : [];
       const reviews = p ? (await req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 12', [tid, p.id])).rows : [];
-      return res.render('store/landing', { title: (p && p.name) || req.ctx.settings.store_name, p, variants, reviews, eventId: 'vc-' + token(6) });
+      return res.render('store/landing', { title: (p && res.locals.L(p, 'name')) || res.locals.L(req.ctx.settings, 'store_name'), p, variants, reviews, eventId: 'vc-' + token(6) });
     }
     const [featured, newest, flash, banners, reviewsTop] = await Promise.all([
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND featured ORDER BY id DESC LIMIT 8`, [tid]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' ORDER BY created_at DESC LIMIT 8`, [tid]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND flash_ends_at > now() ORDER BY flash_ends_at LIMIT 8`, [tid]),
       req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active ORDER BY sort, id`, [tid]),
-      req.tdb.q(`SELECT r.*, p.name AS product_name FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.tenant_id=$1 AND r.approved AND r.rating>=4 ORDER BY r.id DESC LIMIT 6`, [tid])
+      req.tdb.q(`SELECT r.*, p.name AS product_name, p.name_bn AS product_name_bn FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.tenant_id=$1 AND r.approved AND r.rating>=4 ORDER BY r.id DESC LIMIT 6`, [tid])
     ]);
     res.render('store/home', {
-      title: req.ctx.settings.meta_title || req.ctx.settings.store_name,
+      title: res.locals.L(req.ctx.settings, 'meta_title') || res.locals.L(req.ctx.settings, 'store_name'),
       featured: featured.rows, newest: newest.rows, flashItems: flash.rows, products: newest.rows,
       banners: banners.rows.filter((b) => b.position === 'hero'), promos: banners.rows.filter((b) => b.position === 'promo'),
       reviewsTop: reviewsTop.rows
@@ -164,7 +191,7 @@ async function listing(req, res, next, category) {
     const params = [tid]; const where = [`tenant_id=$1`, `status='active'`];
     if (category) { params.push(category.id); where.push(`(category_id=$${params.length} OR category_id IN (SELECT id FROM categories WHERE tenant_id=$1 AND parent_id=$${params.length}))`); }
     const q = String(req.query.q || '').trim().slice(0, 80);
-    if (q) { params.push('%' + q + '%'); where.push(`(name ILIKE $${params.length} OR short_desc ILIKE $${params.length} OR sku ILIKE $${params.length})`); }
+    if (q) { params.push('%' + q + '%'); where.push(`(name ILIKE $${params.length} OR name_bn ILIKE $${params.length} OR short_desc ILIKE $${params.length} OR sku ILIKE $${params.length})`); }
     if (req.query.min) { params.push(num(req.query.min)); where.push(`COALESCE(NULLIF(sale_price,0),price) >= $${params.length}`); }
     if (req.query.max) { params.push(num(req.query.max)); where.push(`COALESCE(NULLIF(sale_price,0),price) <= $${params.length}`); }
     if (req.query.instock) where.push(`(stock > 0 OR NOT track_stock OR allow_preorder)`);
@@ -173,13 +200,13 @@ async function listing(req, res, next, category) {
     const total = (await req.tdb.one(`SELECT count(*)::int n FROM products WHERE ${where.join(' AND ')}`, params)).n;
     params.push(per, (page - 1) * per);
     const rows = (await req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE ${where.join(' AND ')} ORDER BY ${sorts[sort]} LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
-    res.render('store/shop', { title: category ? category.name : (q ? `Search: ${q}` : 'Shop'), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
+    res.render('store/shop', { title: category ? res.locals.L(category, 'name') : (q ? `${res.locals.t('search').replace('…', '')}: ${q}` : res.locals.t('all_products')), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
   } catch (e) { next(e); }
 }
 r.get('/shop', (req, res, next) => listing(req, res, next, null));
 r.get('/category/:slug', async (req, res, next) => {
   const c = await req.tdb.one('SELECT * FROM categories WHERE tenant_id=$1 AND slug=$2 AND active', [req.tenant.id, req.params.slug]);
-  if (!c) return res.status(404).render('store/notfound', { title: 'Not found' });
+  if (!c) return res.status(404).render('store/notfound', { title: res.locals.t ? res.locals.t('page_not_found') : 'Not found' });
   listing(req, res, next, c);
 });
 
@@ -187,24 +214,24 @@ r.get('/category/:slug', async (req, res, next) => {
 r.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 60);
   if (q.length < 2) return res.json([]);
-  const rows = (await req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND name ILIKE $2 ORDER BY sold_count DESC LIMIT 6`, [req.tenant.id, '%' + q + '%'])).rows;
+  const rows = (await req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND (name ILIKE $2 OR name_bn ILIKE $2) ORDER BY sold_count DESC LIMIT 6`, [req.tenant.id, '%' + q + '%'])).rows;
   const h = helpers(req.ctx.theme, res.locals.base);
-  res.json(rows.map((p) => ({ name: p.name, url: res.locals.base + '/product/' + p.slug, price: money(h.finalPrice(p)), img: h.pimg(p) })));
+  res.json(rows.map((p) => ({ name: res.locals.L(p, 'name'), url: res.locals.base + '/product/' + p.slug, price: res.locals.money(h.finalPrice(p)), img: h.pimg(p) })));
 });
 
 r.get('/product/:slug', async (req, res, next) => {
   try {
     const tid = req.tenant.id;
     const p = await req.tdb.one(`SELECT * FROM products WHERE tenant_id=$1 AND slug=$2 AND status='active'`, [tid, req.params.slug]);
-    if (!p) return res.status(404).render('store/notfound', { title: 'Product not found' });
+    if (!p) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
     const [variants, reviews, related, cat] = await Promise.all([
       req.tdb.q('SELECT * FROM product_variants WHERE tenant_id=$1 AND product_id=$2 ORDER BY id', [tid, p.id]),
       req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 30', [tid, p.id]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND id<>$2 AND category_id IS NOT DISTINCT FROM $3 ORDER BY sold_count DESC LIMIT 4`, [tid, p.id, p.category_id]),
-      p.category_id ? req.tdb.one('SELECT name, slug FROM categories WHERE tenant_id=$1 AND id=$2', [tid, p.category_id]) : null
+      p.category_id ? req.tdb.one('SELECT name, name_bn, slug FROM categories WHERE tenant_id=$1 AND id=$2', [tid, p.category_id]) : null
     ]);
     const avg = reviews.rows.length ? reviews.rows.reduce((a, b) => a + b.rating, 0) / reviews.rows.length : 0;
-    res.render('store/product', { title: p.name, p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
+    res.render('store/product', { title: res.locals.L(p, 'name'), p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
   } catch (e) { next(e); }
 });
 
@@ -217,7 +244,7 @@ r.post('/product/:slug/review', formLimiter, async (req, res, next) => {
     if (p && name) {
       await req.tdb.q('INSERT INTO reviews(tenant_id,product_id,name,phone,rating,body) VALUES ($1,$2,$3,$4,$5,$6)',
         [req.tenant.id, p.id, name, normPhone(req.body.phone) || null, rating, String(req.body.body || '').slice(0, 1500)]);
-      req.flash('ok', 'Thank you! Your review will appear after approval.');
+      req.flash('ok', req.t('review_thanks'));
     }
     res.go('/product/' + req.params.slug + '#reviews');
   } catch (e) { next(e); }
@@ -254,7 +281,7 @@ r.post('/cart/update', (req, res) => {
 });
 r.post('/cart/remove', (req, res) => { const cart = cartOf(req); cart.splice(int(req.body.i, -1), 1); res.go('/cart'); });
 r.get('/cart', async (req, res, next) => {
-  try { const d = await cartDetails(req); res.render('store/cart', { title: 'Your cart', ...d }); } catch (e) { next(e); }
+  try { const d = await cartDetails(req); res.render('store/cart', { title: res.locals.t('your_cart'), ...d }); } catch (e) { next(e); }
 });
 
 // Abandoned cart capture: called when the customer types phone on checkout
@@ -278,7 +305,7 @@ r.post('/cart/coupon', async (req, res, next) => {
   try {
     const d = await cartDetails(req);
     const v = await validateCoupon(req, String(req.body.code || ''), d.subtotal, null);
-    if (v.error) { req.flash('err', v.error); delete req.session.coupon; } else if (v.coupon) { req.session.coupon = v.coupon.code; req.flash('ok', 'Coupon applied.'); }
+    if (v.error) { req.flash('err', i18n.msg(storeLang(req).lang, v.error)); delete req.session.coupon; } else if (v.coupon) { req.session.coupon = v.coupon.code; req.flash('ok', req.t('coupon_applied')); }
     res.go(req.body.back === 'checkout' ? '/checkout' : '/cart');
   } catch (e) { next(e); }
 });
@@ -289,7 +316,7 @@ r.get('/checkout', async (req, res, next) => {
     const d = await cartDetails(req);
     if (!d.items.length) return res.go('/cart');
     const cv = await validateCoupon(req, req.session.coupon || '', d.subtotal, null);
-    res.render('store/checkout', { title: 'Checkout', ...d, coupon: cv.coupon ? cv.coupon.code : null, discount: cv.discount || 0, form: {}, error: null, eventId: 'ic-' + token(6) });
+    res.render('store/checkout', { title: res.locals.t('checkout'), ...d, coupon: cv.coupon ? cv.coupon.code : null, discount: cv.discount || 0, form: {}, error: null, eventId: 'ic-' + token(6) });
   } catch (e) { next(e); }
 });
 
@@ -303,8 +330,9 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
   };
   let d;
   const fail = async (error) => {
+    error = i18n.msg(storeLang(req).lang, error);
     d = d || await cartDetails(req);
-    res.status(400).render('store/checkout', { title: 'Checkout', ...d, coupon: form.coupon, discount: 0, form, error, eventId: 'ic-' + token(6) });
+    res.status(400).render('store/checkout', { title: res.locals.t('checkout'), ...d, coupon: form.coupon, discount: 0, form, error, eventId: 'ic-' + token(6) });
   };
   try {
     d = await cartDetails(req);
@@ -457,16 +485,16 @@ r.get('/order/:no/thanks', async (req, res, next) => {
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND order_no=$2', [req.tenant.id, req.params.no]);
     if (!o || !(req.session.myOrders || []).includes(o.id)) return res.go('/track');
     const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [req.tenant.id, o.id])).rows;
-    res.render('store/thanks', { title: 'Order placed', o, items });
+    res.render('store/thanks', { title: res.locals.t('placed'), o, items });
   } catch (e) { next(e); }
 });
 
-r.get('/track', (req, res) => res.render('store/track', { title: 'Track your order', o: null, events: [], error: null, form: { no: req.query.no || '', phone: '' } }));
+r.get('/track', (req, res) => res.render('store/track', { title: res.locals.t('track_your_order'), o: null, events: [], error: null, form: { no: req.query.no || '', phone: '' } }));
 r.post('/track', formLimiter, async (req, res, next) => {
   try {
     const no = String(req.body.no || '').trim(), phone = normPhone(req.body.phone);
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND order_no=$2 AND phone=$3', [req.tenant.id, no, phone]);
-    if (!o) return res.render('store/track', { title: 'Track your order', o: null, events: [], error: 'No order found with this number and phone.', form: { no, phone } });
+    if (!o) return res.render('store/track', { title: res.locals.t('track_your_order'), o: null, events: [], error: req.t('no_order'), form: { no, phone } });
     const events = (await req.tdb.q('SELECT * FROM order_events WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [req.tenant.id, o.id])).rows;
     const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [req.tenant.id, o.id])).rows;
     res.render('store/track', { title: 'Order #' + o.order_no, o, items, events, error: null, form: { no, phone }, trackUrl: trackingUrl(o.courier, o.tracking_code) });
@@ -477,26 +505,26 @@ r.post('/track', formLimiter, async (req, res, next) => {
 r.get('/account', async (req, res, next) => {
   try {
     const c = res.locals.customer;
-    if (!c) return res.render('store/account', { title: 'My account', step: 'phone', error: null, dev: null });
+    if (!c) return res.render('store/account', { title: res.locals.t('my_account'), step: 'phone', error: null, dev: null });
     const me = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND id=$2', [req.tenant.id, c.id]);
     const orders = (await req.tdb.q('SELECT * FROM orders WHERE tenant_id=$1 AND phone=$2 ORDER BY id DESC LIMIT 50', [req.tenant.id, me.phone])).rows;
-    res.render('store/account', { title: 'My account', step: 'home', me, orders, error: null, dev: null });
+    res.render('store/account', { title: res.locals.t('my_account'), step: 'home', me, orders, error: null, dev: null });
   } catch (e) { next(e); }
 });
 r.post('/account', formLimiter, async (req, res, next) => {
   try {
     const phone = normPhone(req.body.phone);
     if (req.body.step === 'phone') {
-      if (!validPhone(phone)) return res.render('store/account', { title: 'My account', step: 'phone', error: 'Enter a valid mobile number.', dev: null });
+      if (!validPhone(phone)) return res.render('store/account', { title: res.locals.t('my_account'), step: 'phone', error: req.t ? i18n.msg(storeLang(req).lang, 'Enter a valid mobile number.') : '', dev: null });
       const code = String(Math.floor(1000 + Math.random() * 9000));
       req.session.acctOtp = { phone, hash: await bcrypt.hash(code, 6), exp: Date.now() + 10 * 60000, tries: 0 };
       await sendSms(req.tenant.id, phone, `${req.ctx.settings.store_name} login code: ${code}`);
-      return res.render('store/account', { title: 'My account', step: 'code', phone, error: null, dev: config.devMode && !config.sms.enabled ? code : null });
+      return res.render('store/account', { title: res.locals.t('my_account'), step: 'code', phone, error: null, dev: config.devMode && !config.sms.enabled ? code : null });
     }
     const k = req.session.acctOtp || {};
     if (k.phone !== phone || k.exp < Date.now() || k.tries >= 5 || !(await bcrypt.compare(String(req.body.code || ''), k.hash))) {
       k.tries = (k.tries || 0) + 1;
-      return res.render('store/account', { title: 'My account', step: 'code', phone, error: 'Wrong or expired code.', dev: null });
+      return res.render('store/account', { title: res.locals.t('my_account'), step: 'code', phone, error: i18n.msg(storeLang(req).lang, 'Wrong or expired code.'), dev: null });
     }
     delete req.session.acctOtp;
     let me = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND phone=$2', [req.tenant.id, phone]);
@@ -510,8 +538,8 @@ r.post('/account/logout', (req, res) => { if (req.session.customers) delete req.
 
 r.get('/page/:slug', async (req, res) => {
   const p = await req.tdb.one('SELECT * FROM pages WHERE tenant_id=$1 AND slug=$2 AND active', [req.tenant.id, req.params.slug]);
-  if (!p) return res.status(404).render('store/notfound', { title: 'Not found' });
-  res.render('store/page', { title: p.title, page: p, body: sanitizeHtml(p.body) });
+  if (!p) return res.status(404).render('store/notfound', { title: res.locals.t ? res.locals.t('page_not_found') : 'Not found' });
+  res.render('store/page', { title: res.locals.L(p, 'title'), page: p, body: sanitizeHtml(res.locals.L(p, 'body')) });
 });
 
 // ---------------- SEO + PWA ----------------

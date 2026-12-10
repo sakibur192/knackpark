@@ -1,3 +1,3 @@
 <%- include('_head') %>
-<div class="wrap" style="text-align:center;padding:80px 18px"><h1>Page not found</h1><p class="muted">The page you are looking for does not exist.</p><a class="btn" href="<%= base %>/">Go to home</a></div>
+<div class="wrap" style="text-align:center;padding:80px 18px"><h1><%= t('page_not_found') %></h1><p class="muted"><%= t('page_not_exist') %></p><a class="btn" href="<%= base %>/"><%= t('go_home') %></a></div>
 <%- include('_foot') %>

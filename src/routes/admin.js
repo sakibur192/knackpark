@@ -64,6 +64,8 @@ r.use(async (req, res, next) => {
     res.locals.nav = req.path;
     res.locals.announcements = (await db.q('SELECT * FROM announcements WHERE active ORDER BY id DESC LIMIT 3')).rows;
     res.locals.storeUrl = req.ctx.primaryUrl;
+    res.locals.langMode = req.ctx.settings.lang_mode || (req.ctx.settings.lang === 'bn' ? 'bn' : 'en');
+    res.locals.BN = res.locals.langMode === 'both';
     res.locals.localStoreUrl = res.locals.base || '/';
     res.locals.daysLeft = req.tenant.expires_at ? Math.ceil((new Date(req.tenant.expires_at) - Date.now()) / 86400000) : null;
     res.locals.pendingOrders = (await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND status='pending'`, [T(req)])).n;
@@ -132,7 +134,8 @@ r.get('/products/:id(\\d+)', mw.perm('products'), async (req, res, next) => {
 async function saveProduct(req, res, id) {
   const tid = T(req), b = req.body;
   const f = {
-    name: String(b.name || '').trim().slice(0, 200), category_id: U.int(b.category_id) || null, sku: String(b.sku || '').trim().slice(0, 60) || null,
+    name: String(b.name || '').trim().slice(0, 200), name_bn: String(b.name_bn || '').trim().slice(0, 200) || null,
+    short_desc_bn: String(b.short_desc_bn || '').slice(0, 400) || null, description_bn: U.sanitizeHtml(b.description_bn || '').slice(0, 20000) || null, category_id: U.int(b.category_id) || null, sku: String(b.sku || '').trim().slice(0, 60) || null,
     short_desc: String(b.short_desc || '').slice(0, 400), description: U.sanitizeHtml(b.description || '').slice(0, 20000),
     price: U.num(b.price), sale_price: b.sale_price === '' || b.sale_price == null ? null : U.num(b.sale_price), cost_price: b.cost_price === '' ? null : U.num(b.cost_price),
     stock: U.int(b.stock), track_stock: !!b.track_stock, low_stock_at: U.int(b.low_stock_at, 5), allow_preorder: !!b.allow_preorder,
@@ -179,13 +182,15 @@ async function saveProduct(req, res, id) {
   let pid = id;
   if (id) {
     await req.tdb.q(`UPDATE products SET name=$1,slug=$2,category_id=$3,sku=$4,short_desc=$5,description=$6,price=$7,sale_price=$8,cost_price=$9,stock=$10,track_stock=$11,
-      low_stock_at=$12,allow_preorder=$13,featured=$14,status=$15,flash_ends_at=$16,images=$17,videos=$20,is_sample=false,updated_at=now() WHERE tenant_id=$18 AND id=$19`,
-    [f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), tid, id, JSON.stringify(videos)]);
+      low_stock_at=$12,allow_preorder=$13,featured=$14,status=$15,flash_ends_at=$16,images=$17,videos=$20,is_sample=false,updated_at=now(),
+      name_bn=COALESCE($21,name_bn),short_desc_bn=COALESCE($22,short_desc_bn),description_bn=COALESCE($23,description_bn) WHERE tenant_id=$18 AND id=$19`,
+    [f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), tid, id, JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn]);
+    if (b.bn_present) await req.tdb.q('UPDATE products SET name_bn=$1, short_desc_bn=$2, description_bn=$3 WHERE tenant_id=$4 AND id=$5', [f.name_bn, f.short_desc_bn, f.description_bn, tid, id]);
     if (existing.stock !== f.stock) await req.tdb.q('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, id, f.stock - existing.stock, 'manual edit', req.user.name]);
   } else {
-    pid = (await req.tdb.one(`INSERT INTO products(tenant_id,name,slug,category_id,sku,short_desc,description,price,sale_price,cost_price,stock,track_stock,low_stock_at,allow_preorder,featured,status,flash_ends_at,images,videos)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
-    [tid, f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), JSON.stringify(videos)])).id;
+    pid = (await req.tdb.one(`INSERT INTO products(tenant_id,name,slug,category_id,sku,short_desc,description,price,sale_price,cost_price,stock,track_stock,low_stock_at,allow_preorder,featured,status,flash_ends_at,images,videos,name_bn,short_desc_bn,description_bn)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,
+    [tid, f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn])).id;
     if (f.stock) await req.tdb.q('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, pid, f.stock, 'opening stock', req.user.name]);
   }
   // variants (size/color) with their own price and stock
@@ -367,10 +372,10 @@ r.post('/categories', mw.perm('products'), ...up(upload.single('image')), async 
     const parent = U.int(req.body.parent_id) || null;
     const slug = U.slugify(req.body.slug || name);
     if (id) {
-      await req.tdb.q(`UPDATE categories SET name=$1, slug=$2, parent_id=$3, sort=$4, active=$5, image=COALESCE($6,image) WHERE tenant_id=$7 AND id=$8`,
-        [name, slug, parent === id ? null : parent, U.int(req.body.sort), req.body.active !== '0', image, T(req), id]);
+      await req.tdb.q(`UPDATE categories SET name=$1, slug=$2, parent_id=$3, sort=$4, active=$5, image=COALESCE($6,image), name_bn=COALESCE($9,name_bn) WHERE tenant_id=$7 AND id=$8`,
+        [name, slug, parent === id ? null : parent, U.int(req.body.sort), req.body.active !== '0', image, T(req), id, String(req.body.name_bn || '').trim().slice(0, 80) || null]);
     } else {
-      await req.tdb.q('INSERT INTO categories(tenant_id,name,slug,parent_id,sort,image) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (tenant_id,slug) DO NOTHING', [T(req), name, slug, parent, U.int(req.body.sort), image]);
+      await req.tdb.q('INSERT INTO categories(tenant_id,name,slug,parent_id,sort,image,name_bn) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (tenant_id,slug) DO NOTHING', [T(req), name, slug, parent, U.int(req.body.sort), image, String(req.body.name_bn || '').trim().slice(0, 80) || null]);
     }
     req.flash('ok', 'Category saved.');
     res.go('/admin/categories');
@@ -720,9 +725,10 @@ r.post('/banners', mw.perm('marketing'), ...up(upload.single('image')), async (r
     const link = String(b.link || '').trim();
     const safeLink = /^(\/|https?:\/\/)/.test(link) ? link.slice(0, 300) : '/shop';
     const pos = b.position === 'promo' ? 'promo' : 'hero';
-    if (id) await req.tdb.q('UPDATE banners SET title=$1, subtitle=$2, link=$3, position=$4, sort=$5, active=$6, image=COALESCE($7,image) WHERE tenant_id=$8 AND id=$9',
-      [String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), b.active !== '0', image, T(req), id]);
-    else await req.tdb.q('INSERT INTO banners(tenant_id,title,subtitle,link,position,sort,image) VALUES ($1,$2,$3,$4,$5,$6,$7)', [T(req), String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), image]);
+    const tb = String(b.title_bn || '').slice(0, 120) || null, sb = String(b.subtitle_bn || '').slice(0, 240) || null;
+    if (id) await req.tdb.q('UPDATE banners SET title=$1, subtitle=$2, link=$3, position=$4, sort=$5, active=$6, image=COALESCE($7,image), title_bn=$10, subtitle_bn=$11 WHERE tenant_id=$8 AND id=$9',
+      [String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), b.active !== '0', image, T(req), id, tb, sb]);
+    else await req.tdb.q('INSERT INTO banners(tenant_id,title,subtitle,link,position,sort,image,title_bn,subtitle_bn) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [T(req), String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), image, tb, sb]);
     mw.bust(T(req));
     res.go('/admin/banners');
   } catch (e) { next(e); }
@@ -742,8 +748,8 @@ r.post('/pages', mw.perm('settings'), async (req, res, next) => {
     const title = String(b.title || '').trim().slice(0, 120);
     if (!title) return res.go('/admin/pages');
     if (b.action === 'delete' && id) await req.tdb.q('DELETE FROM pages WHERE tenant_id=$1 AND id=$2', [T(req), id]);
-    else if (id) await req.tdb.q('UPDATE pages SET title=$1, slug=$2, body=$3, active=$4 WHERE tenant_id=$5 AND id=$6', [title, U.slugify(b.slug || title), U.sanitizeHtml(b.body), b.active !== '0', T(req), id]);
-    else await req.tdb.q('INSERT INTO pages(tenant_id,title,slug,body) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [T(req), title, U.slugify(b.slug || title), U.sanitizeHtml(b.body)]);
+    else if (id) await req.tdb.q('UPDATE pages SET title=$1, slug=$2, body=$3, active=$4, title_bn=COALESCE($7,title_bn), body_bn=COALESCE($8,body_bn) WHERE tenant_id=$5 AND id=$6', [title, U.slugify(b.slug || title), U.sanitizeHtml(b.body), b.active !== '0', T(req), id, String(b.title_bn || '').trim() || null, b.body_bn ? U.sanitizeHtml(b.body_bn) : null]);
+    else await req.tdb.q('INSERT INTO pages(tenant_id,title,slug,body,title_bn,body_bn) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [T(req), title, U.slugify(b.slug || title), U.sanitizeHtml(b.body), String(b.title_bn || '').trim() || null, b.body_bn ? U.sanitizeHtml(b.body_bn) : null]);
     res.go('/admin/pages');
   } catch (e) { next(e); }
 });
@@ -806,7 +812,8 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
     if (fontNames.includes(b.f_body)) o.fonts.body = b.f_body;
     if (['classic', 'boutique', 'tech', 'fresh'].includes(b.layout)) o.layout = b.layout; else delete o.layout;
     o.radius = b.radius === '' ? undefined : Math.min(30, Math.max(0, U.int(b.radius)));
-    o.hero = { title: String(b.hero_title || '').slice(0, 120) || undefined, subtitle: String(b.hero_subtitle || '').slice(0, 240) || undefined, cta: String(b.hero_cta || '').slice(0, 30) || undefined, image: (o.hero || {}).image };
+    o.hero = { title: String(b.hero_title || '').slice(0, 120) || undefined, subtitle: String(b.hero_subtitle || '').slice(0, 240) || undefined, cta: String(b.hero_cta || '').slice(0, 30) || undefined,
+      title_bn: String(b.hero_title_bn || '').slice(0, 120) || undefined, subtitle_bn: String(b.hero_subtitle_bn || '').slice(0, 240) || undefined, cta_bn: String(b.hero_cta_bn || '').slice(0, 30) || undefined, image: (o.hero || {}).image };
     o.sections = {};
     ['categories', 'flash', 'featured', 'newest', 'promo', 'trust', 'reviews'].forEach((s) => { o.sections[s] = !!b['s_' + s]; });
     o.custom_css = String(b.custom_css || '').replace(/[<>]/g, '').replace(/@import/gi, '').replace(/expression\s*\(/gi, '').slice(0, 8000);
@@ -842,12 +849,14 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
     const s = st.data || {};
     const sec = U.decrypt(st.secrets);
     const str = (k, n = 200) => { s[k] = String(b[k] || '').trim().slice(0, n); };
-    if (tab === 'store') { ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'youtube', 'tiktok', 'messenger', 'announcement', 'footer_text', 'showroom', 'emi_info'].forEach((k) => str(k, 400)); s.lang = b.lang === 'bn' ? 'bn' : 'en'; if (s.store_name) await db.q('UPDATE tenants SET name=$1 WHERE id=$2', [s.store_name, T(req)]); }
-    if (tab === 'delivery') { s.delivery_inside = U.num(b.delivery_inside); s.delivery_outside = U.num(b.delivery_outside); s.free_delivery_above = U.num(b.free_delivery_above); str('inside_city', 40); str('delivery_note', 300); }
-    if (tab === 'payments') { s.cod = !!b.cod; s.bkash = !!b.bkash; s.nagad = !!b.nagad; s.advance_delivery = !!b.advance_delivery; str('bkash_number', 20); str('nagad_number', 20); str('bkash_type', 20); str('payment_note', 300); }
+    if (tab === 'store') { ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'youtube', 'tiktok', 'messenger', 'announcement', 'footer_text', 'showroom', 'emi_info'].forEach((k) => str(k, 400)); if (s.store_name) await db.q('UPDATE tenants SET name=$1 WHERE id=$2', [s.store_name, T(req)]); }
+    if (tab === 'store' || tab === 'language') ['store_name_bn', 'tagline_bn', 'address_bn', 'announcement_bn', 'footer_text_bn', 'showroom_bn', 'emi_info_bn'].forEach((k) => { if (b[k] !== undefined) str(k, 400); });
+    if (tab === 'language') { s.lang_mode = ['en', 'bn', 'both'].includes(b.lang_mode) ? b.lang_mode : 'en'; s.default_lang = b.default_lang === 'bn' ? 'bn' : 'en'; delete s.lang; }
+    if (tab === 'delivery') { s.delivery_inside = U.num(b.delivery_inside); s.delivery_outside = U.num(b.delivery_outside); s.free_delivery_above = U.num(b.free_delivery_above); str('inside_city', 40); str('delivery_note', 300); if (b.inside_city_bn !== undefined) str('inside_city_bn', 40); if (b.delivery_note_bn !== undefined) str('delivery_note_bn', 300); }
+    if (tab === 'payments') { s.cod = !!b.cod; s.bkash = !!b.bkash; s.nagad = !!b.nagad; s.advance_delivery = !!b.advance_delivery; str('bkash_number', 20); str('nagad_number', 20); str('bkash_type', 20); str('payment_note', 300); if (b.payment_note_bn !== undefined) str('payment_note_bn', 300); }
     if (tab === 'checkout') { s.otp_checkout = !!b.otp_checkout; s.block_high_risk = !!b.block_high_risk; s.max_orders_per_phone_day = U.int(b.max_orders_per_phone_day, 3); s.order_sms = !!b.order_sms; s.loyalty_rate = U.num(b.loyalty_rate); s.referral_bonus = U.int(b.referral_bonus); s.guest_checkout = true; }
     if (tab === 'marketing') { ['pixel_id', 'tiktok_pixel', 'ga_id', 'capi_test_code', 'gtm_id'].forEach((k) => { s[k] = String(b[k] || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); }); if (b.capi_token) sec.capi_token = String(b.capi_token).trim(); if (b.clear_capi) delete sec.capi_token; }
-    if (tab === 'seo') { str('meta_title', 120); str('meta_description', 300); str('meta_keywords', 300); }
+    if (tab === 'seo') { str('meta_title', 120); str('meta_description', 300); str('meta_keywords', 300); if (b.meta_title_bn !== undefined) { str('meta_title_bn', 120); str('meta_description_bn', 300); } }
     if (tab === 'courier') {
       ['steadfast_api_key', 'steadfast_secret_key', 'pathao_client_id', 'pathao_client_secret', 'pathao_username', 'pathao_password', 'pathao_store_id', 'redx_token', 'redx_area_id'].forEach((k) => { if (b[k]) sec[k] = String(b[k]).trim().slice(0, 300); });
       if (b.clear) [].concat(b.clear).forEach((p) => SECRET_KEYS.filter((k) => k.startsWith(p)).forEach((k) => delete sec[k]));

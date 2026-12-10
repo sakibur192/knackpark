@@ -92,6 +92,7 @@ function mix(hex, amt) { // amt -1..1 lighten/darken
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
+const BN = require('./themes_bn');
 const THEMES = [];
 const THEME_MAP = {};
 CATEGORIES.forEach((cat, ci) => {
@@ -111,7 +112,10 @@ CATEGORIES.forEach((cat, ci) => {
       hero: {
         title: name,
         subtitle: `${cats.join(' · ')} — quality you can trust, delivered across Bangladesh.`,
-        cta: 'Shop now'
+        cta: 'Shop now',
+        title_bn: name,
+        subtitle_bn: `${cats.map((c) => BN[c] || c).join(' · ')} — বিশ্বস্ত মানের পণ্য, সারা বাংলাদেশে হোম ডেলিভারি।`,
+        cta_bn: 'এখনই কিনুন'
       },
       sample: { categories: cats, products }
     };
@@ -120,4 +124,4 @@ CATEGORIES.forEach((cat, ci) => {
   });
 });
 
-module.exports = { THEMES, THEME_MAP, CATEGORIES: CATEGORIES.map(c => ({ key: c.key, name: c.name })), FONTS, mix };
+module.exports = { BN, THEMES, THEME_MAP, CATEGORIES: CATEGORIES.map(c => ({ key: c.key, name: c.name })), FONTS, mix };

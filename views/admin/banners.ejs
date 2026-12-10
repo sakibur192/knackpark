@@ -6,6 +6,7 @@
 <td class="right"><form method="post" action="<%= base %>/admin/banners/<%= b.id %>/delete" data-confirm="Delete banner?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form></td></tr><% }) %></table></div>
 <form class="card" method="post" action="<%= base %>/admin/banners" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Add banner</h2>
 <label>Position</label><select name="position"><option value="hero">Hero slideshow</option><option value="promo">Promo block</option></select>
-<label>Title</label><input name="title"><label>Subtitle</label><input name="subtitle"><label>Link</label><input name="link" placeholder="/shop or /category/sarees"><label>Image</label><input type="file" name="image" accept="image/*"><label>Order</label><input name="sort" value="0">
+<label>Title</label><input name="title"><label>Subtitle</label><input name="subtitle">
+<% if (BN) { %><label>Title (বাংলা)</label><input name="title_bn"><label>Subtitle (বাংলা)</label><input name="subtitle_bn"><% } %><label>Link</label><input name="link" placeholder="/shop or /category/sarees"><label>Image</label><input type="file" name="image" accept="image/*"><label>Order</label><input name="sort" value="0">
 <button class="btn mt">Add</button></form></div>
 <%- include('_bottom') %>

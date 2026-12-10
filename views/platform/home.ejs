@@ -1,10 +1,12 @@
 <%- include('_head') %>
-<section class="hero"><div class="wrap">
-  <span class="pill">🇧🇩 Built for Bangladeshi online sellers</span>
+<section class="hero"><div class="wrap hero-grid"><div>
+  <span class="pill">🇧🇩 Built for Bangladeshi online sellers · English + বাংলা</span>
   <h1>Your complete online store,<br><span>live in 5 minutes.</span></h1>
   <p>Pick one of <%= themeCount %> ready designs, add your products, and start taking orders with cash on delivery, bKash, Nagad, courier booking and Meta Pixel — all from your phone.</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px"><a class="btn lg" href="/signup">Create my store</a><a class="btn ghost lg" href="/themes">See <%= themeCount %> themes</a></div>
-  <p class="muted" style="font-size:15px;margin-top:16px">From ৳<%= plans.length ? Math.min(...plans.map(p=>Number(p.price))) : 499 %>/month · monthly, 3-month and yearly plans<%= ps.trial_days>0 ? ' · free trial' : '' %> · No coding</p>
+  <p class="muted" style="font-size:15px;margin-top:16px" >From ৳<%= plans.length ? Math.min(...plans.map(p=>Number(p.price))) : 499 %>/month · monthly, 3-month and yearly plans<%= ps.trial_days>0 ? ' · free trial' : '' %> · No coding</p></div>
+  <div class="mock"><div class="bar"><i></i><i></i><i></i></div><div class="head">Glow Beauty <span>বাংলা | EN</span></div>
+    <div class="grid"><% [['Matte Lipstick','৳553','d81b60','f48fb1'],['Vitamin C Serum','৳1,063','00897b','b2dfdb'],['Dhakai Jamdani Saree','৳5,525','8b1e3f','d4a017'],['AMOLED Smartwatch','৳4,242','00695c','69f0ae'],['Sundarban Honey 1kg','৳808','bf6c00','5d4037'],['Leather Tote Bag','৳2,465','3e2723','d7a86e']].forEach(([n,pr,c,c2])=>{ %><div><img src="/ph/x.svg?t=<%= encodeURIComponent(n) %>&c=<%= c %>&c2=<%= c2 %>" alt=""><p><%= n %><b><%= pr %></b></p></div><% }) %></div></div>
 </div></section>
 <section><div class="wrap">
   <h2 class="center">How it works</h2>

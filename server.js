@@ -42,18 +42,18 @@ app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: '7d'
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 app.use('/uploads', express.static(config.uploadsDir, { maxAge: '30d', dotfiles: 'deny', index: false }));
 
-// Placeholder product images (SVG), used for sample products and empty images.
+// Product illustrations (SVG) for sample products, categories and products without photos.
+const art = require('./src/art');
+const hex = (v, d) => (/^#?[0-9a-f]{6}$/i.test(v || '') ? '#' + String(v).replace('#', '') : d);
 app.get('/ph/:seed.svg', (req, res) => {
-  const text = String(req.query.t || req.params.seed).slice(0, 40).replace(/[<>&"']/g, '');
-  const c1 = /^#?[0-9a-f]{6}$/i.test(req.query.c || '') ? '#' + req.query.c.replace('#', '') : '#6366f1';
-  const c2 = /^#?[0-9a-f]{6}$/i.test(req.query.c2 || '') ? '#' + req.query.c2.replace('#', '') : '#a855f7';
-  const words = text.split(' ');
-  const lines = []; let cur = '';
-  words.forEach((w) => { if ((cur + ' ' + w).trim().length > 16) { lines.push(cur.trim()); cur = w; } else cur += ' ' + w; });
-  if (cur.trim()) lines.push(cur.trim());
-  const tspans = lines.slice(0, 3).map((l, i) => `<tspan x="300" dy="${i === 0 ? 0 : 46}">${l}</tspan>`).join('');
-  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="480" cy="120" r="140" fill="#fff" opacity=".08"/><circle cx="110" cy="520" r="180" fill="#fff" opacity=".07"/><text x="300" y="${300 - (Math.min(lines.length, 3) - 1) * 23}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" fill="#fff">${tspans}</text></svg>`);
+  const text = String(req.query.t || req.params.seed).slice(0, 60);
+  const c1 = hex(req.query.c, '#6366f1'), c2 = hex(req.query.c2, '#a855f7');
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800');
+  if (req.query.m === 'letter' || text.length <= 2) {
+    const l = text.slice(0, 2).replace(/[<>&"']/g, '');
+    return res.send(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#g)"/><text x="256" y="335" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="250" font-weight="800" fill="#fff">${l}</text></svg>`);
+  }
+  res.send(art.svg({ text, c1, c2, icon: req.query.i, label: req.query.l ? text : null }));
 });
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));

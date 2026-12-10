@@ -14,7 +14,7 @@
   <table><tr><th><input type="checkbox" data-checkall></th><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th>Status</th><th></th></tr>
   <% rows.forEach(p=>{ %><tr>
     <td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulk"></td>
-    <td><img class="thumb" src="<%= (p.images||[])[0] || '/ph/'+p.slug+'.svg?t='+encodeURIComponent(p.name)+'&c='+theme.colors.primary.slice(1)+'&c2='+theme.colors.accent.slice(1) %>" alt=""></td>
+    <td><img class="thumb" src="<%= (p.images||[])[0] || '/ph/'+encodeURIComponent(p.slug)+'.svg?t='+encodeURIComponent(String(p.slug).replace(/-/g,' ')+' '+p.name)+'&c='+theme.colors.primary.slice(1)+'&c2='+theme.colors.accent.slice(1) %>" alt=""></td>
     <td><a href="<%= base %>/admin/products/<%= p.id %>"><b><%= p.name %></b></a><% if (p.featured) { %> ⭐<% } %><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted"><%= p.sku||'' %></div></td>
     <td><%= p.cat||'—' %></td>
     <td><% if (p.sale_price) { %><b><%= money(p.sale_price) %></b> <s class="muted"><%= money(p.price) %></s><% } else { %><b><%= money(p.price) %></b><% } %></td>

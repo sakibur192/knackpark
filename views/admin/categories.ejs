@@ -1,12 +1,13 @@
 <%- include('_top') %>
 <div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
 <div class="card tbl"><table><tr><th></th><th>Name</th><th>Parent</th><th>Products</th><th>Order</th><th>Status</th><th></th></tr>
-<% rows.forEach(c=>{ %><tr><td><% if (c.image) { %><img class="thumb" src="<%= c.image %>" alt=""><% } %></td><td><b><%= c.name %></b><div class="muted">/category/<%= c.slug %></div></td><td><%= (rows.find(x=>x.id===c.parent_id)||{}).name||'—' %></td><td><%= c.n %></td><td><%= c.sort %></td><td><span class="pill <%= c.active?'active':'hidden' %>"><%= c.active?'visible':'hidden' %></span></td>
+<% rows.forEach(c=>{ %><tr><td><% if (c.image) { %><img class="thumb" src="<%= c.image %>" alt=""><% } %></td><td><b><%= c.name %></b><% if (c.name_bn && c.name_bn!==c.name) { %> <span class="muted">· <%= c.name_bn %></span><% } %><div class="muted">/category/<%= c.slug %></div></td><td><%= (rows.find(x=>x.id===c.parent_id)||{}).name||'—' %></td><td><%= c.n %></td><td><%= c.sort %></td><td><span class="pill <%= c.active?'active':'hidden' %>"><%= c.active?'visible':'hidden' %></span></td>
 <td class="right"><a class="btn gray sm" href="?edit=<%= c.id %>">Edit</a> <form method="post" action="<%= base %>/admin/categories/<%= c.id %>/delete" style="display:inline" data-confirm="Delete category? Products stay but lose this category."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form></td></tr><% }) %></table>
 <% if (!rows.length) { %><div class="empty">No categories yet.</div><% } %></div>
 <form class="card" method="post" action="<%= base %>/admin/categories" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <h2><%= edit?'Edit category':'Add category' %></h2><% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
 <label>Name</label><input name="name" required value="<%= edit?edit.name:'' %>">
+<% if (BN) { %><label>Name (বাংলা)</label><input name="name_bn" value="<%= edit?edit.name_bn||'':'' %>"><% } %>
 <label>Parent category</label><select name="parent_id"><option value="">— Top level —</option><% rows.filter(r=>!edit||r.id!==edit.id).forEach(c=>{ %><option value="<%= c.id %>" <%= edit&&edit.parent_id===c.id?'selected':'' %>><%= c.name %></option><% }) %></select>
 <label>Image (optional)</label><input type="file" name="image" accept="image/*">
 <label>Sort order</label><input name="sort" value="<%= edit?edit.sort:0 %>" inputmode="numeric">

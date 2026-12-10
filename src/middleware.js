@@ -41,8 +41,10 @@ async function buildContext(tenant) {
     colors: { ...base.colors, ...(o.colors || {}) },
     fonts: { ...base.fonts, ...(o.fonts || {}) },
     radius: o.radius != null && o.radius !== '' ? Number(o.radius) : base.radius,
-    hero: { ...base.hero, ...(o.hero || {}) },
+    hero: { ...base.hero, title: (st.data || {}).store_name || base.hero.title, title_bn: (st.data || {}).store_name_bn || (st.data || {}).store_name || base.hero.title_bn,
+      ...Object.fromEntries(Object.entries(o.hero || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')) },
     sections: { categories: true, flash: true, featured: true, newest: true, promo: true, trust: true, reviews: true, ...(o.sections || {}) },
+    heroCustom: !!(o.hero && (o.hero.title || o.hero.title_bn)),
     logo: o.logo || null, favicon: o.favicon || null, custom_css: o.custom_css || ''
   };
   const domains = (await db.q(`SELECT domain FROM tenant_domains WHERE tenant_id=$1 AND status IN ('verified','active') ORDER BY is_primary DESC, id`, [tenant.id])).rows;

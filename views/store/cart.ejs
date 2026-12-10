@@ -1,28 +1,28 @@
 <%- include('_head') %>
 <div class="wrap">
-  <h1 style="margin-top:26px">Your cart</h1>
+  <h1 style="margin-top:26px"><%= t('your_cart') %></h1>
   <% if (!items.length) { %>
-    <div class="panel" style="text-align:center;padding:60px"><h3>Your cart is empty</h3><a class="btn" href="<%= base %>/shop">Start shopping</a></div>
+    <div class="panel" style="text-align:center;padding:60px"><h3><%= t('cart_empty') %></h3><a class="btn" href="<%= base %>/shop"><%= t('start_shopping') %></a></div>
   <% } else { %>
   <div class="two" style="padding-top:0">
     <div class="panel">
       <% items.forEach((it,i)=>{ %>
       <div class="line">
         <img src="<%= pimg(it.product) %>" alt="">
-        <div class="grow"><a href="<%= base %>/product/<%= it.product.slug %>"><b><%= it.product.name %></b></a><% if (it.variant) { %><div class="muted"><%= it.variant.name %></div><% } %><div><%= money(it.price) %></div></div>
+        <div class="grow"><a href="<%= base %>/product/<%= it.product.slug %>"><b><%= L(it.product,'name') %></b></a><% if (it.variant) { %><div class="muted"><%= it.variant.name %></div><% } %><div><%= money(it.price) %></div></div>
         <form method="post" action="<%= base %>/cart/update" style="display:flex;gap:6px;align-items:center"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><input name="qty" value="<%= it.qty %>" style="width:64px" inputmode="numeric" onchange="this.form.submit()"></form>
         <b style="min-width:80px;text-align:right"><%= money(it.line) %></b>
-        <form method="post" action="<%= base %>/cart/remove"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><button class="icon-btn" style="border:0;background:none;cursor:pointer" title="Remove">✕</button></form>
+        <form method="post" action="<%= base %>/cart/remove"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><button class="icon-btn" style="border:0;background:none;cursor:pointer" title="<%= t('remove') %>">✕</button></form>
       </div>
       <% }) %>
     </div>
     <div class="panel" style="height:max-content">
-      <h3>Order summary</h3>
-      <div class="sumrow"><span>Subtotal</span><b><%= money(subtotal) %></b></div>
-      <div class="sumrow muted"><span>Delivery</span><span>Calculated at checkout</span></div>
-      <% if (feat.coupons) { %><form method="post" action="<%= base %>/cart/coupon" style="display:flex;gap:8px;margin:12px 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="code" placeholder="Coupon code"><button class="btn ghost">Apply</button></form><% } %>
-      <a class="btn block lg" href="<%= base %>/checkout">Checkout →</a>
-      <a class="btn ghost block" style="margin-top:10px" href="<%= base %>/shop">Continue shopping</a>
+      <h3><%= t('order_summary') %></h3>
+      <div class="sumrow"><span><%= t('subtotal') %></span><b><%= money(subtotal) %></b></div>
+      <div class="sumrow muted"><span><%= t('delivery') %></span><span><%= t('calc_at_checkout') %></span></div>
+      <% if (feat.coupons) { %><form method="post" action="<%= base %>/cart/coupon" style="display:flex;gap:8px;margin:12px 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="code" placeholder="<%= t('coupon_code') %>"><button class="btn ghost"><%= t('apply') %></button></form><% } %>
+      <a class="btn block lg" href="<%= base %>/checkout"><%= t('checkout_btn') %></a>
+      <a class="btn ghost block" style="margin-top:10px" href="<%= base %>/shop"><%= t('continue_shopping') %></a>
     </div>
   </div>
   <% } %>

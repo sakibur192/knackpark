@@ -1,4 +1,5 @@
 <div class="theme-card">
-  <a class="swatch" href="/preview/<%= t.key %>" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>);font-family:'<%= t.fonts.heading %>',serif"><small><%= t.categoryName %></small><%= t.name %></a>
+  <a class="swatch" href="/preview/<%= t.key %>" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>);font-family:'<%= t.fonts.heading %>',serif"><small><%= t.categoryName %></small><span style="position:relative;z-index:2;text-shadow:0 2px 8px rgba(0,0,0,.25)"><%= t.name %></span>
+    <span class="minis"><% t.sample.products.slice(0,2).forEach(pr=>{ %><img src="/ph/m.svg?t=<%= encodeURIComponent(pr[0]) %>&c=<%= t.colors.primary.slice(1) %>&c2=<%= t.colors.accent.slice(1) %>" alt="" loading="lazy"><% }) %></span></a>
   <div class="b"><span class="muted" style="font-size:14px"><%= t.sample.categories.join(' · ') %></span><span style="display:flex;gap:6px"><a class="btn ghost" style="padding:8px 12px;font-size:13px" href="/preview/<%= t.key %>" target="_blank">Preview</a><a class="btn" style="padding:8px 12px;font-size:13px" href="/signup?theme=<%= t.key %>">Use</a></span></div>
 </div>

@@ -15,6 +15,8 @@
   </div>
   <label>Email</label><input name="email" type="email" required value="<%= form.email||'' %>">
   <label>Password</label><input name="password" type="password" required minlength="8" placeholder="8+ characters, letters and numbers">
+  <label>Store language <span class="muted" style="font-weight:400">(you can change it later)</span></label>
+  <div class="planpick" style="grid-template-columns:1fr 1fr 1fr"><% [['en','English'],['bn','বাংলা'],['both','English + বাংলা']].forEach(([k,l])=>{ %><label><input type="radio" name="langMode" value="<%= k %>" <%= (form.langMode||'both')===k?'checked':'' %>> <b><%= l %></b></label><% }) %></div>
   <label>Plan</label>
   <div class="planpick"><% plans.forEach(p=>{ %><label><input type="radio" name="plan" value="<%= p.code %>" <%= form.plan===p.code?'checked':'' %> required> <b><%= p.name %></b> — <%= periodsOf(p).map(x=>'৳'+x.price.toLocaleString('en-IN')+'/'+x.label.toLowerCase()).join(' · ') %><% const td=p.trial_days!=null?p.trial_days:Number(ps.trial_days); if (td>0) { %> · <%= td %>-day trial<% } %><div class="muted" style="font-size:13px"><%= p.single_product?'1 product landing page':'Full store, up to '+p.max_products+' products' %></div></label><% }) %></div>
   <label>Choose a theme <span class="muted" style="font-weight:400">(you can change it later)</span></label>

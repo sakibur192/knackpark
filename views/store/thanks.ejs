@@ -2,17 +2,17 @@
 <div class="wrap" style="max-width:760px;padding:40px 18px">
   <div class="panel" style="text-align:center">
     <div style="font-size:56px">🎉</div>
-    <h1>Thank you, <%= o.name %>!</h1>
-    <p>Your order <b>#<%= o.order_no %></b> has been placed. We will call <b><%= o.phone %></b> to confirm.</p>
-    <div class="steps"><div class="done">Placed</div><div>Confirmed</div><div>Shipped</div><div>Delivered</div></div>
+    <h1><%= t('thank_you',{n:o.name}) %></h1>
+    <p><%- t('order_placed',{o:'<b>#'+o.order_no+'</b>',p:'<b>'+o.phone+'</b>'}).replace(/<(?!\/?b>)/g,'&lt;') %></p>
+    <div class="steps"><div class="done"><%= t('placed') %></div><div><%= t('confirmed') %></div><div><%= t('shipped') %></div><div><%= t('delivered') %></div></div>
   </div>
   <div class="panel" style="margin-top:16px">
-    <% items.forEach(it=>{ %><div class="sumrow"><span><%= it.name %><%= it.variant_name?' ('+it.variant_name+')':'' %> × <%= it.qty %></span><b><%= money(it.price*it.qty) %></b></div><% }) %>
-    <div class="sumrow"><span>Delivery</span><b><%= money(o.delivery_charge) %></b></div>
-    <% if (Number(o.discount)) { %><div class="sumrow"><span>Discount</span><b>−<%= money(o.discount) %></b></div><% } %>
-    <div class="sumrow total"><span>Total</span><span><%= money(o.total) %></span></div>
-    <p class="muted">Payment: <%= o.payment_method==='cod'?'Cash on delivery':o.payment_method %> · Address: <%= o.address %></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>">Track order</a><a class="btn ghost" href="<%= base %>/shop">Continue shopping</a></div>
+    <% items.forEach(it=>{ %><div class="sumrow"><span><%= it.name %><%= it.variant_name?' ('+it.variant_name+')':'' %> × <%= num(it.qty) %></span><b><%= money(it.price*it.qty) %></b></div><% }) %>
+    <div class="sumrow"><span><%= t('delivery') %></span><b><%= money(o.delivery_charge) %></b></div>
+    <% if (Number(o.discount)) { %><div class="sumrow"><span><%= t('discount') %></span><b>−<%= money(o.discount) %></b></div><% } %>
+    <div class="sumrow total"><span><%= t('total') %></span><span><%= money(o.total) %></span></div>
+    <p class="muted"><%= t('payment') %>: <%= o.payment_method==='cod'?t('cod'):o.payment_method %> · <%= t('address') %>: <%= o.address %></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_order') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('continue_shopping') %></a></div>
   </div>
 </div>
 <script>if(window.fbq)fbq('track','Purchase',{value:<%= Number(o.total) %>,currency:'BDT',content_type:'product',content_ids:<%- JSON.stringify(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('CompletePayment',{value:<%= Number(o.total) %>,currency:'BDT'});if(window.gtag)gtag('event','purchase',{transaction_id:'<%= o.order_no %>',value:<%= Number(o.total) %>,currency:'BDT'});</script>

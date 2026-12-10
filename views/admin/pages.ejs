@@ -4,6 +4,7 @@
 <% if (edit) { %><form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (edit.id) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
 <label>Title</label><input name="title" required value="<%= edit.title||'' %>"><label>Slug</label><input name="slug" value="<%= edit.slug||'' %>">
 <label>Content (simple HTML allowed)</label><textarea name="body" rows="14"><%= edit.body||'' %></textarea>
+<% if (BN) { %><label>Title (বাংলা)</label><input name="title_bn" value="<%= edit.title_bn||'' %>"><label>Content (বাংলা)</label><textarea name="body_bn" rows="10"><%= edit.body_bn||'' %></textarea><% } %>
 <div class="flex mt"><button class="btn">Save</button><% if (edit.id) { %><button class="btn red" name="action" value="delete">Delete</button><% } %></div></form><% } %>
 </div>
 <%- include('_bottom') %>

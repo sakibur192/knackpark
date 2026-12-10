@@ -1,40 +1,40 @@
 <%- include('_head') %>
 <% if (!p) { %>
-<div class="wrap" style="text-align:center;padding:80px 18px"><h1><%= store.store_name %></h1><p class="muted">Coming soon.</p></div>
+<div class="wrap" style="text-align:center;padding:80px 18px"><h1><%= store.store_name %></h1><p class="muted"><%= t('coming_soon') %></p></div>
 <% } else { const fp=finalPrice(p), off=offPct(p), imgs=(p.images&&p.images.length)?p.images:[pimg(p)]; %>
 <section class="landing-hero">
   <div class="wrap">
     <div>
-      <% if (off) { %><span class="tag"><%= off %>% OFF — limited time</span><% } %>
-      <h1 style="margin-top:12px"><%= theme.hero.title && theme.hero.title!==theme.name ? theme.hero.title : p.name %></h1>
-      <p style="font-size:18px" class="muted"><%= p.short_desc || theme.hero.subtitle %></p>
+      <% if (off) { %><span class="tag"><%= t('off_limited',{n:off}) %></span><% } %>
+      <h1 style="margin-top:12px"><%= theme.heroCustom ? L(theme.hero,'title') : L(p,'name') %></h1>
+      <p style="font-size:18px" class="muted"><%= L(p,'short_desc') || L(theme.hero,'subtitle') %></p>
       <div class="price" style="margin:16px 0"><b style="font-size:36px"><%= money(fp) %></b><% if (off) { %><s style="font-size:20px"><%= money(p.price) %></s><% } %></div>
-      <% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date()) { %><div class="flash" style="display:inline-flex;gap:12px;align-items:center;padding:10px 16px;margin-bottom:16px"><b>Offer ends in</b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
-      <div><a class="btn lg" href="#order">Order now — Cash on delivery</a></div>
-      <% if (p.track_stock && p.stock>0 && p.stock<=p.low_stock_at) { %><p class="stockline" style="font-size:15px;margin-top:12px">🔥 Only <%= p.stock %> left in stock</p><% } %>
+      <% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date()) { %><div class="flash" style="display:inline-flex;gap:12px;align-items:center;padding:10px 16px;margin-bottom:16px"><b><%= t('offer_ends') %></b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
+      <div><a class="btn lg" href="#order"><%= t('order_now_cod') %></a></div>
+      <% if (p.track_stock && p.stock>0 && p.stock<=p.low_stock_at) { %><p class="stockline" style="font-size:15px;margin-top:12px"><%= t('only_left_stock',{n:p.stock}) %></p><% } %>
     </div>
-    <div class="gallery"><div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= p.name %>"></div>
+    <div class="gallery"><div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= L(p,'name') %>"></div>
       <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt=""><% }) %></div><% } %>
       <%- include('_videos', { vids: p.videos||[] }) %></div>
   </div>
 </section>
 <section class="block"><div class="wrap benefits">
-  <div><div style="font-size:30px">✅</div><b>100% original</b><p class="muted">Quality checked before delivery</p></div>
-  <div><div style="font-size:30px">🚚</div><b>Home delivery</b><p class="muted">All over Bangladesh</p></div>
-  <div><div style="font-size:30px">💵</div><b>Cash on delivery</b><p class="muted">Check, then pay</p></div>
-  <div><div style="font-size:30px">📞</div><b>Support</b><p class="muted"><%= store.phone || 'Call us anytime' %></p></div>
+  <div><div style="font-size:30px">✅</div><b><%= t('original') %></b><p class="muted"><%= t('quality_checked') %></p></div>
+  <div><div style="font-size:30px">🚚</div><b><%= t('home_delivery') %></b><p class="muted"><%= t('all_bd') %></p></div>
+  <div><div style="font-size:30px">💵</div><b><%= t('cod') %></b><p class="muted"><%= t('check_then_pay') %></p></div>
+  <div><div style="font-size:30px">📞</div><b><%= t('support') %></b><p class="muted"><%= store.phone || t('call_anytime') %></p></div>
 </div></section>
-<section class="block" style="padding-top:0"><div class="wrap"><div class="panel desc"><h2>Product details</h2><%- p.description || '' %></div></div></section>
-<% if (reviews.length) { %><section class="block" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>Customer reviews</h2></div><div class="grid"><% reviews.forEach(r=>{ %><div class="quote"><div class="stars"><%= '★'.repeat(r.rating) %></div><p><%= r.body %></p><% if (r.image) { %><img src="<%= r.image %>" style="border-radius:8px" alt=""><% } %><b><%= r.name %></b></div><% }) %></div></div></section><% } %>
+<section class="block" style="padding-top:0"><div class="wrap"><div class="panel desc"><h2><%= t('product_details') %></h2><%- L(p,'description') || '' %></div></div></section>
+<% if (reviews.length) { %><section class="block" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2><%= t('customer_reviews') %></h2></div><div class="grid"><% reviews.forEach(r=>{ %><div class="quote"><div class="stars"><%= '★'.repeat(r.rating) %></div><p><%= r.body %></p><% if (r.image) { %><img src="<%= r.image %>" style="border-radius:8px" alt=""><% } %><b><%= r.name %></b></div><% }) %></div></div></section><% } %>
 <section class="block" id="order"><div class="wrap">
   <div class="order-box">
-    <h2 style="text-align:center">Order now</h2>
-    <p class="muted" style="text-align:center">Fill in the form. We will call you to confirm.</p>
+    <h2 style="text-align:center"><%= t('order_now') %></h2>
+    <p class="muted" style="text-align:center"><%= t('fill_form') %></p>
     <form method="post" action="<%= base %>/cart/add">
       <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pid" value="<%= p.id %>"><input type="hidden" name="buy" value="1">
-      <% if (variants.length) { %><label>Choose option</label><div class="variants"><% variants.forEach((v,i)=>{ %><label><input type="radio" name="vid" value="<%= v.id %>" <%= i===0?'checked':'' %>><span><%= v.name %><%= v.price!=null?' — '+money(v.price):'' %></span></label><% }) %></div><% } %>
-      <label>Quantity</label><div class="qty"><button type="button" data-q="-1">−</button><input name="qty" value="1" inputmode="numeric"><button type="button" data-q="1">+</button></div>
-      <button class="btn block lg" style="margin-top:16px" <%= inStock(p)?'':'disabled' %>><%= inStock(p)?'Continue to delivery details →':'Sold out' %></button>
+      <% if (variants.length) { %><label><%= t('choose_option') %></label><div class="variants"><% variants.forEach((v,i)=>{ %><label><input type="radio" name="vid" value="<%= v.id %>" <%= i===0?'checked':'' %>><span><%= v.name %><%= v.price!=null?' — '+money(v.price):'' %></span></label><% }) %></div><% } %>
+      <label><%= t('quantity') %></label><div class="qty"><button type="button" data-q="-1">−</button><input name="qty" value="1" inputmode="numeric"><button type="button" data-q="1">+</button></div>
+      <button class="btn block lg" style="margin-top:16px" <%= inStock(p)?'':'disabled' %>><%= inStock(p)?t('continue_delivery'):t('sold_out') %></button>
     </form>
   </div>
 </div></section>

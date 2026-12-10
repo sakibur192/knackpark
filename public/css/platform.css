@@ -36,3 +36,13 @@ input,select{width:100%;padding:13px 14px;border:1.5px solid #e2e8f0;border-radi
 footer{background:#0f172a;color:#94a3b8;padding:40px 0;font-size:14px}footer a{color:#cbd5e1;margin-right:16px}
 .steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;counter-reset:s}.steps3 div{padding:22px;border-radius:16px;background:#fff;border:1px solid #e2e8f0}.steps3 div:before{counter-increment:s;content:counter(s);display:inline-flex;width:34px;height:34px;border-radius:50%;background:#7c3aed;color:#fff;align-items:center;justify-content:center;font-weight:700;margin-bottom:10px}
 @media(max-width:760px){.nav .links a.hide{display:none}.planpick{grid-template-columns:1fr}}
+
+.swatch{overflow:hidden}.swatch .minis{position:absolute;right:10px;top:26px;display:flex;gap:8px}.swatch .minis img{width:84px;height:84px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.7)}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.mock{background:#fff;border-radius:20px;box-shadow:0 40px 80px -30px rgba(76,29,149,.45);overflow:hidden;border:1px solid #ede9fe}
+.mock .bar{height:34px;background:#f5f3ff;display:flex;align-items:center;gap:6px;padding:0 12px}.mock .bar i{width:10px;height:10px;border-radius:50%;background:#ddd6fe;display:block}
+.mock .head{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#7c3aed}.mock .head span{font-size:12px;background:#7c3aed;color:#fff;padding:4px 10px;border-radius:99px}
+.mock .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 16px}.mock .grid div{border-radius:12px;overflow:hidden;border:1px solid #f1f5f9;font-size:12px;font-weight:600}
+.mock .grid img{width:100%;aspect-ratio:1;display:block}.mock .grid p{margin:6px 8px 8px}.mock .grid b{color:#7c3aed;display:block}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}}
+.hero .mock .grid p{font-size:12.5px;line-height:1.35;color:#0f172a;max-width:none}
