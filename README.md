@@ -1,0 +1,102 @@
+# KnackPark — multi-tenant e-commerce platform
+
+Node.js + Express + PostgreSQL. One app serves the marketing site, every tenant store, every tenant admin dashboard, and your super admin.
+
+- `knackpark.com`: marketing site, 56 theme gallery and live previews, signup, login, password reset
+- `knackpark.com/superadmin`: your super admin panel
+- `<store>.knackpark.com`, or the tenant's own domain: the storefront
+- `<store>.knackpark.com/admin`: the tenant's dashboard
+- `knackpark.com/s/<store>`: every store also works at this path, with no DNS setup
+
+## 1. The only file you edit: `config.js`
+
+| Setting | What to put |
+|---|---|
+| `databaseUrl` | Your PostgreSQL link, e.g. `postgres://user:pass@host:5432/knackpark` |
+| `port` | `3000`. Use the same number in Coolify's "Ports Exposes" |
+| `platformDomain` | `knackpark.com` |
+| `useSubdomains` | `true` once the wildcard DNS is set up; `false` sends stores to `/s/<store>` |
+| `sessionSecret`, `encryptionKey` | Two long random strings. Change them before launch and never change `encryptionKey` afterwards |
+| `superAdmin` | Your first login. It is created on first boot only; change the password after logging in |
+| `domains.serverIp` | Your VPS public IP |
+| `domains.cnameTarget` | e.g. `connect.knackpark.com`. Make it an A record to your VPS IP |
+| `domains.mode` | `manual` or `coolify` (see section 4) |
+| `sms` | Your SMS gateway URL with `{number}` and `{message}` placeholders |
+| `devMode` | Keep `false` in production. `true` shows OTP codes on screen for testing |
+
+There is no `.env` and no `.yml`. Keep the Git repository **private**, because `config.js` holds secrets.
+
+Tables, Row-Level Security policies, the two default plans (Single Product ৳499 and Multi Product ৳999), the 56 themes and the super admin are all created automatically on first start.
+
+## 2. Deploy on Coolify
+
+1. Push this folder to a private Git repository.
+2. In Coolify, create a **PostgreSQL** database and copy its *internal* URL into `config.js → databaseUrl`.
+3. Create an **Application** from the repo:
+   - Build pack: **Nixpacks** (or **Dockerfile**; one is included)
+   - Ports Exposes: **3000**
+   - Start command: `node server.js`
+   - Health check path: `/healthz`
+4. **Persistent storage:** add a volume mounted at `/app/uploads`. Without it, uploaded images are lost on every redeploy.
+5. Set the domains (Application → Domains):
+   `https://knackpark.com,https://www.knackpark.com,https://*.knackpark.com`
+6. Deploy, then open `https://knackpark.com/superadmin` and log in.
+
+### Wildcard subdomains (`*.knackpark.com`)
+
+- DNS: add `A @ → VPS IP`, `A * → VPS IP` and `A connect → VPS IP`.
+- SSL for `*.knackpark.com` needs a DNS challenge in Traefik. In Coolify → Servers → Proxy, add a Cloudflare (or other DNS provider) certificate resolver with your API token. Coolify's documentation calls this "Wildcard SSL certificates".
+- Until this is ready, set `useSubdomains: false`. Every store then works at `knackpark.com/s/<store>`.
+
+## 3. Database hardening (recommended)
+
+PostgreSQL ignores Row-Level Security for superusers, and Coolify's default user `postgres` is a superuser. The app always filters by tenant as well, but for database-level isolation connect with a normal role:
+
+```sql
+CREATE ROLE knackpark LOGIN PASSWORD 'strong-password';
+CREATE DATABASE knackpark OWNER knackpark;
+```
+
+Then use `postgres://knackpark:strong-password@<host>:5432/knackpark` in `config.js`. Super admin → Security center shows a green check when this is in place.
+
+## 4. Tenant custom domains
+
+The tenant enters `myshop.com` in **Admin → Domain** and gets the exact records to add:
+
+- `A @ → serverIp` and `CNAME www → cnameTarget` (or a CNAME for a subdomain)
+- Optional `TXT _knackpark → token`, for domains behind a proxy
+
+The app checks DNS every few minutes, and the tenant can press **Check now** at any time.
+
+Activation depends on `domains.mode`:
+
+- **`coolify`**: verified domains are added to your Coolify application by API (`PATCH /api/v1/applications/{uuid}`, then a deploy), and Coolify issues SSL automatically. Fill in `domains.coolify.url`, `token` (an API token with write permission) and `appUuid`. Test it once from Super admin → Domains → "Sync all domains to Coolify now".
+- **`manual`**: Super admin → Domains shows the full domain list. Paste it into Coolify → Domains, redeploy, then press **Activate**.
+
+## 5. Super admin controls (summary)
+
+- **Plans:** separate prices for monthly, 3-month and yearly billing (leave one empty to hide it), trial days per plan, and every quota: products, storage, orders per month, staff, SMS, custom domains, **images per product, videos per product, videos in the whole store, and max MB per video**. Each feature can be switched on or off per plan.
+- **Per-store overrides:** any quota or feature can be changed for one store, along with plan, status and expiry (or "extend by days").
+- **Trial:** a platform default (Platform settings) that each plan can override.
+- **Expiry:** when a store's plan ends and the grace period passes (Platform settings → grace days; use 0 for an instant lock), the storefront shows the **lock page**. There are 3 designs (Under construction, Maintenance, Minimal), each with your own title and message, and each store can have its own. You can also lock or unlock any store with one button.
+- **Payments:** tenants submit bKash/Nagad TrxIDs for the period they choose. You approve them and the store is extended by 30, 90 or 365 days × the number of periods. Cash and bank payments can be recorded manually.
+
+## 6. Security built in
+
+- Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 18 tenant tables, plus app-level filters
+- bcrypt password hashes, login lockout after 5 failures, rate limits on login, signup, checkout and OTP
+- CSRF token on every form; HttpOnly, SameSite cookies; Helmet headers with HSTS and CSP
+- Image uploads are checked by file signature, re-encoded to WebP, stored in per-tenant folders and counted against storage quotas
+- Script tags and event handlers are stripped from product and page HTML
+- Courier keys and Conversion API tokens are encrypted with AES-256-GCM
+- Every admin and super-admin action is written to the audit log
+- Stock changes run inside locked transactions, so stock never goes negative from double orders
+
+## 7. Updating
+
+Push to Git and redeploy. The schema uses `CREATE TABLE IF NOT EXISTS`, so data is kept.
+
+## 8. Backups
+
+Turn on scheduled backups for the PostgreSQL resource in Coolify, and back up the `/app/uploads` volume.
+"# knackpark" 
