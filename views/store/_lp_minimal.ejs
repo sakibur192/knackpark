@@ -1,0 +1,6 @@
+<section class="lp-minimal"><div class="wrap narrow">
+  <h1><%= theme.heroCustom ? L(theme.hero,'title') : L(p,'name') %></h1><p class="muted"><%= L(p,'short_desc') || L(theme.hero,'subtitle') %></p>
+  <%- include('_lp_gallery') %>
+  <%- include('_lp_price') %>
+  <div class="order-box flat" id="order"><%- include('_lp_form') %></div>
+</div></section>

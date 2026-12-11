@@ -1,0 +1,16 @@
+<%- include('_head') %>
+<section class="hero" style="padding-bottom:30px"><div class="wrap center"><h1>Live demo stores</h1><p class="muted">Open the shop like a customer, and the dashboard like the owner. Changes, orders and reviews are switched off in the demos.</p></div></section>
+<section style="padding-top:0"><div class="wrap">
+<div class="demo-grid">
+ <div class="demo-card"><div class="demo-pic"><img src="<%= storePic || '/public/img/demo-store.png' %>" alt="Full store demo" loading="lazy"></div><div class="demo-body">
+  <span class="pill">Multi product plan</span><h2>Full online store</h2><p class="muted">Home page sliders, categories, search, product pages with photos and videos, cart, one-page checkout, order tracking — in English and বাংলা.</p>
+  <div class="demo-btns"><a class="btn" href="/s/demo/" target="_blank" rel="noopener"><i class="ico i-store"></i> Open the shop</a><a class="btn ghost" href="/s/demo/admin/login?demo=1" target="_blank" rel="noopener"><i class="ico i-layout-dashboard"></i> Open the dashboard</a></div></div></div>
+ <div class="demo-card"><div class="demo-pic"><img src="<%= landingPic || '/public/img/demo-landing.png' %>" alt="Landing page demo" loading="lazy"></div><div class="demo-body">
+  <span class="pill">Single product plan</span><h2>One-product landing page</h2><p class="muted">Made to sell one product from Facebook ads: offer, photos, video, reviews and the order form on one page. Choose from <%= Object.keys(designs).length %> designs:</p>
+  <div class="demo-designs"><% Object.entries(designs).forEach(([k,l])=>{ %><a href="/s/demo-landing/?design=<%= k %>" target="_blank" rel="noopener"><b><%= l.split(' — ')[0] %></b><small><%= l.split(' — ')[1] %></small></a><% }) %></div>
+  <div class="demo-btns"><a class="btn" href="/s/demo-landing/" target="_blank" rel="noopener"><i class="ico i-store"></i> Open the landing page</a><a class="btn ghost" href="/s/demo-landing/admin/login?demo=1" target="_blank" rel="noopener"><i class="ico i-layout-dashboard"></i> Open the dashboard</a></div></div></div>
+</div>
+<div class="demo-login"><i class="ico i-key-round"></i> Demo dashboard login: <b>demo@knackpark.com</b> / <b>demo1234</b> (already filled in for you)</div>
+<p class="center" style="margin-top:26px"><a class="btn lg" href="/signup">Create my own store</a></p>
+</div></section>
+<%- include('_foot') %>

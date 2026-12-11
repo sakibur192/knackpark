@@ -4,14 +4,14 @@
   <div class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <% if (cat) { %><a href="<%= base %>/category/<%= cat.slug %>"><%= L(cat,'name') %></a> / <% } %><%= L(p,'name') %></div>
   <div class="pdp">
     <div class="gallery">
-      <div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= L(p,'name') %>"></div>
-      <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt=""><% }) %></div><% } %>
+      <div class="main"><img id="mainImg" src="<%= imgs[0] %>" <% if (srcset(imgs[0])) { %>srcset="<%= srcset(imgs[0]) %>" sizes="(max-width:800px) 100vw, 560px"<% } %> alt="<%= L(p,'name') %>" fetchpriority="high" width="800" height="800"></div>
+      <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= srcset(u) ? u.replace(/\.webp$/,'-400.webp') : u %>" data-full="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt="" loading="lazy" width="80" height="80"><% }) %></div><% } %>
       <%- include('_videos', { vids: p.videos||[] }) %>
     </div>
     <div>
       <% if (off) { %><span class="tag"><%= t('save') %> <%= num(off) %>%</span><% } %>
       <h1 style="margin-top:10px"><%= L(p,'name') %></h1>
-      <% if (reviews.length) { %><div><span class="stars"><%= '★'.repeat(Math.round(avg)) %><%= '☆'.repeat(5-Math.round(avg)) %></span> <a href="#reviews" class="muted"><%= num(reviews.length) %> <%= t('reviews') %></a></div><% } %>
+      <% if (reviews.length) { %><div><%- stars(avg) %> <a href="#reviews" class="muted"><%= num(reviews.length) %> <%= t('reviews') %></a></div><% } %>
       <div class="price" style="margin:14px 0"><b data-price><%= money(fp) %></b><% if (off) { %><s><%= money(p.price) %></s><% } %></div>
       <% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date() && feat.flash_sale) { %><div class="flash" style="padding:12px 16px;display:flex;gap:12px;align-items:center;margin-bottom:12px"><b><%= t('flash_ends') %></b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
       <% if (L(p,'short_desc')) { %><p class="muted"><%= L(p,'short_desc') %></p><% } %>
@@ -36,12 +36,12 @@
           <% } else { %><button class="btn lg" disabled><%= t('sold_out') %></button><% } %>
         </div>
       </form>
-      <% if (store.whatsapp) { %><a class="btn alt block" target="_blank" rel="noopener" href="https://wa.me/88<%= String(store.whatsapp).replace(/\D/g,'').replace(/^88/,'') %>?text=<%= encodeURIComponent((lang==='bn'?'আমি অর্ডার করতে চাই: ':'I want to order: ')+L(p,'name')+' ('+pageUrl+')') %>">💬 <%= t('order_whatsapp') %></a><% } %>
+      <% if (store.whatsapp) { %><a class="btn alt block" target="_blank" rel="noopener" href="https://wa.me/88<%= String(store.whatsapp).replace(/\D/g,'').replace(/^88/,'') %>?text=<%= encodeURIComponent((lang==='bn'?'আমি অর্ডার করতে চাই: ':'I want to order: ')+L(p,'name')+' ('+pageUrl+')') %>"><i class="ico i-message-circle"></i> <%= t('order_whatsapp') %></a><% } %>
       <% if (store.messenger) { %><a class="btn ghost block" style="margin-top:10px" target="_blank" rel="noopener" href="<%= /^https?:/.test(store.messenger)?store.messenger:'https://m.me/'+store.messenger %>"><%= t('chat_messenger') %></a><% } %>
       <div class="perks">
-        <% const CITY = L(store,'inside_city') || (lang==='bn'?'ঢাকা':'Dhaka'); %><div>🚚 <%= t('delivery') %>: <%= t('inside_city',{c:CITY}) %> <%= money(store.delivery_inside||70) %>, <%= t('outside_city',{c:CITY}) %> <%= money(store.delivery_outside||130) %><%= store.free_delivery_above>0 ? (lang==='bn' ? ' · '+money(store.free_delivery_above)+' এর বেশি অর্ডারে ফ্রি' : ' · Free above '+money(store.free_delivery_above)) : '' %></div>
+        <% const CITY = L(store,'inside_city') || (lang==='bn'?'ঢাকা':'Dhaka'); %><div><i class="ico i-truck"></i> <%= t('delivery') %>: <%= t('inside_city',{c:CITY}) %> <%= money(store.delivery_inside||70) %>, <%= t('outside_city',{c:CITY}) %> <%= money(store.delivery_outside||130) %><%= store.free_delivery_above>0 ? (lang==='bn' ? ' · '+money(store.free_delivery_above)+' এর বেশি অর্ডারে ফ্রি' : ' · Free above '+money(store.free_delivery_above)) : '' %></div>
         <div><%= t('cod_available') %></div>
-        <% if (store.emi_info) { %><div>💳 <%= L(store,'emi_info') %></div><% } %>
+        <% if (store.emi_info) { %><div><i class="ico i-credit-card"></i> <%= L(store,'emi_info') %></div><% } %>
         <% if (p.sku) { %><div class="muted">SKU: <%= p.sku %></div><% } %>
       </div>
       <div class="share"><%= t('share') %>: <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(pageUrl) %>">Facebook</a><a target="_blank" rel="noopener" href="https://wa.me/?text=<%= encodeURIComponent(L(p,'name')+' '+pageUrl) %>">WhatsApp</a><a href="#" data-copy="<%= pageUrl %>"><%= t('copy_link') %></a></div>
@@ -52,23 +52,24 @@
   <% if (feat.reviews) { %>
   <div class="panel" id="reviews" style="margin-top:20px">
     <h3><%= t('customer_reviews') %> (<%= num(reviews.length) %>)</h3>
-    <% reviews.forEach(r=>{ %><div style="border-bottom:1px solid #f0f0f0;padding:12px 0"><span class="stars"><%= '★'.repeat(r.rating) %></span> <b><%= r.name %></b><p style="margin:6px 0"><%= r.body %></p><% if (r.image) { %><img src="<%= r.image %>" style="width:110px;border-radius:8px" alt=""><% } %></div><% }) %>
-    <form method="post" action="<%= base %>/product/<%= p.slug %>/review" style="margin-top:16px;max-width:520px">
+    <% reviews.forEach(r=>{ %><div style="border-bottom:1px solid #f0f0f0;padding:12px 0"><%- stars(r.rating) %> <b><%= r.name %></b><p style="margin:6px 0"><%= r.body %></p><% if (r.image) { %><img src="<%= r.image %>" style="width:110px;border-radius:8px" alt=""><% } %></div><% }) %>
+    <form method="post" action="<%= base %>/product/<%= p.slug %>/review" style="margin-top:16px;max-width:520px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <h4><%= t('write_review') %></h4>
-      <div style="display:flex;gap:10px"><input name="name" placeholder="<%= t('your_name') %>" required><select name="rating" style="width:130px"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div>
+      <div style="display:flex;gap:10px"><input name="name" placeholder="<%= t('your_name') %>" required><select name="rating" style="width:130px"><% [5,4,3,2,1].forEach(n=>{ %><option value="<%= n %>"><%= num(n) %> / <%= num(5) %></option><% }) %></select></div>
       <textarea name="body" rows="3" placeholder="<%= t('how_product') %>" style="margin-top:10px"></textarea>
       <button class="btn" style="margin-top:10px"><%= t('submit_review') %></button>
     </form>
   </div>
   <% } %>
 
+  <% if ((locals.slides||[]).length) { %><section class="block" style="padding-bottom:0"><%- include('_slider', { slides: locals.slides, kind: 'strip' }) %></section><% } %>
   <% if (related.length) { %><section class="block"><div class="sec-head"><h2><%= t('you_may_like') %></h2></div><div class="grid"><% related.forEach(p=>{ %><%- include('_card',{p}) %><% }) %></div></section><% } %>
   <section class="block" data-recent style="display:none;padding-top:0"><div class="sec-head"><h2><%= t('recently_viewed') %></h2></div><div class="grid" data-recent-grid></div></section>
 </div>
-<script>
-window.KP_PRODUCT={id:<%= p.id %>,name:<%- JSON.stringify(L(p,'name')).replace(/</g,'\\u003c') %>,url:location.pathname,img:<%- JSON.stringify(imgs[0]) %>,price:<%- JSON.stringify(money(fp)) %>,value:<%= fp %>};
-if(window.fbq)fbq('track','ViewContent',{content_ids:['<%= p.id %>'],content_type:'product',value:<%= fp %>,currency:'BDT'},{eventID:'<%= eventId %>'});
+<script nonce="<%= nonce %>">
+window.KP_PRODUCT={id:<%= p.id %>,name:<%- js(L(p,'name')).replace(/</g,'\\u003c') %>,url:location.pathname,img:<%- js(imgs[0]) %>,price:<%- js(money(fp)) %>,value:<%= fp %>};
+if(window.gtag)gtag('event','view_item',{currency:'BDT',value:<%= fp %>,items:[{item_id:'<%= p.id %>',item_name:<%- js(p.name) %>,price:<%= fp %>}]});if(window.fbq)fbq('track','ViewContent',{content_ids:['<%= p.id %>'],content_type:'product',value:<%= fp %>,currency:'BDT'},{eventID:'<%= eventId %>'});
 if(window.ttq)ttq.track('ViewContent',{content_id:'<%= p.id %>',value:<%= fp %>,currency:'BDT'});
 </script>
 <%- include('_foot') %>

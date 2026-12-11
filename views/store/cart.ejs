@@ -10,9 +10,9 @@
       <div class="line">
         <img src="<%= pimg(it.product) %>" alt="">
         <div class="grow"><a href="<%= base %>/product/<%= it.product.slug %>"><b><%= L(it.product,'name') %></b></a><% if (it.variant) { %><div class="muted"><%= it.variant.name %></div><% } %><div><%= money(it.price) %></div></div>
-        <form method="post" action="<%= base %>/cart/update" style="display:flex;gap:6px;align-items:center"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><input name="qty" value="<%= it.qty %>" style="width:64px" inputmode="numeric" onchange="this.form.submit()"></form>
+        <form method="post" action="<%= base %>/cart/update" style="display:flex;gap:6px;align-items:center"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><input name="qty" value="<%= it.qty %>" style="width:64px" inputmode="numeric" data-autosubmit></form>
         <b style="min-width:80px;text-align:right"><%= money(it.line) %></b>
-        <form method="post" action="<%= base %>/cart/remove"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><button class="icon-btn" style="border:0;background:none;cursor:pointer" title="<%= t('remove') %>">✕</button></form>
+        <form method="post" action="<%= base %>/cart/remove"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="i" value="<%= i %>"><button class="icon-btn" style="border:0;background:none;cursor:pointer" title="<%= t('remove') %>"><i class="ico i-x"></i></button></form>
       </div>
       <% }) %>
     </div>

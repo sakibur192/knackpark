@@ -3,8 +3,8 @@
   <a class="img" href="<%= base %>/product/<%= p.slug %>">
     <% if (off) { %><span class="tag badge">-<%= num(off) %>%</span><% } %>
     <% if (!inStock(p)) { %><span class="tag badge right"><%= t('out_of_stock') %></span><% } else if (p.allow_preorder && p.track_stock && p.stock<=0) { %><span class="tag badge right"><%= t('preorder') %></span><% } %>
-    <img src="<%= pimg(p) %>" alt="<%= L(p,'name') %>" loading="lazy">
-    <% if ((p.videos||[]).length) { %><span class="vbadge">▶ <%= t('video') %></span><% } %>
+    <% const _im = pimg(p), _ss = srcset(_im); %><img src="<%= _ss ? _im.replace(/\.webp$/,'-400.webp') : _im %>" <% if (_ss) { %>srcset="<%= _ss %>" sizes="(max-width:640px) 50vw, 260px"<% } %> alt="<%= L(p,'name') %>" loading="lazy" decoding="async" width="400" height="400">
+    <% if ((p.videos||[]).length) { %><span class="vbadge"><i class="ico i-play"></i> <%= t('video') %></span><% } %>
   </a>
   <div class="body">
     <a href="<%= base %>/product/<%= p.slug %>"><h3><%= L(p,'name') %></h3></a>

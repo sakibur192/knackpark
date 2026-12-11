@@ -1,0 +1,4 @@
+<div class="gallery"><div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= L(p,'name') %>"></div>
+      <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt=""><% }) %></div><% } %>
+      <%- include('_videos', { vids: p.videos||[] }) %></div>
+  

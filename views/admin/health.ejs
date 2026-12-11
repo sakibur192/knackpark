@@ -1,4 +1,4 @@
 <%- include('_top') %>
 <div class="card flex" style="gap:24px"><div class="score" style="background:<%= score>=80?'#16a34a':score>=60?'#f59e0b':'#dc2626' %>"><%= score %></div><div><h2>Store health score</h2><p class="muted">We check your store's security, setup, tracking and data every time you open this page. Fix the red and yellow items to sell more and stay safe.</p></div></div>
-<% [...new Set(checks.map(c=>c.group))].forEach(g=>{ %><div class="card"><h2><%= g %></h2><% checks.filter(c=>c.group===g).forEach(c=>{ %><div class="check"><span class="i <%= c.level %>"><%= c.ok?'✓':c.level==='fail'?'✕':'!' %></span><div><b><%= c.label %></b><% if (!c.ok && c.fix) { %><div class="muted"><%= c.fix %></div><% } %></div></div><% }) %></div><% }) %>
+<% [...new Set(checks.map(c=>c.group))].forEach(g=>{ %><div class="card"><h2><%= g %></h2><% checks.filter(c=>c.group===g).forEach(c=>{ %><div class="check"><span class="i <%= c.level %>"><i class="ico i-<%= c.ok?'check':c.level==='fail'?'x':'info' %>"></i></span><div><b><%= c.label %></b><% if (!c.ok && c.fix) { %><div class="muted"><%= c.fix %></div><% } %></div></div><% }) %></div><% }) %>
 <%- include('_bottom') %>

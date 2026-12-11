@@ -1,0 +1,41 @@
+<%- include('_top') %>
+<% const asc = days.slice().reverse(); const conv = tot.visitors ? (tot.orders/tot.visitors*100) : 0; const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+   const W=900,H=220,P=30; const mx=Math.max(1,...asc.map(d=>d.visitors)); const mo=Math.max(1,...asc.map(d=>d.orders)); const step=asc.length>1?(W-P*2)/(asc.length-1):0;
+   const line=(k,m)=>asc.map((d,i)=>`${(P+i*step).toFixed(1)},${(H-P-(d[k]/m)*(H-P*2)).toFixed(1)}`).join(' ');
+   const fmtD=(s)=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'}); %>
+<form class="flex noprint" style="margin-bottom:14px">
+  <% [['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['30d','Last 30 days'],['month','This month'],['90d','Last 90 days']].forEach(([k,l])=>{ %><a class="btn <%= range===k?'':'gray' %> sm" href="?range=<%= k %>"><%= l %></a><% }) %>
+  <span class="muted" style="margin-left:8px">From</span><input type="date" name="from" value="<%= from %>" style="width:150px"><span class="muted">to</span><input type="date" name="to" value="<%= to %>" style="width:150px"><button class="btn gray sm">Show</button>
+  <a class="btn gray sm" href="?from=<%= from %>&to=<%= to %>&export=1"><i class="ico i-download"></i> CSV</a>
+</form>
+<div class="stats">
+  <div class="stat"><div class="l"><i class="ico i-users"></i> Visitors</div><div class="v"><%= tot.visitors.toLocaleString() %></div><div class="s"><%= tot.views.toLocaleString() %> page views</div></div>
+  <div class="stat"><div class="l"><i class="ico i-eye"></i> Product views</div><div class="v"><%= tot.product_views.toLocaleString() %></div></div>
+  <div class="stat"><div class="l"><i class="ico i-shopping-cart"></i> Add to cart</div><div class="v"><%= tot.add_to_cart.toLocaleString() %></div><div class="s"><%= pct(tot.add_to_cart,tot.product_views) %>% of product views</div></div>
+  <div class="stat"><div class="l"><i class="ico i-receipt"></i> Orders</div><div class="v"><%= tot.orders.toLocaleString() %></div><div class="s"><%= money(tot.revenue) %> revenue</div></div>
+  <div class="stat"><div class="l"><i class="ico i-trending-up"></i> Conversion rate</div><div class="v" style="color:#16a34a"><%= conv.toFixed(2) %>%</div><div class="s">orders ÷ visitors</div></div>
+</div>
+<div class="card"><div class="flex" style="justify-content:space-between"><h2 style="margin:0">Visitors and orders by day</h2><span class="flex muted"><span class="legend" style="background:var(--brand)"></span> Visitors <span class="legend" style="background:#f59e0b"></span> Orders</span></div>
+<svg viewBox="0 0 <%= W %> <%= H %>" style="width:100%;height:auto;margin-top:10px">
+  <% [0,0.25,0.5,0.75,1].forEach(g=>{ const y=H-P-g*(H-P*2); %><line x1="<%= P %>" x2="<%= W-P %>" y1="<%= y %>" y2="<%= y %>" stroke="#eef0f4"/><text x="4" y="<%= y+4 %>" font-size="10" fill="#9ca3af"><%= Math.round(mx*g) %></text><% }) %>
+  <% if (asc.length>1) { %><polygon points="<%= P %>,<%= H-P %> <%= line('visitors',mx) %> <%= (P+(asc.length-1)*step).toFixed(1) %>,<%= H-P %>" fill="var(--brand)" opacity=".12"/>
+  <polyline points="<%= line('visitors',mx) %>" fill="none" stroke="var(--brand)" stroke-width="2.5"/>
+  <polyline points="<%= line('orders',mo) %>" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="5 4"/><% } %>
+  <% asc.forEach((d,i)=>{ if (asc.length<=31 && (i%Math.ceil(asc.length/10)===0 || i===asc.length-1)) { %><text x="<%= P+i*step %>" y="<%= H-8 %>" font-size="10" fill="#6b7280" text-anchor="middle"><%= fmtD(d.day) %></text><% } }) %>
+</svg></div>
+<div class="row" style="grid-template-columns:1fr 1fr 1fr">
+  <div class="card"><h2>Sales funnel</h2><% [['Visitors',tot.visitors],['Product views',tot.product_views],['Add to cart',tot.add_to_cart],['Checkout started',tot.checkouts],['Orders',tot.orders]].forEach(([l,v],i,arr)=>{ const w=arr[0][1]?Math.max(4,v/arr[0][1]*100):4; %><div style="margin-bottom:9px"><div class="flex" style="justify-content:space-between"><span><%= l %></span><b><%= v.toLocaleString() %></b></div><div class="bar"><i style="width:<%= Math.min(100,w) %>%"></i></div></div><% }) %></div>
+  <div class="card"><h2>Traffic sources</h2><% sources.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f3f6"><span><%= s.key %></span><b><%= s.n %></b></div><% }) %><% if (!sources.length) { %><p class="muted">No visits yet. Share your store link!</p><% } %>
+    <h2 class="mt">Devices</h2><% devices.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0"><span><i class="ico i-<%= s.key==='Desktop'?'monitor':'smartphone' %>"></i> <%= s.key %></span><b><%= pct(s.n, devices.reduce((a,b)=>a+b.n,0)) %>%</b></div><% }) %></div>
+  <div class="card"><h2>Top pages</h2><% pages.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f3f6"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%"><%= s.key %></span><b><%= s.n %></b></div><% }) %></div>
+</div>
+<div class="row">
+  <div class="card"><h2>Most viewed products</h2><% prodViews.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f3f6"><span><%= names[s.key]||('#'+s.key) %></span><b><%= s.n %></b></div><% }) %></div>
+  <div class="card"><h2>Most added to cart</h2><% carts.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f3f6"><span><%= names[s.key]||('#'+s.key) %></span><b><%= s.n %></b></div><% }) %></div>
+  <div class="card"><h2>Most ordered</h2><% sold.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f3f6"><span><%= names[s.key]||('#'+s.key) %></span><b><%= s.n %></b></div><% }) %></div>
+</div>
+<div class="card tbl"><h2>Date-wise report</h2><table><tr><th>Date</th><th>Visitors</th><th>Page views</th><th>Product views</th><th>Add to cart</th><th>Checkouts</th><th>Orders</th><th>Revenue</th><th>Conversion</th></tr>
+<% days.forEach(d=>{ %><tr><td><b><%= fmtD(d.day) %></b> <span class="muted"><%= new Date(d.day+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'}) %></span></td><td><%= d.visitors %></td><td><%= d.views %></td><td><%= d.product_views %></td><td><%= d.add_to_cart %></td><td><%= d.checkouts %></td><td><b><%= d.orders %></b></td><td><%= money(d.revenue) %></td><td><%= d.visitors ? (d.orders/d.visitors*100).toFixed(1)+'%' : '—' %></td></tr><% }) %>
+<tr style="background:#f9fafb"><td><b>Total</b></td><td><b><%= tot.visitors %></b></td><td><b><%= tot.views %></b></td><td><b><%= tot.product_views %></b></td><td><b><%= tot.add_to_cart %></b></td><td><b><%= tot.checkouts %></b></td><td><b><%= tot.orders %></b></td><td><b><%= money(tot.revenue) %></b></td><td><b><%= conv.toFixed(1) %>%</b></td></tr></table></div>
+<% if (!store.ga_id) { %><div class="ann">Want Google Analytics too? Add your GA4 Measurement ID in <a href="<%= base %>/admin/settings?tab=marketing" style="text-decoration:underline">Settings → Pixel & tracking</a>. Built-in analytics keeps working either way.</div><% } %>
+<%- include('_bottom') %>

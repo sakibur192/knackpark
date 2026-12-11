@@ -85,14 +85,46 @@ Activation depends on `domains.mode`:
 
 - **Store language:** each store owner picks **English**, **বাংলা** or **both** (an EN | বাংলা switch for customers) at signup or in Admin → Settings → Language. All storefront text is translated, and Bangla shows Bangla digits (৳১,২৫০). In "both" mode, products, categories, banners, pages, the hero and store texts get extra Bangla fields; an empty Bangla field shows the English text.
 - **Sample catalog:** all 56 themes come with sample products in English and Bangla.
-- **Product images:** products without photos (including the samples) show a drawn illustration that matches the product type (saree, phone, lipstick, honey jar, sofa and so on) in the store's own colors (`src/art.js`). Owners replace them by uploading real photos.
+- **Demo images:** every new store gets real WebP files drawn in its theme colors (`src/art.js`): 3 photos per sample product, a picture per category, 3 hero slides, 2 middle slides and a category-page slide. They are ordinary uploads, so owners can edit or replace them. Products without photos show a matching drawn illustration.
+
+## 6b. Speed, media and analytics (v1.3)
+
+- **Images:** every upload becomes WebP in 400 / 800 / up to 1600 px; storefronts use `srcset`, lazy loading and `fetchpriority` on the first slide.
+- **Videos:** uploads are converted with ffmpeg (`ffmpeg-static`, installed by npm) to H.264 MP4 (max 1280 px, fast-start) with a WebP cover; they load only on play. YouTube embeds load only when tapped. If ffmpeg cannot run, the original file is kept.
+- **Image editor** (Admin → Media library or the crop button on any photo/slide): crop with ratios, rotate, flip, brightness, contrast, saturation, sharpen, plain-background removal, square with padding, resize. Media library shows unused files for cleanup.
+- **Sliders:** hero, middle, category-page and product-page sliders (Admin → Banners & sliders), plus a swipeable product row per category. Swipe, arrows, dots, autoplay with pause.
+- **Customization:** home section order, hero mode, header layout (left / centered, sticky), announcement colors, card image shape, products per row, quick add button, slide speed.
+- **Analytics:** server-side, per day (visitors, views, product views, add to cart, checkouts, orders, revenue, sources incl. utm_source, devices, top pages/products), CSV export, super admin traffic overview. GA4 and GTM IDs in Settings → Marketing send `view_item`, `add_to_cart`, `begin_checkout` and `purchase`.
+- **Self-hosted fonts and PNG icons** (`public/fonts`, `public/icons`, used through `<i class="ico i-name">`); no emoji in the UI.
+- **Caching:** static files 30 days, uploads 1 year (immutable), gzip, store home data cached 30 s and refreshed instantly on any dashboard save.
+
+## 6c. Version 1.4
+
+- **Real demo photos:** paste a free Pexels API key in Super admin → Platform settings → Stock photos. New stores (in the background, signup stays fast), the demo stores and "Refresh sample pictures" then use real photos matching each product, category and slide; otherwise drawings are used. Stores show "Photos: Pexels" while sample photos are used. Your server must reach api.pexels.com and images.pexels.com.
+- **Demo stores:** `demoStores: true` in config.js creates `/s/demo` (full store) and `/s/demo-landing` (landing page with a product video) with read-only dashboards (demo@knackpark.com / demo1234), linked from `/demo`.
+- **5 landing page designs** for the Single Product plan (Classic, Bold offer, Story, Minimal, Video first), chosen at signup or in Appearance, with a sticky order bar on phones.
+- **Upgrades, downgrades, renewals:** unused paid days convert by value into the new plan; same plan extends from the end date; the owner sees the result before paying; landing page ↔ full store switches automatically with all data kept.
+- **Copy / move data between stores** (Super admin): catalog with files, reviews, pages, sliders, coupons, design, customers, orders — one transaction, own file copies, limit checks, audit log.
+- **Tested:** 212 functional checks, 72 security/cross-store attack checks, 67 pages at 8 screen sizes including phones turned sideways, CSP console check.
+
+## 6d. Version 1.5 — the 56 Baybex stores as themes, with real photos
+
+- The 56 themes are now exactly the 56 Baybex demo stores from ecom.baybex.com: same store names, products, prices (with old/offer prices), categories, Bangla names, and the same 386 real product photos (Pexels, free for commercial use). Data: `src/themes_data.json`.
+- New stores are created instantly; the server then downloads each sample product's own photo plus category and slider photos (WebP, 3 sizes), cached in `uploads/_stock`. **No API key needed.** If a photo can't be downloaded the product gets a drawing.
+- Super admin → Platform settings → "Check all theme photos now" tests all 386 photos from your server. A Pexels API key is optional (searches photos for renamed sample products).
+- Theme gallery and previews show the real photos straight from the Pexels CDN.
+- Stores made with an older theme name are moved to the matching new theme on start (e.g. `cosmetics` → `makeup`).
 
 ## 7. Security built in
 
-- Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 18 tenant tables, plus app-level filters
+- Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 21 tenant tables, plus app-level filters
 - bcrypt password hashes, login lockout after 5 failures, rate limits on login, signup, checkout and OTP
-- CSRF token on every form; HttpOnly, SameSite cookies; Helmet headers with HSTS and CSP
-- Image uploads are checked by file signature, re-encoded to WebP, stored in per-tenant folders and counted against storage quotas
+- CSRF token on every form; HttpOnly, SameSite cookies; HSTS; strict Content-Security-Policy with a per-request nonce and `script-src-attr 'none'` (no inline handlers), Permissions-Policy
+- Optional two-factor login (TOTP) for store owners/staff and super admins; idle logout (8 h store, 2 h super admin)
+- Server-side input cleaning: unexpected arrays/objects reduced, prototype keys dropped, lengths capped; prices always recomputed on the server, so editing requests in the browser changes nothing
+- Honeypot fields on public forms and a global per-IP request limit on dynamic pages
+- Store owners can download all their data as JSON (My account)
+- Uploads are checked by file signature, images re-encoded to WebP (metadata stripped), videos re-encoded to MP4, stored in per-tenant folders and counted against storage quotas
 - Script tags and event handlers are stripped from product and page HTML
 - Courier keys and Conversion API tokens are encrypted with AES-256-GCM
 - Every admin and super-admin action is written to the audit log

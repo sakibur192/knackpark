@@ -53,6 +53,9 @@ module.exports = {
   uploadsDir: __dirname + '/uploads',
   maxUploadMb: 8,         // max size of one image upload
   maxVideoMbHard: 200,    // absolute max for one video (each plan has its own lower limit, set by super admin)
+  // Two public demo stores (full store + landing page) with read-only demo dashboards,
+  // linked from knackpark.com/demo. Login: demo@knackpark.com / demo1234 (changes are switched off).
+  demoStores: true,
   trustProxy: true,       // true behind Coolify/Traefik
   devMode: false          // true = show OTP codes on screen when SMS is disabled (testing only)
 };

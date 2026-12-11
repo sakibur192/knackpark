@@ -4,6 +4,7 @@
 <div class="stat"><div class="l">Revenue this month</div><div class="v"><%= money(rev.month) %></div><div class="s">year <%= money(rev.year) %> · all-time <%= money(rev.total) %></div></div>
 <div class="stat"><div class="l">Pending payments</div><div class="v" style="color:#d97706"><%= badges.pay %></div><div class="s"><a href="/superadmin/payments" style="text-decoration:underline">Verify →</a></div></div>
 <div class="stat"><div class="l">Store orders this month</div><div class="v"><%= orders.n %></div><div class="s">GMV <%= money(orders.gmv) %></div></div>
+<div class="stat"><div class="l">Visitors today (all stores)</div><div class="v"><%= traffic.today_visitors %></div><div class="s"><%= traffic.today_views %> page views · <%= traffic.week_visitors %> visitors in 7 days</div></div>
 <div class="stat"><div class="l">Storage used</div><div class="v"><%= storageMb %> MB</div><div class="s">database <%= dbMb %> MB</div></div>
 </div>
 <div class="row" style="grid-template-columns:2fr 1fr">
@@ -12,4 +13,5 @@
 <div class="row">
 <div class="card tbl"><h2>Newest stores</h2><table><% recent.forEach(t=>{ %><tr><td><a href="/superadmin/tenants/<%= t.id %>"><b><%= t.name %></b></a><div class="muted"><%= t.slug %> · <%= t.owner_phone %></div></td><td><%= t.plan %></td><td><span class="pill <%= t.status %>"><%= t.status %></span></td><td class="muted"><%= fmtDay(t.created_at) %></td></tr><% }) %></table></div>
 <div class="card tbl"><h2>Expiring in 5 days</h2><table><% expiring.forEach(t=>{ %><tr><td><a href="/superadmin/tenants/<%= t.id %>"><b><%= t.name %></b></a><div class="muted"><%= t.owner_phone %></div></td><td><%= t.plan %></td><td><%= fmtDay(t.expires_at) %></td><td><a class="btn green sm" target="_blank" href="https://wa.me/88<%= t.owner_phone %>?text=<%= encodeURIComponent('Hello '+(t.owner_name||'')+', your '+config.platformName+' store '+t.name+' plan ends on '+fmtDay(t.expires_at)+'. Please renew from your dashboard → Plan & billing.') %>">Remind</a></td></tr><% }) %></table><% if (!expiring.length) { %><div class="empty">None.</div><% } %></div></div>
+<% if (topTraffic.length) { %><div class="card tbl"><h2><i class="ico i-chart-line"></i> Busiest stores (last 7 days)</h2><table><tr><th>Store</th><th>Visitors</th><th>Orders</th></tr><% topTraffic.forEach(x=>{ %><tr><td><a href="/superadmin/tenants/<%= x.id %>"><b><%= x.name %></b></a> <span class="muted"><%= x.slug %></span></td><td><%= x.visitors %></td><td><%= x.orders %></td></tr><% }) %></table></div><% } %>
 <%- include('_bottom') %>

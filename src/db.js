@@ -14,7 +14,8 @@ pool.on('error', (e) => console.error('[db] idle client error', e.message));
 const TENANT_TABLES = [
   'tenant_users', 'store_settings', 'categories', 'products', 'product_variants',
   'inventory_movements', 'customers', 'coupons', 'orders', 'order_items', 'order_events',
-  'abandoned_carts', 'reviews', 'banners', 'pages', 'media_files', 'support_tickets', 'ticket_messages'
+  'abandoned_carts', 'reviews', 'banners', 'pages', 'media_files', 'support_tickets', 'ticket_messages',
+  'analytics_daily', 'analytics_keys', 'analytics_visitors'
 ];
 
 async function runInContext(settings, fn) {

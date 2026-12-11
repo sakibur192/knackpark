@@ -8,14 +8,22 @@ const mw = require('../middleware');
 const platform = require('../services/platform');
 const provision = require('../services/provision');
 const domains = require('../services/domains');
-const { upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp } = require('../services/uploads');
+const { upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, readUpload } = require('../services/uploads');
+const sharpLib = (() => { try { return require('sharp'); } catch (_) { return null; } })();
 const { bookCourier, steadfastStatus, trackingUrl, sendSms } = require('../services/integrations');
 const { THEMES, THEME_MAP, CATEGORIES, FONTS } = require('../themes');
 const U = require('../util');
 
 const r = express.Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: 20, standardHeaders: true, legacyHeaders: false });
-const up = (spec) => [spec, mw.csrfCheck];
+// Upload errors (too big, wrong field, too many files) become a friendly message instead of an error page
+const up = (spec) => [(req, res, next) => spec(req, res, (err) => {
+  if (!err) return next();
+  const msg = err.code === 'LIMIT_FILE_SIZE' ? 'That file is too big.' : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Too many files, or a file was sent in the wrong field.' : (err.message || 'Upload failed.');
+  if (req.files) cleanupTmp(req);
+  req.flash('err', msg);
+  return res.go(String(req.originalUrl || '').replace(/^.*?\/admin/, '/admin').split('?')[0].replace(/\/(new|import)$/, '').replace(/\/(\d+)\/[a-z-]+$/, '/$1') || '/admin');
+}), mw.csrfCheck];
 const T = (req) => req.tenant.id;
 const log = (req, action, detail) => U.audit(req, { tenantId: T(req), actorType: 'tenant', actorId: req.user && req.user.id, actorName: req.user && (req.user.name + (req.user.impersonatedBy ? ' (via super admin)' : '')), action, detail });
 const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'];
@@ -23,7 +31,7 @@ const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delive
 // ---------------- auth ----------------
 r.get('/login', (req, res) => {
   if (req.session.tuser && req.session.tuser.tenant_id === T(req)) return res.go('/admin');
-  res.render('admin/login', { title: 'Admin login', error: null });
+  res.render('admin/login', { title: 'Admin login', error: null, expired: !!req.query.expired, demoFill: !!req.query.demo });
 });
 r.post('/login', loginLimiter, async (req, res, next) => {
   try {
@@ -34,9 +42,10 @@ r.post('/login', loginLimiter, async (req, res, next) => {
     const ok = u && await bcrypt.compare(String(req.body.password || ''), u.password_hash);
     await U.logAttempt('store', id, req.ip, !!ok);
     if (!ok) return res.status(401).render('admin/login', { title: 'Admin login', error: 'Wrong email or password.' });
+    if (u.totp_secret) return start2fa(req, res, next, u.id);
     req.session.regenerate((err) => {
       if (err) return next(err);
-      req.session.tuser = { id: u.id, tenant_id: T(req) };
+      req.session.tuser = { id: u.id, tenant_id: T(req), last: Date.now() };
       req.tdb.q('UPDATE tenant_users SET last_login=now() WHERE id=$1 AND tenant_id=$2', [u.id, T(req)]);
       U.audit(req, { tenantId: T(req), actorType: 'tenant', actorId: u.id, actorName: u.name, action: 'login' });
       res.go('/admin');
@@ -47,6 +56,10 @@ r.get('/sso', async (req, res, next) => {
   try {
     const t = (await db.q('DELETE FROM login_tokens WHERE token=$1 AND expires_at > now() RETURNING *', [String(req.query.token || '')])).rows[0];
     if (!t || t.tenant_id !== T(req)) return res.go('/admin/login');
+    if (!t.impersonated_by) {
+      const u2 = await req.tdb.one('SELECT totp_secret FROM tenant_users WHERE tenant_id=$1 AND id=$2', [T(req), t.user_id]);
+      if (u2 && u2.totp_secret) return start2fa(req, res, next, t.user_id);
+    }
     req.session.regenerate((err) => {
       if (err) return next(err);
       req.session.tuser = { id: t.user_id, tenant_id: t.tenant_id, impersonatedBy: t.impersonated_by };
@@ -57,8 +70,45 @@ r.get('/sso', async (req, res, next) => {
 });
 r.post('/logout', (req, res) => { delete req.session.tuser; res.go('/admin/login'); });
 
+// two-factor step
+function start2fa(req, res, next, uid) {
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.pending2fa = { uid, tid: T(req), at: Date.now(), tries: 0 };
+    res.go('/admin/2fa');
+  });
+}
+r.get('/2fa', (req, res) => (req.session.pending2fa ? res.render('admin/twofa', { title: 'Two-factor login', error: null }) : res.go('/admin/login')));
+r.post('/2fa', loginLimiter, async (req, res, next) => {
+  try {
+    const p = req.session.pending2fa;
+    if (!p || p.tid !== T(req) || Date.now() - p.at > 5 * 60000 || p.tries >= 5) { delete req.session.pending2fa; return res.go('/admin/login'); }
+    const u = await req.tdb.one('SELECT id, name, totp_secret FROM tenant_users WHERE tenant_id=$1 AND id=$2 AND active', [T(req), p.uid]);
+    if (!u || !U.totp.verify(req.body.code, u.totp_secret)) { p.tries++; return res.status(401).render('admin/twofa', { title: 'Two-factor login', error: 'Wrong code. Use the 6-digit code from your authenticator app.' }); }
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+      req.session.tuser = { id: u.id, tenant_id: T(req), last: Date.now() };
+      U.audit(req, { tenantId: T(req), actorType: 'tenant', actorId: u.id, actorName: u.name, action: 'login.2fa' });
+      res.go('/admin');
+    });
+  } catch (e) { next(e); }
+});
+
+function ownerOnlyFn(req, res, next) { return req.user.role === 'owner' ? next() : res.status(403).render('admin/denied', { title: 'Owner only', perm: 'owner' }); }
 // ---------------- everything below needs login ----------------
 r.use(mw.tenantAuth);
+// Demo stores: everything can be looked at, nothing can be changed
+r.use((req, res, next) => {
+  if (!req.tenant.is_demo || req.method !== 'POST' || /^\/(login|logout|2fa)$/.test(req.path) || req.user.impersonatedBy) return next();
+  req.flash('err', 'This is a demo dashboard: saving is switched off. Create your own free store to try everything.');
+  const back = String(req.get('referer') || '');
+  let to = '/admin';
+  try { const u = new URL(back); if (u.host === req.get('host')) to = u.pathname.replace(/^.*?\/admin/, '/admin') + u.search; } catch (_) {}
+  res.go(to);
+});
+r.get('/export', (req, res, next) => (req.tenant.is_demo && !req.user.impersonatedBy ? res.status(403).send('Not available in the demo.') : next()));
+// any change in the dashboard refreshes the storefront caches right away
+r.use((req, res, next) => { if (req.method === 'POST' && req.tenant) res.on('finish', () => mw.bust(req.tenant.id)); next(); });
 r.use(async (req, res, next) => {
   try {
     res.locals.nav = req.path;
@@ -173,7 +223,7 @@ async function saveProduct(req, res, id) {
     try { images.push(await saveImage(req.tenant, Q, file, { maxWidth: 1200, enhance: !!b.enhance })); } catch (e) { return back(e.message); }
   }
   for (const file of newVids) {
-    try { videos.push({ type: 'file', url: await saveVideo(req.tenant, Q, file) }); } catch (e) { return back(e.message); }
+    try { const v = await saveVideo(req.tenant, Q, file); videos.push({ type: 'file', url: v.url, poster: v.poster }); } catch (e) { return back(e.message); }
   }
   videos = videos.concat(yt);
   let slug = U.slugify(b.slug || f.name);
@@ -353,6 +403,82 @@ function parseCsv(text) {
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows.filter((r) => r.some((x) => x.trim()));
 }
+
+// ---------------- media library & image editor ----------------
+function parseOp(raw) {
+  let o = {}; try { o = typeof raw === 'string' ? JSON.parse(raw) : (raw || {}); } catch (_) {}
+  const n = (v, d, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+  const crop = o.crop && typeof o.crop === 'object' ? { x: n(o.crop.x, 0, 0, 1), y: n(o.crop.y, 0, 0, 1), w: n(o.crop.w, 1, 0, 1), h: n(o.crop.h, 1, 0, 1) } : null;
+  return { rotate: [0, 90, 180, 270].includes(Number(o.rotate)) ? Number(o.rotate) : 0, flipH: !!o.flipH, flipV: !!o.flipV,
+    brightness: n(o.brightness, 1, 0.3, 2), contrast: n(o.contrast, 1, 0.3, 2.5), saturation: n(o.saturation, 1, 0, 2.5), sharpen: !!o.sharpen,
+    removeBg: !!o.removeBg, tolerance: n(o.tolerance, 28, 5, 120), square: !!o.square, padding: n(o.padding, 6, 0, 30),
+    bg: typeof o.bg === 'string' && /^#[0-9a-f]{6}$/i.test(o.bg) ? o.bg : null, width: n(o.width, 1600, 200, 2400), crop };
+}
+r.get('/media', mw.perm('products'), async (req, res, next) => {
+  try {
+    const rows = (await req.tdb.q('SELECT * FROM media_files WHERE tenant_id=$1 ORDER BY id DESC LIMIT 500', [T(req)])).rows;
+    const used = new Set();
+    (await req.tdb.q('SELECT images, videos FROM products WHERE tenant_id=$1', [T(req)])).rows.forEach((p) => { (p.images || []).forEach((u) => used.add(u)); (p.videos || []).forEach((v) => used.add(v.url)); });
+    (await req.tdb.q('SELECT image FROM banners WHERE tenant_id=$1 UNION ALL SELECT image FROM categories WHERE tenant_id=$1 UNION ALL SELECT image FROM reviews WHERE tenant_id=$1', [T(req)])).rows.forEach((x) => x.image && used.add(x.image));
+    const th = req.ctx.theme; [th.logo, th.favicon, th.hero && th.hero.image].forEach((u) => u && used.add(u));
+    const total = rows.reduce((a, b) => a + Number(b.bytes), 0);
+    res.render('admin/media', { title: 'Media library', rows: rows.map((m) => ({ ...m, used: used.has(m.path) })), total });
+  } catch (e) { next(e); }
+});
+r.post('/media/cleanup', mw.perm('products'), async (req, res, next) => {
+  try {
+    const ids = [].concat(req.body.paths || []).map(String);
+    for (const pth of ids) await deleteImage(T(req), pth);
+    await log(req, 'media.delete', ids.length + ' files');
+    req.flash('ok', `${ids.length} file(s) deleted.`);
+    res.go('/admin/media');
+  } catch (e) { next(e); }
+});
+r.get('/media/editor', mw.perm('products'), async (req, res, next) => {
+  try {
+    const src = String(req.query.src || '');
+    if (!src.startsWith(`/uploads/${T(req)}/`) || /\.(mp4|gif)$/.test(src)) return res.go('/admin/media');
+    const pid = U.int(req.query.pid) || null, bid = U.int(req.query.bid) || null;
+    res.render('admin/editor', { title: 'Image editor', src, pid, bid, back: base(req, pid ? '/admin/products/' + pid : bid ? '/admin/banners' : '/admin/media') });
+  } catch (e) { next(e); }
+});
+const base = (req, p) => (req.res.locals.base || '') + p;
+r.post('/media/preview', mw.perm('products'), async (req, res) => {
+  try {
+    if (!sharpLib) return res.status(400).send('Image tools not available');
+    const src = String(req.body.src || '');
+    const op = parseOp(req.body.op);
+    let buf = readUpload(T(req), src);
+    buf = await sharpLib(buf).resize({ width: 900, withoutEnlargement: true }).toBuffer(); // fast preview
+    if (Number(req.body.stage) === 1) { op.crop = null; op.removeBg = false; op.square = false; op.bg = null; }
+    op.width = 900;
+    const out = await editImage(buf, op);
+    res.type('image/png').set('Cache-Control', 'no-store').send(out);
+  } catch (e) { res.status(400).send('Preview failed'); }
+});
+r.post('/media/save', mw.perm('products'), async (req, res, next) => {
+  try {
+    const src = String(req.body.src || '');
+    const op = parseOp(req.body.op);
+    let srcBuf; try { srcBuf = readUpload(T(req), src); } catch (e) { req.flash('err', 'That picture is not in your store.'); return res.go('/admin/media'); }
+    const out = await editImage(srcBuf, op);
+    let url;
+    try { url = await writeWebpSet(req.tenant, req.ctx.quotas, out, op.width, 82); } catch (e) { req.flash('err', e.message); return res.redirect('back'); }
+    const pid = U.int(req.body.pid), bid = U.int(req.body.bid);
+    if (pid) {
+      const p = await req.tdb.one('SELECT images FROM products WHERE tenant_id=$1 AND id=$2', [T(req), pid]);
+      if (p) await req.tdb.q('UPDATE products SET images=$1, updated_at=now() WHERE tenant_id=$2 AND id=$3', [JSON.stringify((p.images || []).map((u) => (u === src ? url : u))), T(req), pid]);
+      await deleteImage(T(req), src);
+    } else if (bid) {
+      await req.tdb.q('UPDATE banners SET image=$1 WHERE tenant_id=$2 AND id=$3 AND image=$4', [url, T(req), bid, src]);
+      await deleteImage(T(req), src);
+    }
+    mw.bust(T(req));
+    await log(req, 'media.edit', src + ' -> ' + url);
+    req.flash('ok', 'Image saved.');
+    res.go(pid ? '/admin/products/' + pid : bid ? '/admin/banners' : '/admin/media');
+  } catch (e) { next(e); }
+});
 
 // ---------------- categories ----------------
 r.get('/categories', mw.perm('products'), async (req, res, next) => {
@@ -715,7 +841,11 @@ r.post('/coupons/:id(\\d+)/delete', mw.perm('marketing'), async (req, res, next)
 
 // ---------------- banners, pages, reviews ----------------
 r.get('/banners', mw.perm('marketing'), async (req, res, next) => {
-  try { res.render('admin/banners', { title: 'Banners & promo blocks', rows: (await req.tdb.q('SELECT * FROM banners WHERE tenant_id=$1 ORDER BY position, sort, id', [T(req)])).rows }); } catch (e) { next(e); }
+  try {
+    const edit = req.query.edit ? await req.tdb.one('SELECT * FROM banners WHERE tenant_id=$1 AND id=$2', [T(req), U.int(req.query.edit)]) : null;
+    res.render('admin/banners', { title: 'Banners & sliders', edit, cats: (await req.tdb.q('SELECT id, name FROM categories WHERE tenant_id=$1 ORDER BY sort, id', [T(req)])).rows,
+      rows: (await req.tdb.q(`SELECT b.*, c.name AS cat_name FROM banners b LEFT JOIN categories c ON c.id=b.category_id WHERE b.tenant_id=$1 ORDER BY array_position(ARRAY['hero','middle','category','product','promo'], b.position), b.sort, b.id`, [T(req)])).rows });
+  } catch (e) { next(e); }
 });
 r.post('/banners', mw.perm('marketing'), ...up(upload.single('image')), async (req, res, next) => {
   try {
@@ -724,11 +854,13 @@ r.post('/banners', mw.perm('marketing'), ...up(upload.single('image')), async (r
     if (req.file) { try { image = await saveImage(req.tenant, req.ctx.quotas, req.file, { maxWidth: 1800 }); } catch (e) { req.flash('err', e.message); return res.go('/admin/banners'); } }
     const link = String(b.link || '').trim();
     const safeLink = /^(\/|https?:\/\/)/.test(link) ? link.slice(0, 300) : '/shop';
-    const pos = b.position === 'promo' ? 'promo' : 'hero';
+    const pos = ['hero', 'middle', 'promo', 'category', 'product'].includes(b.position) ? b.position : 'hero';
+    let catId = U.int(b.category_id) || null;
+    if (catId && !(await req.tdb.one('SELECT id FROM categories WHERE tenant_id=$1 AND id=$2', [T(req), catId]))) catId = null;
     const tb = String(b.title_bn || '').slice(0, 120) || null, sb = String(b.subtitle_bn || '').slice(0, 240) || null;
-    if (id) await req.tdb.q('UPDATE banners SET title=$1, subtitle=$2, link=$3, position=$4, sort=$5, active=$6, image=COALESCE($7,image), title_bn=$10, subtitle_bn=$11 WHERE tenant_id=$8 AND id=$9',
-      [String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), b.active !== '0', image, T(req), id, tb, sb]);
-    else await req.tdb.q('INSERT INTO banners(tenant_id,title,subtitle,link,position,sort,image,title_bn,subtitle_bn) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [T(req), String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), image, tb, sb]);
+    if (id) await req.tdb.q('UPDATE banners SET title=$1, subtitle=$2, link=$3, position=$4, sort=$5, active=$6, image=COALESCE($7,image), title_bn=$10, subtitle_bn=$11, category_id=$12 WHERE tenant_id=$8 AND id=$9',
+      [String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), b.active !== '0', image, T(req), id, tb, sb, catId]);
+    else await req.tdb.q('INSERT INTO banners(tenant_id,title,subtitle,link,position,sort,image,title_bn,subtitle_bn,category_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [T(req), String(b.title || '').slice(0, 120), String(b.subtitle || '').slice(0, 240), safeLink, pos, U.int(b.sort), image, tb, sb, catId]);
     mw.bust(T(req));
     res.go('/admin/banners');
   } catch (e) { next(e); }
@@ -815,7 +947,15 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
     o.hero = { title: String(b.hero_title || '').slice(0, 120) || undefined, subtitle: String(b.hero_subtitle || '').slice(0, 240) || undefined, cta: String(b.hero_cta || '').slice(0, 30) || undefined,
       title_bn: String(b.hero_title_bn || '').slice(0, 120) || undefined, subtitle_bn: String(b.hero_subtitle_bn || '').slice(0, 240) || undefined, cta_bn: String(b.hero_cta_bn || '').slice(0, 30) || undefined, image: (o.hero || {}).image };
     o.sections = {};
-    ['categories', 'flash', 'featured', 'newest', 'promo', 'trust', 'reviews'].forEach((s) => { o.sections[s] = !!b['s_' + s]; });
+    ['categories', 'flash', 'featured', 'middle', 'catrows', 'newest', 'promo', 'trust', 'reviews'].forEach((s) => { o.sections[s] = !!b['s_' + s]; });
+    const pick = (v, list, d) => (list.includes(v) ? v : d);
+    const order = String(b.order || '').split(',').map((x) => x.trim()).filter((k) => mw.OPT_DEFAULTS.order.includes(k));
+    o.opts = {
+      landing: mw.LANDING_DESIGNS[b.o_landing] ? b.o_landing : 'classic', hero_mode: pick(b.o_hero_mode, ['auto', 'slider', 'static'], 'auto'), header: pick(b.o_header, ['left', 'center'], 'left'), sticky: !!b.o_sticky, quick_add: !!b.o_quick_add, cat_rows: !!b.s_catrows,
+      cat_row_count: Math.min(8, Math.max(1, U.int(b.o_cat_row_count) || 4)), cols: Math.min(6, Math.max(2, U.int(b.o_cols) || 4)),
+      ratio: pick(b.o_ratio, ['square', 'portrait', 'landscape'], 'square'), slider_speed: Math.min(15, Math.max(2, U.int(b.o_slider_speed) || 5)),
+      ann_bg: hex(b.o_ann_bg) || '', ann_fg: hex(b.o_ann_fg) || '', order: order.length ? [...new Set(order)] : mw.OPT_DEFAULTS.order
+    };
     o.custom_css = String(b.custom_css || '').replace(/[<>]/g, '').replace(/@import/gi, '').replace(/expression\s*\(/gi, '').slice(0, 8000);
     try {
       if (req.files && req.files.logo) { if (o.logo) await deleteImage(T(req), o.logo); o.logo = await saveImage(req.tenant, req.ctx.quotas, req.files.logo[0], { maxWidth: 500 }); }
@@ -948,7 +1088,48 @@ r.post('/staff/:id(\\d+)/delete', ownerOnly, async (req, res, next) => {
   try { await req.tdb.q(`DELETE FROM tenant_users WHERE tenant_id=$1 AND id=$2 AND role <> 'owner'`, [T(req), req.params.id]); await log(req, 'staff.delete', '#' + req.params.id); res.go('/admin/staff'); } catch (e) { next(e); }
 });
 
-r.get('/account', (req, res) => res.render('admin/account', { title: 'My account', error: null }));
+r.get('/account', async (req, res, next) => {
+  try {
+    const u = await req.tdb.one('SELECT totp_secret FROM tenant_users WHERE tenant_id=$1 AND id=$2', [T(req), req.user.id]);
+    let setup = null;
+    if (!u.totp_secret) {
+      req.session.totpSetup = req.session.totpSetup || U.totp.secret();
+      const url = U.totp.url(req.user.email, req.ctx.settings.store_name || config.platformName, req.session.totpSetup);
+      setup = { secret: req.session.totpSetup, qr: await require('qrcode').toDataURL(url, { margin: 1, width: 200 }) };
+    }
+    res.render('admin/account', { title: 'My account', error: null, has2fa: !!u.totp_secret, setup });
+  } catch (e) { next(e); }
+});
+r.post('/account/2fa', async (req, res, next) => {
+  try {
+    if (req.body.action === 'enable') {
+      if (!req.session.totpSetup || !U.totp.verify(req.body.code, req.session.totpSetup)) { req.flash('err', 'Wrong code. Scan the QR code again and enter the current 6-digit code.'); return res.go('/admin/account'); }
+      await req.tdb.q('UPDATE tenant_users SET totp_secret=$1 WHERE tenant_id=$2 AND id=$3', [req.session.totpSetup, T(req), req.user.id]);
+      delete req.session.totpSetup;
+      await log(req, 'account.2fa_on');
+      req.flash('ok', 'Two-factor authentication is on. You will need your app code at every login.');
+    } else {
+      const u = await req.tdb.one('SELECT password_hash FROM tenant_users WHERE tenant_id=$1 AND id=$2', [T(req), req.user.id]);
+      if (!(await bcrypt.compare(String(req.body.password || ''), u.password_hash))) { req.flash('err', 'Password is wrong.'); return res.go('/admin/account'); }
+      await req.tdb.q('UPDATE tenant_users SET totp_secret=NULL WHERE tenant_id=$1 AND id=$2', [T(req), req.user.id]);
+      await log(req, 'account.2fa_off');
+      req.flash('ok', 'Two-factor authentication turned off.');
+    }
+    res.go('/admin/account');
+  } catch (e) { next(e); }
+});
+// Data export: everything the store owns, as one JSON file
+r.get('/export', ownerOnlyFn, async (req, res, next) => {
+  try {
+    const tid = T(req), out = { exported_at: new Date().toISOString(), store: req.ctx.settings.store_name };
+    for (const t of ['categories', 'products', 'product_variants', 'customers', 'orders', 'order_items', 'order_events', 'coupons', 'reviews', 'banners', 'pages', 'inventory_movements', 'abandoned_carts', 'analytics_daily']) {
+      out[t] = (await req.tdb.q(`SELECT * FROM ${t} WHERE tenant_id=$1 ORDER BY 1`, [tid])).rows;
+    }
+    out.customers.forEach((c) => delete c.password_hash);
+    await log(req, 'store.export');
+    res.attachment(`${req.tenant.slug}-export-${new Date().toISOString().slice(0, 10)}.json`).type('application/json').send(JSON.stringify(out, null, 1));
+  } catch (e) { next(e); }
+});
 r.post('/account', async (req, res, next) => {
   try {
     const u = await req.tdb.one('SELECT * FROM tenant_users WHERE tenant_id=$1 AND id=$2', [T(req), req.user.id]);
@@ -1042,6 +1223,34 @@ r.get('/reports', mw.perm('reports'), mw.feature('reports'), async (req, res, ne
         WHERE i.tenant_id=$1 AND o.created_at >= $2::date AND o.created_at < $3::date + 1 AND o.status NOT IN ('cancelled','returned') GROUP BY 1 ORDER BY 3 DESC`, p)
     ]);
     res.render('admin/reports', { title: 'Reports', from, to, sum, byDay: byDay.rows, byStatus: byStatus.rows, byPay: byPay.rows, byZone: byZone.rows, top: top.rows, topCust: topCust.rows, cats: cats.rows });
+  } catch (e) { next(e); }
+});
+
+// ---------------- analytics (date-wise) ----------------
+r.get('/analytics', mw.perm('reports'), async (req, res, next) => {
+  try {
+    const tid = T(req);
+    const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    const shift = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
+    const presets = { today: [today, today], yesterday: [shift(today, -1), shift(today, -1)], '7d': [shift(today, -6), today], '30d': [shift(today, -29), today], '90d': [shift(today, -89), today],
+      month: [today.slice(0, 8) + '01', today] };
+    let [from, to] = presets[req.query.range] || [req.query.from || shift(today, -29), req.query.to || today];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) [from, to] = presets['30d'];
+    if (from > to) [from, to] = [to, from];
+    const days = (await req.tdb.q(`SELECT to_char(d,'YYYY-MM-DD') AS day, COALESCE(a.views,0) views, COALESCE(a.visitors,0) visitors, COALESCE(a.product_views,0) product_views,
+        COALESCE(a.add_to_cart,0) add_to_cart, COALESCE(a.checkouts,0) checkouts, COALESCE(a.orders,0) orders, COALESCE(a.revenue,0)::float revenue
+      FROM generate_series($2::date, $3::date, interval '1 day') d LEFT JOIN analytics_daily a ON a.tenant_id=$1 AND a.day=d::date ORDER BY d DESC`, [tid, from, to])).rows;
+    const tot = days.reduce((a, d) => { for (const k of ['views', 'visitors', 'product_views', 'add_to_cart', 'checkouts', 'orders', 'revenue']) a[k] = (a[k] || 0) + Number(d[k]); return a; }, {});
+    const top = async (kind, lim = 10) => (await req.tdb.q(`SELECT key, sum(count)::int n FROM analytics_keys WHERE tenant_id=$1 AND kind=$2 AND day BETWEEN $3 AND $4 GROUP BY key ORDER BY n DESC LIMIT ${lim}`, [tid, kind, from, to])).rows;
+    const [sources, devices, pages, prodViews, carts, sold] = await Promise.all([top('source'), top('device', 5), top('page', 12), top('product'), top('cart'), top('sold')]);
+    const ids = [...new Set([...prodViews, ...carts, ...sold].map((x) => U.int(x.key)).filter(Boolean))];
+    const names = ids.length ? Object.fromEntries((await req.tdb.q('SELECT id, name FROM products WHERE tenant_id=$1 AND id = ANY($2)', [tid, ids])).rows.map((p) => [String(p.id), p.name])) : {};
+    if (req.query.export) {
+      const head = 'date,visitors,page_views,product_views,add_to_cart,checkouts,orders,revenue,conversion_%';
+      const lines = days.slice().reverse().map((d) => [d.day, d.visitors, d.views, d.product_views, d.add_to_cart, d.checkouts, d.orders, d.revenue, d.visitors ? (d.orders / d.visitors * 100).toFixed(2) : 0].join(','));
+      return res.type('text/csv').attachment(`analytics-${from}-to-${to}.csv`).send('\ufeff' + [head, ...lines].join('\n'));
+    }
+    res.render('admin/analytics', { title: 'Analytics', from, to, range: req.query.range || (req.query.from ? '' : '30d'), days, tot, sources, devices, pages, prodViews, carts, sold, names });
   } catch (e) { next(e); }
 });
 

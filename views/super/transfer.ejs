@@ -1,0 +1,22 @@
+<%- include('_top') %>
+<p class="muted">Copy (or move) a store's data into another store — for example when an owner opens a second store, upgrades from a landing page to a full store under a new address, or two stores are merged. Everything happens in one database step: if anything fails, nothing is changed. Pictures and videos are copied into the target store's own folder, so the two stores never share files.</p>
+<form class="card" method="post" action="/superadmin/transfer"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="row">
+ <div><label>From store</label><select name="from" required><option value="">Choose…</option><% tenants.forEach(t=>{ %><option value="<%= t.id %>" <%= f.from===t.id?'selected':'' %>><%= t.name %> (<%= t.slug %>)</option><% }) %></select></div>
+ <div><label>To store</label><select name="to" required><option value="">Choose…</option><% tenants.forEach(t=>{ %><option value="<%= t.id %>" <%= f.to===t.id?'selected':'' %>><%= t.name %> (<%= t.slug %>)</option><% }) %></select></div>
+ <div><label>Mode</label><select name="mode"><option value="copy">Copy (source keeps its data)</option><option value="move" <%= f.mode==='move'?'selected':'' %>>Move (removed from the source after copying)</option></select></div>
+</div>
+<label class="mt">What to bring</label>
+<div class="grid2" style="gap:6px"><% Object.entries(PARTS).forEach(([k,l])=>{ %><label class="inline"><input type="checkbox" name="parts" value="<%= k %>" <%= f.parts.includes(k)?'checked':'' %>> <%= l %></label><% }) %></div>
+<p class="muted">Products and pages with the same address get "-2" added. Coupons whose code already exists in the target are skipped. Customers with the same phone number are merged. Order numbers that already exist get an "M" in front. Pages with the same address (for example return-policy) are replaced.</p>
+<% if (!preview) { %><button class="btn mt" name="step" value="preview">Check first</button><% } else { %>
+<div class="card" style="background:#f8fafc"><h2><i class="ico i-clipboard-list"></i> <%= f.mode==='move'?'Move':'Copy' %> <b><%= preview.from.name %></b> → <b><%= preview.to.name %></b></h2>
+<table><% Object.entries(preview.count).forEach(([k,v])=>{ %><tr><td><%= k %></td><td><b><%= v %></b></td></tr><% }) %><tr><td>files (pictures, videos)</td><td><b><%= preview.files %></b> (<%= (preview.bytes/1048576).toFixed(1) %> MB)</td></tr></table>
+<% preview.problems.forEach(p=>{ %><div class="flash err"><%= p %></div><% }) %>
+<% if (preview.blocking) { %><label class="inline"><input type="checkbox" name="ignore_limits" value="1"> Ignore the target plan limits for this transfer</label><% } %>
+<% if (f.mode==='move') { %><div class="flash err">Move removes the chosen data from <b><%= preview.from.name %></b> after it is copied. This cannot be undone.</div><% } %>
+<label>Type the target store address <b><%= preview.to.slug %></b> to confirm</label><input name="confirm_slug" autocomplete="off" style="max-width:260px">
+<div class="flex mt"><button class="btn <%= f.mode==='move'?'red':'' %>" name="step" value="confirm"><%= f.mode==='move'?'Move now':'Copy now' %></button><button class="btn gray" name="step" value="preview">Check again</button></div></div>
+<% } %>
+</form>
+<%- include('_bottom') %>

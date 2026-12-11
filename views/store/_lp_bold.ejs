@@ -1,0 +1,10 @@
+<section class="lp-bold">
+  <div class="wrap">
+    <div class="lp-bold-top"><span class="pill-hot"><i class="ico i-flame"></i> <%= off ? t('off_limited',{n:off}) : t('order_now_cod') %></span><h1><%= theme.heroCustom ? L(theme.hero,'title') : L(p,'name') %></h1><p><%= L(p,'short_desc') || L(theme.hero,'subtitle') %></p></div>
+    <div class="lp-bold-grid">
+      <div><%- include('_lp_gallery') %></div>
+      <div class="lp-bold-buy"><%- include('_lp_price') %><%- include('_lp_form') %>
+        <ul class="lp-checks"><li><i class="ico i-circle-check"></i> <%= t('original') %></li><li><i class="ico i-truck"></i> <%= t('home_delivery') %> — <%= t('all_bd') %></li><li><i class="ico i-banknote"></i> <%= t('cod') %></li></ul></div>
+    </div>
+  </div>
+</section>

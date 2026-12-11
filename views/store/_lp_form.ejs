@@ -1,0 +1,6 @@
+<form method="post" action="<%= base %>/cart/add">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pid" value="<%= p.id %>"><input type="hidden" name="buy" value="1">
+      <% if (variants.length) { %><label><%= t('choose_option') %></label><div class="variants"><% variants.forEach((v,i)=>{ %><label><input type="radio" name="vid" value="<%= v.id %>" <%= i===0?'checked':'' %>><span><%= v.name %><%= v.price!=null?' — '+money(v.price):'' %></span></label><% }) %></div><% } %>
+      <label><%= t('quantity') %></label><div class="qty"><button type="button" data-q="-1">−</button><input name="qty" value="1" inputmode="numeric"><button type="button" data-q="1">+</button></div>
+      <button class="btn block lg" style="margin-top:16px" <%= inStock(p)?'':'disabled' %>><%= inStock(p)?t('continue_delivery'):t('sold_out') %></button>
+    </form>

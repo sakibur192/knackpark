@@ -1,0 +1,39 @@
+<%- include('_top') %>
+<p class="muted">Crop, rotate, fix colors, remove a plain background, put the product on a white or colored square, and resize. The result is saved as a fast WebP image in 3 sizes.</p>
+<div class="row" style="grid-template-columns:1.25fr 1fr;align-items:start">
+  <div class="card">
+    <div class="flex" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Edit</h2>
+      <div class="flex"><span class="muted">Crop:</span><% [['free','Free'],['1','1:1'],['0.8','4:5'],['1.7778','16:9'],['3','3:1 banner']].forEach(([v,l],i)=>{ %><button type="button" class="btn gray sm" data-ratio="<%= v %>"><%= l %></button><% }) %></div></div>
+    <div id="stage" class="edstage"><img id="base" alt=""><div id="crop" class="edcrop"><span class="h nw"></span><span class="h ne"></span><span class="h sw"></span><span class="h se"></span></div></div>
+    <div class="flex mt">
+      <button type="button" class="btn gray" data-act="rotl"><i class="ico i-undo-2"></i> Rotate left</button>
+      <button type="button" class="btn gray" data-act="rotr"><i class="ico i-rotate-cw"></i> Rotate right</button>
+      <button type="button" class="btn gray" data-act="flip"><i class="ico i-flip-horizontal"></i> Flip</button>
+      <button type="button" class="btn gray" data-act="reset"><i class="ico i-rotate-ccw"></i> Reset</button>
+    </div>
+  </div>
+  <div>
+    <div class="card"><h2>Result</h2><div class="edresult"><img id="result" alt=""><div id="busy" class="muted">Working…</div></div></div>
+    <form class="card" method="post" action="<%= base %>/admin/media/save" id="edform">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="src" value="<%= src %>"><input type="hidden" name="pid" value="<%= pid||'' %>"><input type="hidden" name="bid" value="<%= bid||'' %>"><input type="hidden" name="op" id="opfield">
+      <h3><i class="ico i-sun"></i> Colors</h3>
+      <label>Brightness <span class="muted" data-v="brightness">100%</span></label><input type="range" min="50" max="160" value="100" data-k="brightness">
+      <label>Contrast <span class="muted" data-v="contrast">100%</span></label><input type="range" min="60" max="160" value="100" data-k="contrast">
+      <label>Saturation <span class="muted" data-v="saturation">100%</span></label><input type="range" min="0" max="200" value="100" data-k="saturation">
+      <label class="inline"><input type="checkbox" data-k="sharpen"> Sharpen</label>
+      <h3 class="mt"><i class="ico i-eraser"></i> Background</h3>
+      <label class="inline"><input type="checkbox" data-k="removeBg"> Remove background (works best on plain/studio backgrounds)</label>
+      <label>Tolerance <span class="muted" data-v="tolerance">28</span></label><input type="range" min="8" max="90" value="28" data-k="tolerance">
+      <label>New background</label>
+      <div class="flex"><label class="inline"><input type="radio" name="bgmode" value="none" checked> Transparent / keep</label><label class="inline"><input type="radio" name="bgmode" value="#ffffff"> White</label><label class="inline"><input type="radio" name="bgmode" value="color"> Color <input type="color" id="bgcolor" value="#f3f4f6" style="width:50px"></label></div>
+      <h3 class="mt"><i class="ico i-crop"></i> Size</h3>
+      <label class="inline"><input type="checkbox" data-k="square"> Make square (product on a square canvas)</label>
+      <label>Padding around product <span class="muted" data-v="padding">6%</span></label><input type="range" min="0" max="25" value="6" data-k="padding">
+      <label>Width (px)</label><select data-k="width"><option>800</option><option>1200</option><option selected>1600</option><option>2000</option></select>
+      <div class="flex mt"><button class="btn"><i class="ico i-check"></i> Save image</button><a class="btn gray" href="<%= back %>">Cancel</a></div>
+    </form>
+  </div>
+</div>
+<script nonce="<%= nonce %>">window.ED={src:<%- js(src) %>,preview:<%- js(base+'/admin/media/preview') %>,csrf:<%- js(csrf) %>};</script>
+<script nonce="<%= nonce %>" src="/public/js/editor.js?v=<%= assetV %>" defer></script>
+<%- include('_bottom') %>

@@ -1,5 +1,5 @@
 <%- include('_top') %>
-<form class="flex noprint" style="margin-bottom:14px"><label style="margin:0">From</label><input type="date" name="from" value="<%= from %>" style="width:160px"><label style="margin:0">To</label><input type="date" name="to" value="<%= to %>" style="width:160px"><button class="btn gray">Show</button><button type="button" class="btn gray" onclick="print()">🖨 Print</button></form>
+<form class="flex noprint" style="margin-bottom:14px"><label style="margin:0">From</label><input type="date" name="from" value="<%= from %>" style="width:160px"><label style="margin:0">To</label><input type="date" name="to" value="<%= to %>" style="width:160px"><button class="btn gray">Show</button><button type="button" class="btn gray" data-act="print"><i class="ico i-printer"></i> Print</button></form>
 <div class="stats">
 <div class="stat"><div class="l">Sales</div><div class="v"><%= money(sum.sales) %></div><div class="s"><%= sum.orders %> orders · avg <%= money(sum.aov) %></div></div>
 <div class="stat"><div class="l">Gross profit</div><div class="v" style="color:#16a34a"><%= money(sum.gross_profit) %></div><div class="s">sales − delivery − product cost</div></div>

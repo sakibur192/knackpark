@@ -3,18 +3,18 @@
   <h1><%= t('my_account') %></h1>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
   <% if (step==='phone') { %>
-    <form method="post" class="panel" style="max-width:420px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="phone">
+    <form method="post" class="panel" style="max-width:420px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="phone">
       <p class="muted"><%= t('login_phone') %></p>
       <label><%= t('mobile') %></label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX"><button class="btn block" style="margin-top:12px"><%= t('send_code') %></button></form>
   <% } else if (step==='code') { %>
-    <form method="post" class="panel" style="max-width:420px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="code"><input type="hidden" name="phone" value="<%= phone %>">
+    <form method="post" class="panel" style="max-width:420px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="code"><input type="hidden" name="phone" value="<%= phone %>">
       <p><%= t('code_sent',{p:phone}) %></p><% if (dev) { %><div class="notice ok"><%= t('test_code') %>: <b><%= dev %></b></div><% } %>
       <label><%= t('code') %></label><input name="code" inputmode="numeric" required autofocus><button class="btn block" style="margin-top:12px"><%= t('log_in') %></button></form>
   <% } else { %>
     <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
       <div><b><%= me.name || me.phone %></b><div class="muted"><%= me.phone %></div></div>
       <% if (feat.loyalty) { %><div><div class="muted"><%= t('points') %></div><b style="font-size:24px;color:var(--primary)"><%= num(me.points) %></b></div><div><div class="muted"><%= t('your_ref') %></div><b style="font-size:20px"><%= me.referral_code %></b></div><% } %>
-      <form method="post" action="<%= base %>/account/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost"><%= t('log_out') %></button></form>
+      <form method="post" action="<%= base %>/account/logout"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost"><%= t('log_out') %></button></form>
     </div>
     <div class="panel" style="margin-top:16px"><h3><%= t('my_orders') %></h3>
       <% if (!orders.length) { %><p class="muted"><%= t('no_orders') %></p><% } %>

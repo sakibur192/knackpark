@@ -1,32 +1,32 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · <%= store.store_name %> admin</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/public/css/admin.css">
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
+<link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>">
 <style>:root{--brand:<%= theme.colors.primary %>}</style>
 </head><body>
 <% const A=base+'/admin'; const N=(p)=> (nav===p || (p!=='/' && nav.startsWith(p))) ? 'on' : ''; %>
 <div class="app">
 <aside class="side" id="side">
   <div class="brand"><i><%= String(store.store_name||'S').slice(0,1) %></i><%= store.store_name %></div>
-  <a class="<%= N('/') %>" href="<%= A %>">📊 Dashboard</a>
-  <% if (can('orders')) { %><a class="<%= N('/orders') %>" href="<%= A %>/orders">🧾 Orders <% if (pendingOrders) { %><span class="badge"><%= pendingOrders %></span><% } %></a>
-  <% if (feat.abandoned_cart) { %><a class="<%= N('/abandoned') %>" href="<%= A %>/abandoned">🛒 Abandoned carts</a><% } %><% } %>
-  <% if (can('products')) { %><div class="grp">Catalog</div><a class="<%= N('/products') %>" href="<%= A %>/products">📦 Products</a><a class="<%= N('/categories') %>" href="<%= A %>/categories">🗂️ Categories</a><a class="<%= N('/inventory') %>" href="<%= A %>/inventory">📋 Inventory</a><% if (feat.reviews) { %><a class="<%= N('/reviews') %>" href="<%= A %>/reviews">⭐ Reviews</a><% } %><% } %>
-  <% if (can('customers')) { %><a class="<%= N('/customers') %>" href="<%= A %>/customers">👥 Customers</a><% } %>
-  <% if (can('marketing')) { %><div class="grp">Marketing</div><a class="<%= N('/discounts') %>" href="<%= A %>/discounts">🏷️ Discounts & coupons</a><a class="<%= N('/banners') %>" href="<%= A %>/banners">🖼️ Banners</a><% } %>
-  <% if (can('reports') && feat.reports) { %><a class="<%= N('/reports') %>" href="<%= A %>/reports">📈 Reports</a><% } %>
-  <% if (can('settings')) { %><div class="grp">Store</div><a class="<%= N('/appearance') %>" href="<%= A %>/appearance">🎨 Appearance</a><a class="<%= N('/settings') %>" href="<%= A %>/settings">⚙️ Settings</a><a class="<%= N('/pages') %>" href="<%= A %>/pages">📄 Pages</a><a class="<%= N('/domain') %>" href="<%= A %>/domain">🌐 Domain</a><a class="<%= N('/health') %>" href="<%= A %>/health">🛡️ Store health</a><% } %>
+  <a class="<%= N('/') %>" href="<%= A %>"><i class="ico i-layout-dashboard"></i> Dashboard</a>
+  <% if (can('orders')) { %><a class="<%= N('/orders') %>" href="<%= A %>/orders"><i class="ico i-receipt"></i> Orders <% if (pendingOrders) { %><span class="badge"><%= pendingOrders %></span><% } %></a>
+  <% if (feat.abandoned_cart) { %><a class="<%= N('/abandoned') %>" href="<%= A %>/abandoned"><i class="ico i-shopping-cart"></i> Abandoned carts</a><% } %><% } %>
+  <% if (can('products')) { %><div class="grp">Catalog</div><a class="<%= N('/products') %>" href="<%= A %>/products"><i class="ico i-package"></i> Products</a><a class="<%= N('/categories') %>" href="<%= A %>/categories"><i class="ico i-folder-tree"></i> Categories</a><a class="<%= N('/media') %>" href="<%= A %>/media"><i class="ico i-images"></i> Media library</a><a class="<%= N('/inventory') %>" href="<%= A %>/inventory"><i class="ico i-clipboard-list"></i> Inventory</a><% if (feat.reviews) { %><a class="<%= N('/reviews') %>" href="<%= A %>/reviews"><i class="ico i-star-fill"></i> Reviews</a><% } %><% } %>
+  <% if (can('customers')) { %><a class="<%= N('/customers') %>" href="<%= A %>/customers"><i class="ico i-users"></i> Customers</a><% } %>
+  <% if (can('marketing')) { %><div class="grp">Marketing</div><a class="<%= N('/discounts') %>" href="<%= A %>/discounts"><i class="ico i-tag"></i> Discounts & coupons</a><a class="<%= N('/banners') %>" href="<%= A %>/banners"><i class="ico i-gallery-horizontal"></i> Banners & sliders</a><% } %>
+  <% if (can('reports')) { %><div class="grp">Insights</div><a class="<%= N('/analytics') %>" href="<%= A %>/analytics"><i class="ico i-chart-line"></i> Analytics</a><% if (feat.reports) { %><a class="<%= N('/reports') %>" href="<%= A %>/reports"><i class="ico i-trending-up"></i> Reports</a><% } %><% } %>
+  <% if (can('settings')) { %><div class="grp">Store</div><a class="<%= N('/appearance') %>" href="<%= A %>/appearance"><i class="ico i-palette"></i> Appearance</a><a class="<%= N('/settings') %>" href="<%= A %>/settings"><i class="ico i-settings"></i> Settings</a><a class="<%= N('/pages') %>" href="<%= A %>/pages"><i class="ico i-file-text"></i> Pages</a><a class="<%= N('/domain') %>" href="<%= A %>/domain"><i class="ico i-globe"></i> Domain</a><a class="<%= N('/health') %>" href="<%= A %>/health"><i class="ico i-shield"></i> Store health</a><% } %>
   <div class="grp">Account</div>
-  <% if (user.role==='owner') { %><a class="<%= N('/staff') %>" href="<%= A %>/staff">🧑‍💼 Staff</a><a class="<%= N('/billing') %>" href="<%= A %>/billing">💳 Plan & billing</a><a class="<%= N('/activity') %>" href="<%= A %>/activity">🕑 Activity log</a><% } %>
-  <a class="<%= N('/support') %>" href="<%= A %>/support">💬 Support</a>
-  <a class="<%= N('/help') %>" href="<%= A %>/help">❓ Help</a>
-  <a class="<%= N('/account') %>" href="<%= A %>/account">🔑 My account</a>
+  <% if (user.role==='owner') { %><a class="<%= N('/staff') %>" href="<%= A %>/staff"><i class="ico i-user-cog"></i> Staff</a><a class="<%= N('/billing') %>" href="<%= A %>/billing"><i class="ico i-credit-card"></i> Plan & billing</a><a class="<%= N('/activity') %>" href="<%= A %>/activity"><i class="ico i-history"></i> Activity log</a><% } %>
+  <a class="<%= N('/support') %>" href="<%= A %>/support"><i class="ico i-message-circle"></i> Support</a>
+  <a class="<%= N('/help') %>" href="<%= A %>/help"><i class="ico i-circle-help"></i> Help</a>
+  <a class="<%= N('/account') %>" href="<%= A %>/account"><i class="ico i-key-round"></i> My account</a>
   <form method="post" action="<%= A %>/logout" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray" style="width:100%">Log out</button></form>
 </aside>
 <main class="main">
-  <div class="top"><div class="flex"><button class="btn gray hamb" onclick="document.getElementById('side').classList.toggle('open')">☰</button><h1><%= title %></h1></div>
+  <div class="top"><div class="flex"><button class="btn gray hamb" data-act="side"><i class="ico i-menu"></i></button><h1><%= title %></h1></div>
     <div class="flex"><% if (user.impersonatedBy) { %><span class="pill trial">Super admin session</span><% } %>
       <% if (daysLeft !== null && daysLeft <= 5) { %><a class="pill <%= daysLeft<0?'cancelled':'pending' %>" href="<%= A %>/billing"><%= tenant.status==='trial'?'Trial':'Plan' %> <%= daysLeft<0?'expired':'ends in '+daysLeft+' day(s)' %> — renew</a><% } %>
-      <a class="btn gray" href="<%= localStoreUrl %>" target="_blank">View store ↗</a></div></div>
+      <a class="btn gray" href="<%= localStoreUrl %>" target="_blank">View store <i class="ico i-external-link"></i></a></div></div>
   <% (announcements||[]).forEach(a=>{ %><div class="ann <%= a.level %>"><b><%= a.title %></b> <%= a.body %></div><% }) %>
   <% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

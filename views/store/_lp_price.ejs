@@ -1,0 +1,3 @@
+<div class="price lp-price"><b><%= money(fp) %></b><% if (off) { %><s><%= money(p.price) %></s><span class="tag"><%= t('off_limited',{n:off}) %></span><% } %></div>
+<% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date()) { %><div class="lp-timer"><b><%= t('offer_ends') %></b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
+<% if (p.track_stock && p.stock>0 && p.stock<=p.low_stock_at) { %><p class="stockline"><%= t('only_left_stock',{n:p.stock}) %></p><% } %>

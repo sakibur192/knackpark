@@ -15,12 +15,12 @@
   <% rows.forEach(p=>{ %><tr>
     <td><input type="checkbox" name="ids" value="<%= p.id %>" form="bulk"></td>
     <td><img class="thumb" src="<%= (p.images||[])[0] || '/ph/'+encodeURIComponent(p.slug)+'.svg?t='+encodeURIComponent(String(p.slug).replace(/-/g,' ')+' '+p.name)+'&c='+theme.colors.primary.slice(1)+'&c2='+theme.colors.accent.slice(1) %>" alt=""></td>
-    <td><a href="<%= base %>/admin/products/<%= p.id %>"><b><%= p.name %></b></a><% if (p.featured) { %> ⭐<% } %><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted"><%= p.sku||'' %></div></td>
+    <td><a href="<%= base %>/admin/products/<%= p.id %>"><b><%= p.name %></b></a><% if (p.featured) { %> <i class="ico i-star-fill"></i><% } %><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted"><%= p.sku||'' %></div></td>
     <td><%= p.cat||'—' %></td>
     <td><% if (p.sale_price) { %><b><%= money(p.sale_price) %></b> <s class="muted"><%= money(p.price) %></s><% } else { %><b><%= money(p.price) %></b><% } %></td>
     <td><% if (!p.track_stock) { %><span class="muted">∞</span><% } else { %><span class="pill <%= p.stock<=0?'cancelled':p.stock<=p.low_stock_at?'pending':'delivered' %>"><%= p.stock %></span><% } %></td>
     <td><%= p.sold_count %></td><td><span class="pill <%= p.status %>"><%= p.status %></span></td>
-    <td class="right"><form method="post" action="<%= base %>/admin/products/<%= p.id %>/duplicate" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray sm" title="Duplicate">⧉</button></form> <a class="btn gray sm" href="<%= base %>/admin/products/<%= p.id %>">Edit</a></td></tr><% }) %></table>
+    <td class="right"><form method="post" action="<%= base %>/admin/products/<%= p.id %>/duplicate" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray sm" title="Duplicate"><i class="ico i-copy"></i></button></form> <a class="btn gray sm" href="<%= base %>/admin/products/<%= p.id %>">Edit</a></td></tr><% }) %></table>
   <% if (!rows.length) { %><div class="empty">No products found. <a href="<%= base %>/admin/products/new" style="text-decoration:underline">Add your first product</a></div><% } %>
   <% if (pages>1) { %><div class="flex mt"><% for(let i=1;i<=pages;i++){ %><a class="btn <%= i===page?'':'gray' %> sm" href="?<%= new URLSearchParams({...query,page:i}) %>"><%= i %></a><% } %></div><% } %>
 </div>

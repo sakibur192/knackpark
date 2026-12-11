@@ -238,4 +238,30 @@ function svg({ text = '', c1 = '#6366f1', c2 = '#a855f7', icon = null, label = n
 <g filter="url(#sh)" transform="${label ? 'translate(45 10) scale(.85)' : 'translate(0 10)'}">${DRAW[key](pal)}</g>${lab}</svg>`;
 }
 
-module.exports = { svg, pick, DRAW };
+// Wide slider art: rich gradient, soft shapes and 3 product drawings on the right.
+// Text is NOT drawn here; the store adds it as real HTML on top (sharp, translatable, SEO friendly).
+function banner({ w = 1600, h = 600, c1 = '#6366f1', c2 = '#a855f7', items = [], variant = 0 }) {
+  const P = c1, A = c2, pal = { P, A, D: mix(P, -0.35), L: mix(P, 0.82), W: '#fff' };
+  const keys = (items.length ? items : ['shopping']).map((k) => (DRAW[k] ? k : pick(String(k)))).slice(0, 3);
+  while (keys.length < 3) keys.push(keys[keys.length - 1]);
+  const v = variant % 3;
+  const g1 = v === 0 ? mix(P, -0.25) : v === 1 ? mix(A, -0.3) : mix(P, -0.45);
+  const g2 = v === 0 ? mix(A, -0.05) : v === 1 ? mix(P, 0.05) : mix(A, -0.2);
+  const s = h / 600, cx = w * 0.69;
+  const spots = [[cx - 290 * s, h * 0.6, 0.62], [cx + 30 * s, h * 0.47, 0.88], [cx + 330 * s, h * 0.62, 0.6]];
+  const pods = keys.map((k, i) => {
+    const [x, y, sc] = spots[i]; const r = 210 * s * sc;
+    const pal2 = i === 1 ? pal : { ...pal, P: i === 0 ? mix(P, 0.15) : mix(A, -0.1) };
+    return `<g><circle cx="${x}" cy="${y}" r="${r * 1.25}" fill="#fff" opacity=".14"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".92"/>
+<g filter="url(#bsh)" transform="translate(${x - 300 * (r * 1.55 / 400)} ${y - 300 * (r * 1.55 / 400) - 10 * s}) scale(${r * 1.55 / 400})">${DRAW[k](pal2)}</g></g>`;
+  }).join('');
+  const dots = Array.from({ length: 28 }, (_, i) => `<circle cx="${(i * 137) % w}" cy="${(i * 89) % h}" r="${2 + (i % 4)}" fill="#fff" opacity="${0.08 + (i % 5) * 0.04}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+<defs><linearGradient id="bbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></linearGradient>
+<filter id="bsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".22"/></filter></defs>
+<rect width="${w}" height="${h}" fill="url(#bbg)"/>${dots}
+<circle cx="${w * 0.1}" cy="${h * 1.05}" r="${h * 0.55}" fill="#fff" opacity=".07"/><circle cx="${w * 0.45}" cy="${-h * 0.15}" r="${h * 0.45}" fill="#fff" opacity=".06"/>
+<path d="M${w * 0.5} ${h} Q${w * 0.7} ${h * 0.55} ${w} ${h * 0.7} L${w} ${h}Z" fill="#fff" opacity=".08"/>${pods}</svg>`;
+}
+
+module.exports = { svg, pick, DRAW, banner };

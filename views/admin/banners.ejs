@@ -1,12 +1,22 @@
 <%- include('_top') %>
-<p class="muted">"Hero" banners with an image become a slideshow at the top of your home page (1600×600 works best). "Promo" blocks show as cards in the middle of the home page.</p>
+<% const POS={hero:'Hero slider (top of home)',middle:'Middle slider (home)',category:'Category page slider',product:'Product page slider',promo:'Promo block (home cards)'}; const e=edit||{}; %>
+<p class="muted">Add as many slides as you like. Each position is its own slider: the <b>hero</b> slider at the top of the home page, a <b>middle</b> slider between sections, a slider on <b>category</b> pages (for one category or all), and one on <b>product</b> pages. Images are converted to WebP automatically. Best sizes: hero 1600×600, middle 1600×450, category/product 1400×350.</p>
 <div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
-<div class="card tbl"><table><tr><th></th><th>Title</th><th>Position</th><th>Link</th><th></th></tr>
-<% rows.forEach(b=>{ %><tr><td><% if (b.image) { %><img src="<%= b.image %>" style="width:90px;height:44px;object-fit:cover;border-radius:6px" alt=""><% } %></td><td><b><%= b.title %></b><div class="muted"><%= b.subtitle %></div></td><td><span class="pill"><%= b.position %></span><%= b.active?'':' (off)' %></td><td class="muted"><%= b.link %></td>
-<td class="right"><form method="post" action="<%= base %>/admin/banners/<%= b.id %>/delete" data-confirm="Delete banner?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">✕</button></form></td></tr><% }) %></table></div>
-<form class="card" method="post" action="<%= base %>/admin/banners" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Add banner</h2>
-<label>Position</label><select name="position"><option value="hero">Hero slideshow</option><option value="promo">Promo block</option></select>
-<label>Title</label><input name="title"><label>Subtitle</label><input name="subtitle">
-<% if (BN) { %><label>Title (বাংলা)</label><input name="title_bn"><label>Subtitle (বাংলা)</label><input name="subtitle_bn"><% } %><label>Link</label><input name="link" placeholder="/shop or /category/sarees"><label>Image</label><input type="file" name="image" accept="image/*"><label>Order</label><input name="sort" value="0">
-<button class="btn mt">Add</button></form></div>
+<div class="card tbl"><table><tr><th></th><th>Title</th><th>Where</th><th>Order</th><th></th></tr>
+<% rows.forEach(b=>{ %><tr><td><% if (b.image) { %><img src="<%= b.image %>" style="width:110px;height:44px;object-fit:cover;border-radius:6px" alt="" loading="lazy"><% } else { %><span class="muted">No image</span><% } %></td>
+<td><b><%= b.title %></b><div class="muted"><%= b.subtitle %></div></td>
+<td><span class="pill"><%= (POS[b.position]||b.position).split(' (')[0] %></span><% if (b.cat_name) { %><div class="muted"><%= b.cat_name %></div><% } %><%= b.active?'':' (hidden)' %></td><td><%= b.sort %></td>
+<td class="right" style="white-space:nowrap"><a class="btn gray sm" href="<%= base %>/admin/banners?edit=<%= b.id %>" title="Edit"><i class="ico i-pencil"></i></a><% if (b.image) { %> <a class="btn gray sm" href="<%= base %>/admin/media/editor?src=<%= encodeURIComponent(b.image) %>&bid=<%= b.id %>" title="Crop / resize / edit image"><i class="ico i-crop"></i></a><% } %>
+<form method="post" action="<%= base %>/admin/banners/<%= b.id %>/delete" data-confirm="Delete this slide?" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm" title="Delete"><i class="ico i-trash-2"></i></button></form></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="5" class="muted">No banners yet.</td></tr><% } %></table></div>
+<form class="card" method="post" action="<%= base %>/admin/banners" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (e.id) { %><input type="hidden" name="id" value="<%= e.id %>"><% } %>
+<h2><%= e.id ? 'Edit slide' : 'Add slide' %></h2>
+<label>Where to show</label><select name="position"><% Object.entries(POS).forEach(([k,l])=>{ %><option value="<%= k %>" <%= e.position===k?'selected':'' %>><%= l %></option><% }) %></select>
+<div data-poscat><label>Category (empty = all categories)</label><select name="category_id"><option value="">All categories</option><% cats.forEach(c=>{ %><option value="<%= c.id %>" <%= e.category_id===c.id?'selected':'' %>><%= c.name %></option><% }) %></select></div>
+<label>Title</label><input name="title" value="<%= e.title||'' %>"><label>Subtitle</label><input name="subtitle" value="<%= e.subtitle||'' %>">
+<% if (BN) { %><label>Title (বাংলা)</label><input name="title_bn" value="<%= e.title_bn||'' %>"><label>Subtitle (বাংলা)</label><input name="subtitle_bn" value="<%= e.subtitle_bn||'' %>"><% } %>
+<label>Link</label><input name="link" value="<%= e.link||'' %>" placeholder="/shop or /category/sarees">
+<label>Image <%= e.image ? '(leave empty to keep the current one)' : '' %></label><input type="file" name="image" accept="image/*">
+<div class="row" style="grid-template-columns:1fr 1fr"><div><label>Order (small first)</label><input name="sort" value="<%= e.sort||0 %>" inputmode="numeric"></div><div><label>Visible</label><select name="active"><option value="1">Yes</option><option value="0" <%= e.id && !e.active ? 'selected':'' %>>Hidden</option></select></div></div>
+<button class="btn mt"><%= e.id ? 'Save slide' : 'Add slide' %></button><% if (e.id) { %> <a class="btn gray mt" href="<%= base %>/admin/banners">Cancel</a><% } %></form></div>
 <%- include('_bottom') %>

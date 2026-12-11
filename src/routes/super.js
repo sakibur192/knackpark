@@ -25,10 +25,28 @@ r.post('/superadmin/login', loginLimiter, async (req, res, next) => {
     const ok = u && await bcrypt.compare(String(req.body.password || ''), u.password_hash);
     await U.logAttempt('super', email, req.ip, !!ok);
     if (!ok) return res.status(401).render('super/login', { title: 'Super admin', error: 'Wrong email or password.' });
+    if (u.totp_secret) {
+      return req.session.regenerate((err) => { if (err) return next(err); req.session.superPending = { id: u.id, at: Date.now(), tries: 0 }; res.redirect('/superadmin/2fa'); });
+    }
     req.session.regenerate((err) => {
       if (err) return next(err);
-      req.session.sadmin = { id: u.id };
+      req.session.sadmin = { id: u.id, last: Date.now() };
       U.audit(req, { actorType: 'super', actorId: u.id, actorName: u.name, action: 'super.login' });
+      res.redirect('/superadmin');
+    });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/2fa', (req, res) => (req.session.superPending ? res.render('super/twofa', { title: 'Two-factor login', error: null }) : res.redirect('/superadmin/login')));
+r.post('/superadmin/2fa', loginLimiter, async (req, res, next) => {
+  try {
+    const p = req.session.superPending;
+    if (!p || Date.now() - p.at > 5 * 60000 || p.tries >= 5) { delete req.session.superPending; return res.redirect('/superadmin/login'); }
+    const u = (await db.q('SELECT * FROM super_admins WHERE id=$1 AND active', [p.id])).rows[0];
+    if (!u || !U.totp.verify(req.body.code, u.totp_secret)) { p.tries++; return res.status(401).render('super/twofa', { title: 'Two-factor login', error: 'Wrong code.' }); }
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+      req.session.sadmin = { id: u.id, last: Date.now() };
+      U.audit(req, { actorType: 'super', actorId: u.id, actorName: u.name, action: 'super.login_2fa' });
       res.redirect('/superadmin');
     });
   } catch (e) { next(e); }
@@ -63,8 +81,11 @@ r.get('/superadmin', async (req, res, next) => {
       db.q(`SELECT p.name, count(t.id)::int n FROM plans p LEFT JOIN tenants t ON t.plan_id=p.id GROUP BY p.name ORDER BY n DESC`)
     ]);
     const dbSize = (await db.q('SELECT pg_database_size(current_database())::bigint b')).rows[0].b;
+    const traffic = (await db.sq(`SELECT COALESCE(sum(views) FILTER (WHERE day = (now() AT TIME ZONE 'Asia/Dhaka')::date),0)::int today_views, COALESCE(sum(visitors) FILTER (WHERE day = (now() AT TIME ZONE 'Asia/Dhaka')::date),0)::int today_visitors,
+      COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7),0)::int week_visitors, COALESCE(sum(views) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_views FROM analytics_daily`)).rows[0];
+    const topTraffic = (await db.sq(`SELECT t.id, t.name, t.slug, sum(a.visitors)::int visitors, sum(a.orders)::int orders FROM analytics_daily a JOIN tenants t ON t.id=a.tenant_id WHERE a.day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7 GROUP BY t.id ORDER BY visitors DESC LIMIT 6`)).rows;
     res.render('super/dashboard', { title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
-      storageMb: Math.round(Number(storage.rows[0].b) / 1048576), dbMb: Math.round(Number(dbSize) / 1048576), orders: orders.rows[0], plansMix: plansMix.rows });
+      storageMb: Math.round(Number(storage.rows[0].b) / 1048576), dbMb: Math.round(Number(dbSize) / 1048576), orders: orders.rows[0], plansMix: plansMix.rows, traffic, topTraffic });
   } catch (e) { next(e); }
 });
 
@@ -119,7 +140,9 @@ r.get('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
       tdb.one(`SELECT count(*)::int orders, COALESCE(sum(total),0)::float gmv, (SELECT count(*) FROM products WHERE tenant_id=$1)::int products, (SELECT count(*) FROM customers WHERE tenant_id=$1)::int customers FROM orders WHERE tenant_id=$1`, [t.id]),
       db.q('SELECT * FROM audit_logs WHERE tenant_id=$1 ORDER BY id DESC LIMIT 40', [t.id])
     ]);
-    res.render('super/tenant', { title: t.name, t, plan, plans: plans.rows, users: users.rows, doms: doms.rows, pays: pays.rows, usage, stats, logs: logs.rows,
+    const traffic = await tdb.one(`SELECT COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7),0)::int week_visitors, COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_visitors,
+      COALESCE(sum(views) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_views, COALESCE(sum(orders) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_orders FROM analytics_daily WHERE tenant_id=$1`, [t.id]);
+    res.render('super/tenant', { traffic, title: t.name, t, plan, plans: plans.rows, users: users.rows, doms: doms.rows, pays: pays.rows, usage, stats, logs: logs.rows,
       quotas: platform.quotas(t, plan), features: platform.features(t, plan), LOCK_DESIGNS: platform.LOCK_DESIGNS, storeOpen: await platform.storeOpen(t), FEATURES: platform.FEATURES, QUOTA_KEYS: platform.QUOTA_KEYS, themes: THEMES, storeUrl: storeBase(req, t.slug) });
   } catch (e) { next(e); }
 });
@@ -204,6 +227,7 @@ r.post('/superadmin/tenants/:id(\\d+)/reload-sample', async (req, res, next) => 
     if (t) {
       const st = await db.forTenant(t.id).one('SELECT data FROM store_settings WHERE tenant_id=$1', [t.id]);
       await provision.loadSample(t.id, t.theme_key, t.single_product, (st && st.data.lang_mode) || 'en');
+      try { await provision.renderSampleMedia(t.id, t.theme_key, (st && st.data.lang_mode) || 'en'); } catch (e) { console.error('[demo images]', e.message); }
     }
     res.redirect('/superadmin/tenants/' + req.params.id);
   } catch (e) { next(e); }
@@ -318,9 +342,13 @@ async function approvePayment(req, p) {
   } else {
     days = Math.max(1, Math.round(Number(p.amount) / Math.max(1, Number(plan.price)))) * 30;
   }
-  const start = Math.max(Date.now(), new Date(t.expires_at || Date.now()).getTime());
-  const expires = new Date(start + days * 86400000);
+  const cur = t.plan_id ? (await db.q('SELECT * FROM plans WHERE id=$1', [t.plan_id])).rows[0] : null;
+  const qd = platform.changeQuote(t, cur, plan, days, 1);
+  const expires = qd.expires;
   await db.q(`UPDATE tenants SET plan_id=$1, status='active', expires_at=$2 WHERE id=$3`, [plan.id, expires, t.id]);
+  if (cur && cur.id !== plan.id) {
+    await log(req, 'tenant.plan_change', `${cur.code} -> ${plan.code} (${qd.kind}): ${qd.remainDays} unused days worth ৳${qd.credit} became ${qd.creditDays} days`, t.id);
+  }
   await db.q(`UPDATE platform_payments SET status='approved', reviewed_by=$1, reviewed_at=now() WHERE id=$2`, [req.sadmin.id, p.id]);
   mw.bust(t.id);
   await log(req, 'payment.approve', `${p.trx_id || ''} ৳${p.amount} -> ${plan.code} +${days}d until ${expires.toISOString().slice(0, 10)}`, t.id);
@@ -447,7 +475,14 @@ r.get('/superadmin/audit', async (req, res, next) => {
 // ---------------- settings & team ----------------
 r.get('/superadmin/settings', async (req, res, next) => {
   try {
-    res.render('super/settings', { title: 'Platform settings', LOCK_DESIGNS: platform.LOCK_DESIGNS, s: await platform.settings(), admins: (await db.q('SELECT id,name,email,role,active FROM super_admins ORDER BY id')).rows, cfg: { sms: config.sms.enabled, mode: config.domains.mode, devMode: config.devMode } });
+    const me = (await db.q('SELECT totp_secret FROM super_admins WHERE id=$1', [req.sadmin.id])).rows[0];
+    let setup = null;
+    if (!me.totp_secret) {
+      req.session.totpSetup = req.session.totpSetup || U.totp.secret();
+      setup = { secret: req.session.totpSetup, qr: await require('qrcode').toDataURL(U.totp.url(req.sadmin.email, config.platformName + ' Super Admin', req.session.totpSetup), { margin: 1, width: 200 }) };
+    }
+    const hasPexels = !!(await db.q(`SELECT 1 FROM platform_settings WHERE key='pexels_key' AND value<>''`)).rowCount;
+    res.render('super/settings', { hasPexels, title: 'Platform settings', has2fa: !!me.totp_secret, setup, LOCK_DESIGNS: platform.LOCK_DESIGNS, s: await platform.settings(), admins: (await db.q('SELECT id,name,email,role,active FROM super_admins ORDER BY id')).rows, cfg: { sms: config.sms.enabled, mode: config.domains.mode, devMode: config.devMode } });
   } catch (e) { next(e); }
 });
 r.post('/superadmin/settings', mw.superRole(), async (req, res, next) => {
@@ -463,6 +498,84 @@ r.post('/superadmin/settings', mw.superRole(), async (req, res, next) => {
     res.redirect('/superadmin/settings');
   } catch (e) { next(e); }
 });
+// ---------- copy / move data between stores ----------
+r.get('/superadmin/transfer', mw.superRole(), async (req, res, next) => {
+  try {
+    const transfer = require('../services/transfer');
+    const tenants = (await db.q('SELECT id, name, slug, status FROM tenants ORDER BY name')).rows;
+    res.render('super/transfer', { title: 'Copy or move data', tenants, PARTS: transfer.PARTS, preview: null, f: { from: U.int(req.query.from) || '', to: '', parts: ['catalog', 'pages', 'banners', 'coupons'], mode: 'copy' } });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/transfer', mw.superRole(), async (req, res, next) => {
+  const transfer = require('../services/transfer');
+  const b = req.body;
+  const parts = [...new Set([].concat(b.parts || []).flatMap((x) => String(x).split(',')).filter((p) => transfer.PARTS[p]))];
+  const f = { from: U.int(b.from), to: U.int(b.to), parts, mode: b.mode === 'move' ? 'move' : 'copy', ignore: !!b.ignore_limits };
+  try {
+    const tenants = (await db.q('SELECT id, name, slug, status FROM tenants ORDER BY name')).rows;
+    const from = tenants.find((t) => t.id === f.from), to = tenants.find((t) => t.id === f.to);
+    if (!from || !to || from.id === to.id) { req.flash('err', 'Choose two different stores.'); return res.redirect('/superadmin/transfer'); }
+    if (!parts.length) { req.flash('err', 'Choose what to copy.'); return res.redirect('/superadmin/transfer?from=' + f.from); }
+    if (b.step !== 'confirm') {
+      const pv = await transfer.plan(from.id, to.id, parts);
+      return res.render('super/transfer', { title: 'Copy or move data', tenants, PARTS: transfer.PARTS, preview: { ...pv, from, to }, f });
+    }
+    if (String(b.confirm_slug || '').trim().toLowerCase() !== to.slug) { req.flash('err', `Type the target store address "${to.slug}" to confirm.`); return res.redirect('/superadmin/transfer?from=' + f.from); }
+    const out = await transfer.run({ fromId: from.id, toId: to.id, parts, mode: f.mode, ignoreLimits: f.ignore });
+    mw.bust(from.id); mw.bust(to.id);
+    const summary = Object.entries(out).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ') || 'nothing';
+    await log(req, 'tenant.transfer', `${f.mode} ${from.slug} -> ${to.slug}: ${parts.join('+')} (${summary})`, to.id);
+    await log(req, 'tenant.transfer', `${f.mode} ${from.slug} -> ${to.slug}: ${parts.join('+')}`, from.id);
+    req.flash('ok', `${f.mode === 'move' ? 'Moved' : 'Copied'} from ${from.name} to ${to.name}: ${summary}.`);
+    res.redirect('/superadmin/tenants/' + to.id);
+  } catch (e) { req.flash('err', e.message || 'Transfer failed. Nothing was changed.'); res.redirect('/superadmin/transfer?from=' + (f.from || '')); }
+});
+
+r.post('/superadmin/photos', mw.superRole(), async (req, res, next) => {
+  try {
+    const photos = require('../services/photos');
+    const a = req.body.action;
+    if (a === 'check') {
+      const r = await photos.checkCatalog();
+      req.flash(r.broken.length ? 'err' : 'ok', r.broken.length
+        ? `${r.total - r.broken.length} of ${r.total} theme photos load. Not loading (these use a drawing instead): ${r.broken.slice(0, 12).map((b) => b.where[0] + ' (#' + b.id + ')').join('; ')}${r.broken.length > 12 ? ' …' : ''}`
+        : `All ${r.total} theme photos load from this server.`);
+      await log(req, 'platform.photos_check', `${r.broken.length} broken of ${r.total}`);
+      return res.redirect('/superadmin/settings');
+    }
+    if (a === 'remove') { await db.q(`DELETE FROM platform_settings WHERE key='pexels_key'`); req.flash('ok', 'Stock photo key removed. New stores get drawn pictures.'); }
+    else if (a === 'test') {
+      try { const r = await photos.search('lipstick ' + Date.now().toString(36).slice(-2), { perPage: 3 }); req.flash(r.length ? 'ok' : 'err', r.length ? `Key works: found ${r.length} photos.` : 'The key works but no photos were found.'); }
+      catch (e) { req.flash('err', 'Test failed: ' + e.message + '. Check the key and that your server can reach api.pexels.com.'); }
+    } else {
+      const k = String(req.body.pexels_key || '').trim();
+      if (!/^[A-Za-z0-9]{20,100}$/.test(k)) { req.flash('err', 'That does not look like a Pexels API key.'); return res.redirect('/superadmin/settings'); }
+      await db.q(`INSERT INTO platform_settings(key,value) VALUES ('pexels_key',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`, [U.encrypt({ k })]);
+      await db.q('DELETE FROM stock_searches');
+      // give the demo stores real photos in the background
+      setImmediate(async () => {
+        for (const t of (await db.q('SELECT id, slug, theme_key FROM tenants WHERE is_demo')).rows) {
+          try { await provision.renderSampleMedia(t.id, t.theme_key, 'both', { replace: true }); if (t.slug === 'demo-landing') await provision.demoVideo(t); mw.bust(t.id); } catch (e) { console.error('[demo photos]', e.message); }
+        }
+      });
+      req.flash('ok', 'Stock photo key saved. Press "Test key" to check it. The demo stores are getting real photos in the background (about a minute).');
+    }
+    await log(req, 'platform.photos', a);
+    res.redirect('/superadmin/settings');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/tenants/:id(\\d+)/refresh-photos', mw.superRole(), async (req, res, next) => {
+  try {
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [req.params.id])).rows[0];
+    if (!t) return res.redirect('/superadmin/tenants');
+    const st = await db.forTenant(t.id).one('SELECT data FROM store_settings WHERE tenant_id=$1', [t.id]);
+    const r = await provision.renderSampleMedia(t.id, t.theme_key, (st && st.data.lang_mode) || 'en', { replace: true });
+    mw.bust(t.id);
+    await log(req, 'tenant.refresh_photos', `${t.slug}: ${r.photos} photos, ${r.drawn} drawn`, t.id);
+    req.flash('ok', `Sample pictures refreshed: ${r.photos} real photos${r.drawn ? `, ${r.drawn} products drawn (no photo found or no key)` : ''}. Only sample products, sample categories and sample slides were changed.`);
+    res.redirect('/superadmin/tenants/' + t.id);
+  } catch (e) { next(e); }
+});
 r.post('/superadmin/admins', mw.superRole(), async (req, res, next) => {
   try {
     const b = req.body;
@@ -472,6 +585,20 @@ r.post('/superadmin/admins', mw.superRole(), async (req, res, next) => {
         [String(b.name || b.email).slice(0, 60), b.email.toLowerCase(), await bcrypt.hash(b.password, 12), ['owner', 'support', 'billing'].includes(b.role) ? b.role : 'support']);
     } else req.flash('err', 'Email and a 10+ character password are required.');
     await log(req, 'super.admins', b.email || '#' + b.id);
+    res.redirect('/superadmin/settings');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/2fa-setup', async (req, res, next) => {
+  try {
+    if (req.body.action === 'enable') {
+      if (!req.session.totpSetup || !U.totp.verify(req.body.code, req.session.totpSetup)) { req.flash('err', 'Wrong code.'); return res.redirect('/superadmin/settings'); }
+      await db.q('UPDATE super_admins SET totp_secret=$1 WHERE id=$2', [req.session.totpSetup, req.sadmin.id]);
+      delete req.session.totpSetup; await log(req, 'super.2fa_on'); req.flash('ok', 'Two-factor authentication is on.');
+    } else {
+      const u = (await db.q('SELECT password_hash FROM super_admins WHERE id=$1', [req.sadmin.id])).rows[0];
+      if (!(await bcrypt.compare(String(req.body.password || ''), u.password_hash))) { req.flash('err', 'Password is wrong.'); return res.redirect('/superadmin/settings'); }
+      await db.q('UPDATE super_admins SET totp_secret=NULL WHERE id=$1', [req.sadmin.id]); await log(req, 'super.2fa_off'); req.flash('ok', 'Two-factor authentication turned off.');
+    }
     res.redirect('/superadmin/settings');
   } catch (e) { next(e); }
 });

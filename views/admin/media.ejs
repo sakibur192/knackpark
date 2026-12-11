@@ -1,0 +1,13 @@
+<%- include('_top') %>
+<div class="stats"><div class="stat"><div class="l">Files</div><div class="v"><%= rows.length %></div></div><div class="stat"><div class="l">Storage used</div><div class="v"><%= (total/1048576).toFixed(1) %> MB</div><div class="s">of <%= ctx.quotas.storage_mb %> MB</div></div><div class="stat"><div class="l">Not used anywhere</div><div class="v"><%= rows.filter(r=>!r.used).length %></div></div></div>
+<form class="card" method="post" action="<%= base %>/admin/media/cleanup" data-confirm="Delete the selected files permanently?">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="flex" style="justify-content:space-between"><h2 style="margin:0">All media</h2><button class="btn red sm"><i class="ico i-trash-2"></i> Delete selected</button></div>
+<p class="muted">Images are stored as WebP in 3 sizes (400, 800, up to 1600px) and videos as compressed MP4, so your store loads fast. "Not used" files can be deleted to free storage.</p>
+<div class="mediagrid"><% rows.forEach(m=>{ const isV=/\.mp4$/.test(m.path); %>
+<div class="mitem <%= m.used?'':'unused' %>"><label><input type="checkbox" name="paths" value="<%= m.path %>" <%= m.used?'':'' %>>
+<% if (isV) { %><video src="<%= m.path %>" preload="none" poster="<%= m.path.replace(/\.mp4$/,'-poster.webp') %>"></video><% } else { %><img src="<%= m.path.replace(/\.webp$/,'-400.webp') %>" data-fallback="<%= m.path %>" loading="lazy" alt=""><% } %></label>
+<% let _cr=null; try { _cr = m.credit ? JSON.parse(m.credit) : null } catch(e) {} %><% if (_cr) { %><div class="muted" style="font-size:11px;padding:2px 6px">Photo: <a href="<%= /^https:\/\/(www\.)?pexels\.com\//.test(_cr.page||'') ? _cr.page : 'https://www.pexels.com' %>" target="_blank" rel="noopener"><%= _cr.by || 'Pexels' %></a> / Pexels</div><% } %><div class="mmeta"><span><%= (m.bytes/1024).toFixed(0) %> KB</span><span class="pill <%= m.used?'active':'hidden' %>"><%= m.used?'used':'not used' %></span><% if (!isV && !/\.gif$/.test(m.path)) { %><a class="btn gray sm" href="<%= base %>/admin/media/editor?src=<%= encodeURIComponent(m.path) %>"><i class="ico i-wand-sparkles"></i></a><% } %></div></div>
+<% }) %></div><% if (!rows.length) { %><div class="empty">No media yet.</div><% } %>
+</form>
+<%- include('_bottom') %>

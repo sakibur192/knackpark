@@ -20,31 +20,57 @@ app.set('views', path.join(__dirname, 'views'));
 
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 
+// ---------- Security headers with a per-request nonce (no inline scripts without it) ----------
+const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
+const ASSET_V = require('./package.json').version + '-' + Date.now().toString(36);
+app.use((req, res, next) => { res.locals.nonce = crypto.randomBytes(16).toString('base64'); res.locals.assetV = ASSET_V; next(); });
+const pd = config.platformDomain;
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
-      'script-src': ["'self'", "'unsafe-inline'", 'https://connect.facebook.net', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com'],
-      'img-src': ["'self'", 'data:', 'https:'],
-      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-      'connect-src': ["'self'", 'https://www.facebook.com', 'https://www.google-analytics.com', 'https://analytics.tiktok.com', 'https://*.google-analytics.com'],
-      'frame-src': ["'self'", 'https://www.youtube.com', 'https://www.google.com'],
-      'form-action': ["'self'"],
+      'default-src': ["'self'"],
+      'script-src': ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`, 'https://connect.facebook.net', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com', 'https://www.google-analytics.com'],
+      'script-src-attr': ["'none'"],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'media-src': ["'self'", 'blob:'],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'font-src': ["'self'", 'data:'],
+      'connect-src': ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com'],
+      'frame-src': ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://www.google.com', 'https://www.facebook.com'],
+      'frame-ancestors': ["'self'"],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      'form-action': ["'self'", `https://${pd}`, `https://*.${pd}`],
       'upgrade-insecure-requests': null
     }
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'same-site' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   hsts: { maxAge: 31536000, includeSubDomains: false }
 }));
-app.use(compression());
-app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+app.use((req, res, next) => { res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'); next(); });
+app.use(compression({ level: 6, threshold: 512 }));
+app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: '30d', immutable: false, etag: true }));
 fs.mkdirSync(config.uploadsDir, { recursive: true });
-app.use('/uploads', express.static(config.uploadsDir, { maxAge: '30d', dotfiles: 'deny', index: false }));
+// uploaded file names are unique, so they can be cached for a year
+app.use('/uploads', express.static(config.uploadsDir, { maxAge: '365d', immutable: true, dotfiles: 'deny', index: false, fallthrough: false }));
+// Basic flood protection for everything that is not a static file
+app.use(rateLimit({ windowMs: 60000, max: 600, standardHeaders: true, legacyHeaders: false, skip: (req) => req.path.startsWith('/ph/') || req.path === '/healthz',
+  message: 'Too many requests. Please slow down.' }));
 
 // Product illustrations (SVG) for sample products, categories and products without photos.
 const art = require('./src/art');
 const hex = (v, d) => (/^#?[0-9a-f]{6}$/i.test(v || '') ? '#' + String(v).replace('#', '') : d);
+app.get(['/favicon.ico', '/s/:slug/favicon.ico'], (req, res) => res.set('Cache-Control', 'public, max-age=86400').status(204).end());
+app.get('/ph/banner/:seed.svg', (req, res) => {
+  const items = String(req.query.items || '').split(',').map((x) => x.replace(/[^a-z0-9 -]/gi, '').slice(0, 40)).filter(Boolean).slice(0, 3);
+  const h = req.query.h === 'mid' ? 450 : req.query.h === 'strip' ? 350 : 600;
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800');
+  res.send(art.banner({ w: 1600, h, c1: hex(req.query.c, '#6366f1'), c2: hex(req.query.c2, '#a855f7'), items, variant: Number(req.query.v) || 0 }));
+});
 app.get('/ph/:seed.svg', (req, res) => {
   const text = String(req.query.t || req.params.seed).slice(0, 60);
   const c1 = hex(req.query.c, '#6366f1'), c2 = hex(req.query.c2, '#a855f7');
@@ -58,6 +84,12 @@ app.get('/ph/:seed.svg', (req, res) => {
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
+// Parameter-pollution and tampering guard: fields that must be single values cannot be sent as arrays/objects,
+// every value is a string with a sane length. Only known list fields may repeat.
+const { sanitizeInput } = require('./src/util');
+app.use((req, res, next) => { sanitizeInput(req.query, true); if (!req.is('multipart/form-data')) sanitizeInput(req.body, false); next(); });
+// Honeypot: bots fill the hidden "website_url" field; real people never see it.
+app.use((req, res, next) => (req.method === 'POST' && req.body && req.body.website_url ? res.status(400).send('Bad request') : next()));
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session', createTableIfMissing: false, pruneSessionInterval: 3600 }),
   name: 'kp.sid',
@@ -107,8 +139,12 @@ app.use((req, res, next) => (!req.isPlatform && req.tenant ? tenantRouter(req, r
 
 app.use((req, res) => res.status(404).render('platform/notfound', { host: req.hostname, platformDomain: config.platformDomain, platformName: config.platformName }));
 app.use((err, req, res, next) => {
+  if (err.status === 404 || err.statusCode === 404) return res.status(404).type('text').send('Not found');
+  if (err.status === 403 || err.statusCode === 403) return res.status(403).type('text').send('Forbidden');
+  if (err.type === 'entity.too.large') return res.status(413).send('Request too large.');
+  if (err.type === 'entity.parse.failed') return res.status(400).send('Bad request.');
   console.error('[error]', req.method, req.originalUrl, err.stack || err);
-  if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).send(`File too large. Maximum is ${config.maxUploadMb} MB. <a href="javascript:history.back()">Go back</a>`);
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).send(`File too large. Maximum is ${config.maxUploadMb} MB. Go back and choose a smaller file.`);
   res.status(500).send('<h3 style="font-family:sans-serif">Something went wrong. Please try again.</h3>');
 });
 
@@ -119,13 +155,17 @@ async function jobs() {
   } catch (e) { console.error('[job expiry]', e.message); }
   try { await db.q(`DELETE FROM login_tokens WHERE expires_at < now()`); await db.q(`DELETE FROM otp_codes WHERE expires_at < now()`); } catch (_) {}
   try { await db.q(`DELETE FROM login_attempts WHERE created_at < now() - interval '30 days'`); } catch (_) {}
+  try { await require('./src/services/analytics').prune(); } catch (_) {}
 }
 
 (async () => {
   try {
     await db.migrate();
     await platform.seed(config, bcrypt);
-    app.listen(config.port, '0.0.0.0', () => console.log(`[knackpark] listening on :${config.port} (platform: ${config.platformDomain})`));
+    app.listen(config.port, '0.0.0.0', () => {
+      console.log(`[knackpark] listening on :${config.port} (platform: ${config.platformDomain})`);
+      if (config.demoStores !== false) require('./src/services/provision').ensureDemos().catch((e) => console.error('[demo]', e.message));
+    });
     setInterval(jobs, Math.max(1, config.domains.autoVerifyMinutes) * 60000);
     setTimeout(jobs, 10000);
   } catch (e) {

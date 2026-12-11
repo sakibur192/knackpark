@@ -1,14 +1,8 @@
 <%- include('_head') %>
-<% const sec = theme.sections; const heroBanners = (locals.banners||[]).filter(b=>b.image); %>
-<% if (heroBanners.length) { %>
-<div class="slides" data-slider>
-  <% heroBanners.forEach((b,i)=>{ %>
-  <section class="hero has-image slide <%= i===0?'on':'' %>" style="background-image:url('<%= b.image %>')">
-    <div class="wrap"><div><h1><%= L(b,'title') %></h1><p><%= L(b,'subtitle') %></p><a class="btn alt lg" href="<%= b.link && b.link.startsWith('/') ? base + b.link : (b.link||base+'/shop') %>"><%= L(theme.hero,'cta') || t('shop_now') %></a></div></div>
-  </section>
-  <% }) %>
-  <% if (heroBanners.length>1) { %><div class="dots"><% heroBanners.forEach((b,i)=>{ %><button class="<%= i===0?'on':'' %>" aria-label="slide"></button><% }) %></div><% } %>
-</div>
+<% const sec = theme.sections; const HM = theme.opts.hero_mode || 'auto'; const heroBanners = (HM==='static' || (HM==='auto' && theme.heroCustom)) ? [] : (locals.banners||[]).filter(b=>b.image); %>
+<% theme.opts.order.forEach(function(__k){ %>
+<% if (__k==='hero') { %>
+<% if (heroBanners.length) { %><%- include('_slider', { slides: heroBanners, kind: 'hero' }) %>
 <% } else { %>
 <section class="hero <%= theme.hero.image ? 'has-image' : '' %>" <% if (theme.hero.image) { %>style="background-image:url('<%= theme.hero.image %>')"<% } %>>
   <div class="blob" style="width:420px;height:420px;right:-120px;top:-140px"></div>
@@ -24,7 +18,8 @@
   </div>
 </section>
 <% } %>
-
+<% } %>
+<% if (__k==='categories') { %>
 <% if (sec.categories && categories.length) { %>
 <section class="block"><div class="wrap">
   <div class="sec-head"><h2><%= t('shop_by_category') %></h2><a href="<%= base %>/shop"><%= t('view_all') %></a></div>
@@ -35,47 +30,66 @@
   </div>
 </div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='flash') { %>
 <% if (sec.flash && feat.flash_sale && (flashItems||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap"><div class="flash">
   <div class="sec-head"><h2><%= t('flash_sale') %></h2><div class="timer" data-countdown="<%= new Date(flashItems[0].flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div>
   <div class="grid"><% flashItems.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
 </div></div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='featured') { %>
 <% if (sec.featured && (featured||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap">
   <div class="sec-head"><h2><%= t('best_picks') %></h2><a href="<%= base %>/shop?sort=popular"><%= t('see_more') %></a></div>
   <div class="grid"><% featured.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
 </div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='promo') { %>
 <% if (sec.promo && (promos||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap promo-row">
   <% promos.forEach(b => { %><a class="promo" href="<%= b.link && b.link.startsWith('/') ? base + b.link : (b.link || base+'/shop') %>"><% if (b.image) { %><img src="<%= b.image %>" alt=""><% } %><h3 style="position:relative"><%= L(b,'title') %></h3><p style="position:relative;margin:0"><%= L(b,'subtitle') %></p></a><% }) %>
 </div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='newest') { %>
 <% if (sec.newest && (newest||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap">
   <div class="sec-head"><h2><%= t('new_arrivals') %></h2><a href="<%= base %>/shop?sort=new"><%= t('view_all') %></a></div>
   <div class="grid"><% newest.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
 </div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='reviews') { %>
 <% if (sec.reviews && (reviewsTop||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap">
   <div class="sec-head"><h2><%= t('customers_say') %></h2></div>
-  <div class="grid"><% reviewsTop.forEach(r => { %><div class="quote"><div class="stars"><%= '★'.repeat(r.rating) %></div><p><%= r.body %></p><b><%= r.name %></b><div class="muted" style="font-size:13px"><%= lang==='bn' && r.product_name_bn ? r.product_name_bn : r.product_name %></div></div><% }) %></div>
+  <div class="grid"><% reviewsTop.forEach(r => { %><div class="quote"><%- stars(r.rating) %><p><%= r.body %></p><b><%= r.name %></b><div class="muted" style="font-size:13px"><%= lang==='bn' && r.product_name_bn ? r.product_name_bn : r.product_name %></div></div><% }) %></div>
 </div></section>
 <% } %>
-
+<% } %>
+<% if (__k==='trust') { %>
 <% if (sec.trust) { %>
 <section class="block" style="padding-top:0"><div class="wrap trust">
-  <div><span class="ic">🚚</span><div><b><%= t('fast_delivery') %></b><div class="muted" style="font-size:13px"><%= t('all_bd') %></div></div></div>
-  <div><span class="ic">💵</span><div><b><%= t('cod') %></b><div class="muted" style="font-size:13px"><%= t('pay_on_receive') %></div></div></div>
-  <div><span class="ic">↩️</span><div><b><%= t('easy_return') %></b><div class="muted" style="font-size:13px"><%= t('if_damaged') %></div></div></div>
-  <div><span class="ic">🔒</span><div><b><%= t('secure') %></b><div class="muted" style="font-size:13px"><%= t('data_safe') %></div></div></div>
+  <div><span class="ic"><i class="ico i-truck"></i></span><div><b><%= t('fast_delivery') %></b><div class="muted" style="font-size:13px"><%= t('all_bd') %></div></div></div>
+  <div><span class="ic"><i class="ico i-banknote"></i></span><div><b><%= t('cod') %></b><div class="muted" style="font-size:13px"><%= t('pay_on_receive') %></div></div></div>
+  <div><span class="ic"><i class="ico i-rotate-ccw"></i></span><div><b><%= t('easy_return') %></b><div class="muted" style="font-size:13px"><%= t('if_damaged') %></div></div></div>
+  <div><span class="ic"><i class="ico i-lock"></i></span><div><b><%= t('secure') %></b><div class="muted" style="font-size:13px"><%= t('data_safe') %></div></div></div>
 </div></section>
 <% } %>
+<% } %>
+<% if (__k==='middle') { %>
+<% if (sec.middle && (locals.middle||[]).length) { %><section class="block" style="padding-top:0"><div class="wrap"><%- include('_slider', { slides: locals.middle, kind: 'middle' }) %></div></section><% } %>
+<% } %>
+<% if (__k==='catrows') { %>
+<% if (sec.catrows) { (locals.catRows||[]).forEach(c => { %>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><h2><%= L(c,'name') %></h2><div class="flex-c"><a href="<%= base %>/category/<%= c.slug %>"><%= t('view_all') %></a><button class="carr" type="button" data-scroll="-1" aria-label="Previous"><i class="ico i-chevron-left"></i></button><button class="carr" type="button" data-scroll="1" aria-label="Next"><i class="ico i-chevron-right"></i></button></div></div>
+  <div class="rowscroll" data-carousel><% c.items.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+</div></section>
+<% }) } %>
+<% } %>
+<% }) %>
 <%- include('_foot') %>

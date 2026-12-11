@@ -17,7 +17,7 @@
     <% if (BN) { %><label>Full description (বাংলা)</label><textarea name="description_bn" rows="8" placeholder="উপাদান, সাইজ, ব্যবহারবিধি…"><%= p.description_bn||'' %></textarea><% } %>
   </div>
   <div class="card"><h2>Photos</h2>
-    <% if ((p.images||[]).length) { %><div class="imgs"><% p.images.forEach((u,i)=>{ %><div><img src="<%= u %>" alt=""><div class="flex" style="margin-top:4px"><% if (i>0) { %><button class="btn gray sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-first" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded">Main</button><% } else { %><span class="pill">main</span><% } %><button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-delete" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded" formnovalidate>✕</button></div></div><% }) %></div><% } %>
+    <% if ((p.images||[]).length) { %><div class="imgs"><% p.images.forEach((u,i)=>{ %><div><img src="<%= u.replace(/\.webp$/,'-400.webp') %>" data-fallback="<%= u %>" alt="" loading="lazy"><div class="flex" style="margin-top:4px"><a class="btn gray sm" href="<%= base %>/admin/media/editor?src=<%= encodeURIComponent(u) %>&pid=<%= p.id %>" title="Crop, resize, remove background"><i class="ico i-crop"></i></a><% if (i>0) { %><button class="btn gray sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-first" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded">Main</button><% } else { %><span class="pill">main</span><% } %><button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-delete" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded" formnovalidate><i class="ico i-x"></i></button></div></div><% }) %></div><% } %>
     <label>Upload photos (your plan: up to <%= ctx.quotas.max_images_per_product %> per product, JPG/PNG/WebP)</label><input type="file" name="images" accept="image/*" multiple>
     <label class="inline"><input type="checkbox" name="enhance" value="1" checked> Auto color retouch (brightness, contrast, sharpness)</label>
     <p class="muted" style="font-size:12px">Photos are resized to 1200px and converted to WebP automatically so your store stays fast.</p>
@@ -25,7 +25,7 @@
   <div class="card"><h2>Videos</h2>
     <p class="muted">Your plan: <b><%= ctx.quotas.max_videos_per_product %></b> video(s) per product, <b><%= ctx.quotas.max_videos_total %></b> in the whole store, up to <b><%= ctx.quotas.video_max_mb %> MB</b> each. MP4 or WebM. YouTube links don't use your storage.</p>
     <% if ((p.videos||[]).length) { %><div class="imgs"><% p.videos.forEach(v=>{ %><div style="width:200px"><% if (v.type==='youtube') { %><img src="https://img.youtube.com/vi/<%= v.id %>/mqdefault.jpg" style="width:200px;height:112px" alt=""><% } else { %><video src="<%= v.url %>" style="width:200px;height:112px;border-radius:10px;background:#000" muted></video><% } %>
-      <button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/video-delete" name="url" value="<%= v.url %>" formenctype="application/x-www-form-urlencoded" formnovalidate>✕ Remove</button></div><% }) %></div><% } %>
+      <button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/video-delete" name="url" value="<%= v.url %>" formenctype="application/x-www-form-urlencoded" formnovalidate><i class="ico i-x"></i> Remove</button></div><% }) %></div><% } %>
     <% if ((p.videos||[]).length < ctx.quotas.max_videos_per_product) { %>
     <label>Upload video</label><input type="file" name="videos" accept="video/mp4,video/webm" multiple>
     <label>…or YouTube link(s), one per line</label><textarea name="youtube" rows="2" placeholder="https://www.youtube.com/watch?v=..."></textarea>
@@ -33,7 +33,7 @@
   </div>
   <div class="card"><h2>Variants (size / color)</h2><p class="muted">Leave empty if the product has no options. Each variant can have its own price and stock. Product stock becomes the total of variants.</p>
     <div class="vrow muted" style="font-weight:600"><span>Option name (e.g. Red / XL)</span><span>Price (optional)</span><span>Stock</span><span></span></div>
-    <div id="vars"><% variants.forEach(v=>{ %><div class="vrow"><input type="hidden" name="v_id" value="<%= v.id %>"><input name="v_name" value="<%= v.name %>"><input name="v_price" value="<%= v.price!=null?Number(v.price):'' %>" inputmode="decimal"><input name="v_stock" value="<%= v.stock %>" inputmode="numeric"><button type="button" class="btn gray sm" onclick="this.parentNode.remove()">✕</button></div><% }) %></div>
+    <div id="vars"><% variants.forEach(v=>{ %><div class="vrow"><input type="hidden" name="v_id" value="<%= v.id %>"><input name="v_name" value="<%= v.name %>"><input name="v_price" value="<%= v.price!=null?Number(v.price):'' %>" inputmode="decimal"><input name="v_stock" value="<%= v.stock %>" inputmode="numeric"><button type="button" class="btn gray sm" data-act="remove-parent"><i class="ico i-x"></i></button></div><% }) %></div>
     <button type="button" class="btn gray sm" id="addVar">+ Add variant</button>
   </div>
 </div>
@@ -58,12 +58,12 @@
     <label>URL slug</label><input name="slug" value="<%= p.slug||'' %>" placeholder="auto from name">
   </div>
   <button class="btn" style="width:100%;justify-content:center;padding:12px">Save product</button>
-  <% if (p.id) { %><a class="btn gray mt" style="width:100%;justify-content:center" href="<%= base %>/product/<%= p.slug %>" target="_blank">View in store ↗</a><% } %>
+  <% if (p.id) { %><a class="btn gray mt" style="width:100%;justify-content:center" href="<%= base %>/product/<%= p.slug %>" target="_blank">View in store <i class="ico i-external-link"></i></a><% } %>
 </div></div>
 </form>
 <% if (p.id) { %><form method="post" action="<%= base %>/admin/products/<%= p.id %>/delete" data-confirm="Delete this product permanently?" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red">Delete product</button></form><% } %>
-<script>
-document.getElementById('addVar').onclick=function(){var d=document.createElement('div');d.className='vrow';d.innerHTML='<input type="hidden" name="v_id" value=""><input name="v_name" placeholder="Red / XL"><input name="v_price" inputmode="decimal"><input name="v_stock" value="0" inputmode="numeric"><button type="button" class="btn gray sm" onclick="this.parentNode.remove()">✕</button>';document.getElementById('vars').appendChild(d)};
+<script nonce="<%= nonce %>">
+document.getElementById('addVar').onclick=function(){var d=document.createElement('div');d.className='vrow';d.innerHTML='<input type="hidden" name="v_id" value=""><input name="v_name" placeholder="Red / XL"><input name="v_price" inputmode="decimal"><input name="v_stock" value="0" inputmode="numeric"><button type="button" class="btn gray sm" data-act="remove-parent"><i class="ico i-x"></i></button>';document.getElementById('vars').appendChild(d)};
 document.querySelectorAll('[data-tag]').forEach(function(b){b.onclick=function(){var t=document.getElementById('desc'),s=t.selectionStart,e=t.selectionEnd,sel=t.value.slice(s,e)||'text',tag=b.dataset.tag;var w=tag==='li'?'<ul><li>'+sel+'</li></ul>':'<'+tag+'>'+sel+'</'+tag+'>';t.setRangeText(w,s,e,'end');t.focus()}});
 </script>
 <%- include('_bottom') %>

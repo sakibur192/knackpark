@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset="utf-8"><title><%= title %></title><link rel="stylesheet" href="/public/css/admin.css">
+<!doctype html><html><head><meta charset="utf-8"><title><%= title %></title><link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>">
 <style>body{background:#fff;padding:30px;max-width:800px;margin:auto}.head{display:flex;justify-content:space-between;align-items:start;border-bottom:3px solid <%= theme.colors.primary %>;padding-bottom:14px}</style></head>
-<body onload="window.print()">
+<body data-autoprint="1">
 <div class="head"><div><% if (theme.logo) { %><img src="<%= theme.logo %>" style="height:50px" alt=""><% } else { %><h1 style="color:<%= theme.colors.primary %>"><%= store.store_name %></h1><% } %><div class="muted"><%= store.address||'' %><br><%= store.phone||'' %> <%= store.email||'' %></div></div>
 <div class="right"><h1><%= slip?'PACKING SLIP':'INVOICE' %></h1><div>#<%= o.order_no %></div><div class="muted"><%= fmtDate(o.created_at) %></div></div></div>
 <div class="row mt"><div><b>Deliver to</b><div><%= o.name %><br><%= o.phone %><br><%= o.address %></div></div><div class="right"><b>Payment</b><div><%= o.payment_method==='cod'?'Cash on delivery':o.payment_method.toUpperCase() %> · <%= o.payment_status %></div><% if (o.tracking_code) { %><div><%= o.courier %>: <%= o.tracking_code %></div><% } %></div></div>
@@ -10,4 +10,4 @@
 </table>
 <h2 class="mt" style="text-align:right">Collect: <%= money(o.payment_status==='paid'?0:o.total-o.advance_paid) %></h2>
 <p class="muted mt" style="text-align:center">Thank you for shopping with <%= store.store_name %>!</p>
-</body></html>
+<script src="/public/js/admin.js?v=<%= assetV %>" defer></script></body></html>

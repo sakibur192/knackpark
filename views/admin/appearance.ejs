@@ -1,6 +1,6 @@
 <%- include('_top') %>
 <% const o=overrides||{}, oc=o.colors||{}, of=o.fonts||{}, oh=o.hero||{}, os=theme.sections; const allFonts=[...new Set(Object.values(fonts).flatMap(f=>[f.heading,f.body]).concat(['Hind Siliguri','Roboto','Raleway','Merriweather','DM Sans']))]; %>
-<div class="card"><div class="flex" style="justify-content:space-between"><h2>Current theme: <%= theme.name %></h2><a class="btn gray" href="<%= localStoreUrl %>" target="_blank">Open store ↗</a></div>
+<div class="card"><div class="flex" style="justify-content:space-between"><h2>Current theme: <%= theme.name %></h2><a class="btn gray" href="<%= localStoreUrl %>" target="_blank">Open store <i class="ico i-external-link"></i></a></div>
 <p class="muted">Switching theme keeps all your products, orders, logo and settings. Tick "reset colors" to use the new theme's own colors.</p>
 <div class="tabs"><a href="?" class="<%= !cat?'on':'' %>">All (<%= themes.length %>)</a><% categories.forEach(c=>{ %><a href="?c=<%= c.key %>" class="<%= cat===c.key?'on':'' %>"><%= c.name %></a><% }) %></div>
 <div class="themes"><% themes.filter(t=>!cat||t.category===cat).forEach(t=>{ %>
@@ -22,12 +22,32 @@
     <label>Layout style</label><select name="layout"><option value="">Theme default (<%= theme.layout %>)</option><% ['classic','boutique','tech','fresh'].forEach(l=>{ %><option value="<%= l %>" <%= o.layout===l?'selected':'' %>><%= l %></option><% }) %></select>
     <label>Corner roundness (0–30 px)</label><input name="radius" value="<%= o.radius!=null?o.radius:'' %>" placeholder="<%= theme.radius %>" inputmode="numeric"></div>
 </div>
+<% const LDS = { classic: 'Classic — picture beside the offer', bold: 'Bold offer — big headline, order form on the first screen', story: 'Story — full-screen photo, then picture-by-picture benefits', minimal: 'Minimal — one clean column, form right under the price', video: 'Video first — your product video on top' }; %>
+<div class="card" style="background:#f8fafc;<%= ctx.plan && ctx.plan.single_product ? '' : 'opacity:.75' %>"><h3 style="margin-top:0"><i class="ico i-layout-template"></i> Landing page design <%= ctx.plan && ctx.plan.single_product ? '' : '(used on the single-product plan)' %></h3>
+<div class="ldgrid"><% Object.entries(LDS).forEach(([k,l])=>{ %><label class="ldopt"><input type="radio" name="o_landing" value="<%= k %>" <%= (theme.opts.landing||'classic')===k?'checked':'' %>><img src="/public/img/landing-<%= k %>.png" alt="" loading="lazy"><span><b><%= l.split(' — ')[0] %></b><small><%= l.split(' — ')[1] %></small></span></label><% }) %></div></div>
 <h3 class="mt">Home page hero</h3>
+<label>Top of the home page</label><select name="o_hero_mode" style="max-width:520px"><option value="auto" <%= theme.opts.hero_mode==='auto'?'selected':'' %>>Automatic: slider from "Banners & sliders"; this headline if you write one</option><option value="slider" <%= theme.opts.hero_mode==='slider'?'selected':'' %>>Always the hero slider</option><option value="static" <%= theme.opts.hero_mode==='static'?'selected':'' %>>Always this headline + picture</option></select>
 <div class="row"><div><label>Headline</label><input name="hero_title" value="<%= oh.title||'' %>" placeholder="<%= theme.hero.title %>"></div><div><label>Sub-headline</label><input name="hero_subtitle" value="<%= oh.subtitle||'' %>" placeholder="<%= theme.hero.subtitle %>"></div><div><label>Button text</label><input name="hero_cta" value="<%= oh.cta||'' %>" placeholder="Shop now"></div></div>
 <% if (BN) { %><div class="row"><div><label>Headline (বাংলা)</label><input name="hero_title_bn" value="<%= oh.title_bn||'' %>" placeholder="<%= theme.hero.title_bn||'' %>"></div><div><label>Sub-headline (বাংলা)</label><input name="hero_subtitle_bn" value="<%= oh.subtitle_bn||'' %>" placeholder="<%= theme.hero.subtitle_bn||'' %>"></div><div><label>Button text (বাংলা)</label><input name="hero_cta_bn" value="<%= oh.cta_bn||'' %>" placeholder="এখনই কিনুন"></div></div><% } %>
 <div class="row"><div><label>Hero background image (optional, 1900×700)</label><input type="file" name="hero_image" accept="image/*"></div><% if (theme.hero.image) { %><div><img src="<%= theme.hero.image %>" style="height:60px;border-radius:8px" alt=""><label class="inline"><input type="checkbox" name="remove_hero" value="1"> Remove hero image</label></div><% } %></div>
 <h3 class="mt">Home page sections</h3>
-<div class="flex"><% [['categories','Category tiles'],['flash','Flash sale'],['featured','Best picks'],['promo','Promo blocks'],['newest','New arrivals'],['reviews','Customer reviews'],['trust','Trust badges']].forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="checkbox" name="s_<%= k %>" value="1" <%= os[k]?'checked':'' %>> <%= l %></label><% }) %></div>
+<div class="flex"><% [['categories','Category tiles'],['flash','Flash sale'],['featured','Best picks'],['middle','Middle slider'],['catrows','Category product sliders'],['promo','Promo blocks'],['newest','New arrivals'],['reviews','Customer reviews'],['trust','Trust badges']].forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="checkbox" name="s_<%= k %>" value="1" <%= os[k]?'checked':'' %>> <%= l %></label><% }) %></div>
+<h3 class="mt"><i class="ico i-layers"></i> Home page order</h3>
+<p class="muted">Use the arrows to move sections up or down. The hero slider can move too.</p>
+<% const SECN={hero:'Hero slider',categories:'Category tiles',flash:'Flash sale',featured:'Best picks',middle:'Middle slider',catrows:'Category product sliders',promo:'Promo blocks',newest:'New arrivals',reviews:'Customer reviews',trust:'Trust badges'}; %>
+<input type="hidden" name="order" id="secOrder" value="<%= theme.opts.order.join(',') %>">
+<ol class="sortlist" data-sort-into="secOrder"><% theme.opts.order.forEach(k=>{ %><li data-k="<%= k %>"><span><%= SECN[k] %></span><button type="button" class="btn gray sm" data-act="up" aria-label="Move up"><i class="ico i-chevron-left" style="transform:rotate(90deg)"></i></button><button type="button" class="btn gray sm" data-act="down" aria-label="Move down"><i class="ico i-chevron-right" style="transform:rotate(90deg)"></i></button></li><% }) %></ol>
+<h3 class="mt"><i class="ico i-sliders-horizontal"></i> Header, product cards and sliders</h3>
+<% const O=theme.opts; %>
+<div class="row">
+ <div><label>Logo position</label><select name="o_header"><option value="left" <%= O.header==='left'?'selected':'' %>>Left (logo, search, icons)</option><option value="center" <%= O.header==='center'?'selected':'' %>>Centered logo</option></select>
+  <label class="inline"><input type="checkbox" name="o_sticky" <%= O.sticky?'checked':'' %>> Header stays on top when scrolling</label></div>
+ <div><label>Announcement bar background</label><input type="color" name="o_ann_bg" value="<%= O.ann_bg||theme.colors.primary %>"><label>Announcement bar text</label><input type="color" name="o_ann_fg" value="<%= O.ann_fg||'#ffffff' %>"></div>
+ <div><label>Product image shape</label><select name="o_ratio"><% [['square','Square 1:1'],['portrait','Tall 3:4 (fashion)'],['landscape','Wide 4:3 (gadgets)']].forEach(([v,l])=>{ %><option value="<%= v %>" <%= O.ratio===v?'selected':'' %>><%= l %></option><% }) %></select>
+  <label>Products per row on computer</label><select name="o_cols"><% [3,4,5,6].forEach(n=>{ %><option <%= Number(O.cols)===n?'selected':'' %>><%= n %></option><% }) %></select>
+  <label class="inline"><input type="checkbox" name="o_quick_add" <%= O.quick_add?'checked':'' %>> Show "Add to cart" button on cards</label></div>
+ <div><label>Slide change every (seconds)</label><input name="o_slider_speed" value="<%= O.slider_speed %>" inputmode="numeric"><label>How many category sliders on home</label><input name="o_cat_row_count" value="<%= O.cat_row_count %>" inputmode="numeric"></div>
+</div>
 <details class="mt"><summary style="cursor:pointer;font-weight:600">Advanced: custom CSS</summary><textarea name="custom_css" rows="6" placeholder=".card h3{font-size:16px}"><%= o.custom_css||'' %></textarea></details>
 <button class="btn mt">Save design</button></form>
 <%- include('_bottom') %>

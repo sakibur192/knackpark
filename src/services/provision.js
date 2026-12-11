@@ -4,6 +4,7 @@ const db = require('../db');
 const { THEME_MAP, BN } = require('../themes');
 const { slugify } = require('../util');
 const platform = require('./platform');
+const art = require('../art');
 
 const RESERVED = new Set(['www', 'admin', 'api', 'app', 'mail', 'connect', 'superadmin', 'static', 'cdn', 'support', 'help', 'blog', 'shop', 'store', 'knackpark', 'dashboard', 'login', 'signup', 'ns1', 'ns2', 'smtp', 'ftp', 'cpanel', 'coolify']);
 
@@ -26,24 +27,25 @@ async function loadSample(tenantId, themeKey, singleProduct, langMode = 'en') {
     const catIds = [];
     for (let i = 0; i < theme.sample.categories.length; i++) {
       const name = theme.sample.categories[i];
-      const r = await c.query(`INSERT INTO categories(tenant_id,name,name_bn,slug,sort) VALUES ($1,$2,$3,$4,$5)
+      const r = await c.query(`INSERT INTO categories(tenant_id,name,name_bn,slug,sort,is_sample) VALUES ($1,$2,$3,$4,$5,true)
         ON CONFLICT (tenant_id, slug) DO UPDATE SET name=EXCLUDED.name, name_bn=EXCLUDED.name_bn RETURNING id`, [tenantId, main(name), BN[name] || null, slugify(name), i]);
       catIds.push(r.rows[0].id);
     }
     const list = singleProduct ? theme.sample.products.slice(0, 1) : theme.sample.products;
     for (let i = 0; i < list.length; i++) {
-      const [name, price] = list[i];
+      const [name, now, was, , catIndex] = list[i];
       const bn = BN[name] || name;
-      const sale = i % 2 === 0 ? Math.round(price * 0.85) : null;
+      const price = was && was > now ? was : now; // regular price
+      const sale = was && was > now ? now : null; // offer price shown with the old price crossed out
       const descEn = `<p>Premium quality <b>${name}</b>, carefully checked before delivery. This is a sample product from your <b>${theme.name}</b> theme — replace the name, price, photos and this text from <b>Admin → Products</b>.</p><ul><li>100% quality checked</li><li>Cash on delivery all over Bangladesh</li><li>Easy return within 3 days if damaged or wrong</li></ul>`;
       const descBn = `<p>প্রিমিয়াম মানের <b>${bn}</b>, ডেলিভারির আগে ভালোভাবে যাচাই করা। এটি আপনার <b>${theme.name}</b> থিমের একটি নমুনা পণ্য — <b>অ্যাডমিন → প্রোডাক্টস</b> থেকে নাম, দাম, ছবি ও এই লেখা বদলে নিন।</p><ul><li>১০০% মান যাচাইকৃত</li><li>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি</li><li>ভুল বা ক্ষতিগ্রস্ত হলে ৩ দিনের মধ্যে সহজ রিটার্ন</li></ul>`;
       const shortEn = `Premium ${name.toLowerCase()} — original product, fast delivery.`;
       const shortBn = `প্রিমিয়াম ${bn} — অরিজিনাল পণ্য, দ্রুত ডেলিভারি।`;
       await c.query(`INSERT INTO products(tenant_id,category_id,name,name_bn,slug,short_desc,short_desc_bn,description,description_bn,price,sale_price,cost_price,stock,featured,is_sample,flash_ends_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,true,$15) ON CONFLICT (tenant_id, slug) DO NOTHING`,
-      [tenantId, catIds[i % catIds.length], main(name), bn, slugify(name),
+      [tenantId, catIds[Number.isInteger(catIndex) ? catIndex : i % catIds.length] || catIds[0], main(name), bn, slugify(name),
         langMode === 'bn' ? shortBn : shortEn, shortBn, langMode === 'bn' ? descBn : descEn, descBn,
-        price, sale, Math.round(price * 0.65), 25, i < 4, i === 0 ? new Date(Date.now() + 3 * 86400000) : null]);
+        price, sale, Math.round(Math.min(price, sale || price) * 0.65), 25, i < 4, i === 0 && sale ? new Date(Date.now() + 3 * 86400000) : null]);
     }
     const bnMain = langMode === 'bn';
     await c.query(`INSERT INTO banners(tenant_id,title,title_bn,subtitle,subtitle_bn,link,position,sort) VALUES
@@ -65,12 +67,110 @@ async function loadSample(tenantId, themeKey, singleProduct, langMode = 'en') {
   });
 }
 
-async function createStore({ storeName, slug, ownerName, email, phone, password, passwordHash, planCode, themeKey, status, langMode }) {
+// Demo pictures for a new store, best source first:
+//  1. the theme's own catalog photos (the real product photos used on ecom.baybex.com, from Pexels:
+//     free for commercial use) — downloaded by your server, no key needed;
+//  2. a Pexels search (only if a Pexels API key is saved) for anything without a catalog photo;
+//  3. a drawing in the theme colors (always works, even offline).
+// They become ordinary uploads, so owners can edit or replace them. opts.replace = swap existing sample
+// pictures; opts.drawnOnly = drawings only (instant, used at signup before the photos arrive).
+async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {}) {
+  const theme = THEME_MAP[themeKey]; if (!theme) return { photos: 0, drawn: 0 };
+  const sharp = require('sharp');
+  const photos = require('./photos');
+  const { writeWebpSet, deleteImage } = require('./uploads');
+  const tdb = db.forTenant(tenantId), tenant = { id: tenantId };
+  const C = theme.colors, bnMain = langMode === 'bn';
+  const stat = { photos: 0, drawn: 0, failed: 0 };
+  const png = (svg, density = 144) => sharp(Buffer.from(svg), { density }).png().toBuffer();
+  const online = !opts.drawnOnly;
+  let useStock = false;
+  if (online) { try { useStock = !!(await photos.apiKey()); } catch (_) {} }
+  const used = new Set();
+  const search = async (query, n, orientation) => {
+    if (!useStock) return [];
+    try {
+      const list = (await photos.search(query, { orientation, perPage: 10 })).filter((p) => !used.has(p.id));
+      const out = list.slice(0, n); out.forEach((p) => used.add(p.id)); return out;
+    } catch (e) { console.error('[photos]', e.message); if (/key/.test(e.message)) useStock = false; return []; }
+  };
+  // one picture: catalog photo -> search -> null (caller draws)
+  const photo = async (catalogId, query, make, width, orientation = 'square') => {
+    if (!online) return null;
+    if (catalogId) {
+      const ph = photos.catalog(catalogId);
+      try { const url = await writeWebpSet(tenant, null, await make(ph), width, 82, photos.credit(ph)); used.add(ph.id); stat.photos++; return url; }
+      catch (e) { stat.failed++; console.error('[photos] catalog', catalogId, e.message); }
+    }
+    for (const ph of await search(query, 1, orientation)) {
+      try { const url = await writeWebpSet(tenant, null, await make(ph), width, 82, photos.credit(ph)); stat.photos++; return url; } catch (e) { console.error('[photos]', e.message); }
+    }
+    return null;
+  };
+  const catalogBySlug = new Map(theme.sample.products.map((x) => [slugify(x[0]), x]));
+
+  const prodSql = opts.replace
+    ? `SELECT id, name, slug, images FROM products WHERE tenant_id=$1 AND is_sample ORDER BY id`
+    : `SELECT id, name, slug, images FROM products WHERE tenant_id=$1 AND is_sample AND (images IS NULL OR images='[]'::jsonb) ORDER BY id`;
+  const prods = (await tdb.q(prodSql, [tenantId])).rows;
+  const keys = [];
+  for (const p of prods) {
+    const cat = catalogBySlug.get(p.slug);
+    const enName = cat ? cat[0] : p.name;
+    const text = p.slug.replace(/-/g, ' ') + ' ' + enName, key = art.pick(text); keys.push(key);
+    const imgs = [];
+    const main = await photo(cat && cat[3], enName, (ph) => photos.productPhoto(ph), 1200);
+    if (main) imgs.push(main);
+    if (!imgs.length) {
+      for (const [c1, c2] of [[C.primary, C.accent], [C.accent, C.primary]]) imgs.push(await writeWebpSet(tenant, null, await png(art.svg({ text, c1, c2 })), 1200));
+      stat.drawn++;
+    }
+    if (opts.replace) for (const old of (p.images || [])) if (!imgs.includes(old)) await deleteImage(tenantId, old);
+    await tdb.q('UPDATE products SET images=$1 WHERE tenant_id=$2 AND id=$3', [JSON.stringify(imgs), tenantId, p.id]);
+  }
+  const cats = (await tdb.q(`SELECT id, name, slug, image FROM categories WHERE tenant_id=$1 ${opts.replace ? 'AND (image IS NULL OR is_sample)' : 'AND image IS NULL'} ORDER BY sort, id`, [tenantId])).rows;
+  for (const c of cats) {
+    const ci = theme.sample.categories.findIndex((n) => slugify(n) === c.slug);
+    const enName = ci >= 0 ? theme.sample.categories[ci] : c.name;
+    let url = await photo(ci >= 0 ? theme.sample.catPhotos[ci] : null, enName, async (ph) => sharp(await photos.productPhoto(ph)).resize(600, 600).png().toBuffer(), 600);
+    if (!url) url = await writeWebpSet(tenant, null, await png(art.svg({ text: c.slug.replace(/-/g, ' ') + ' ' + enName, c1: C.primary, c2: C.accent }), 96), 600, 80);
+    if (opts.replace && c.image && c.image !== url) await deleteImage(tenantId, c.image);
+    await tdb.q('UPDATE categories SET image=$1 WHERE tenant_id=$2 AND id=$3', [url, tenantId, c.id]);
+  }
+  const existing = (await tdb.q(`SELECT id, image, is_sample FROM banners WHERE tenant_id=$1 AND image IS NOT NULL ORDER BY id`, [tenantId])).rows;
+  if (existing.length && !opts.replace) return stat;
+  if (opts.replace && existing.some((b) => !b.is_sample)) return stat; // owner has own slides: leave them alone
+  const k = (o) => [0, 1, 2].map((j) => keys[(o + j) % Math.max(1, keys.length)] || 'shopping');
+  const S = theme.sample, pn = S.products.map((x) => x[0]);
+  const slides = [
+    ['hero', 600, 0, k(0), S.hero[0], pn[0], ['New collection is here', 'নতুন কালেকশন চলে এসেছে'], ['Original products, delivered all over Bangladesh', 'অরিজিনাল পণ্য, সারা বাংলাদেশে ডেলিভারি'], '/shop?sort=new'],
+    ['hero', 600, 1, k(1), S.hero[1], pn[1] || pn[0], ['Up to 15% off this week', 'এই সপ্তাহে ১৫% পর্যন্ত ছাড়'], ['Limited stock — order before it runs out', 'স্টক সীমিত — শেষ হওয়ার আগে অর্ডার করুন'], '/shop'],
+    ['hero', 600, 2, k(2), S.hero[2], pn[2] || pn[0], ['Cash on delivery', 'ক্যাশ অন ডেলিভারি'], ['Check the product, then pay', 'পণ্য দেখে তারপর টাকা দিন'], '/shop?sort=popular'],
+    ['middle', 450, 1, k(3), S.middle[0], pn[3] || pn[0], ['Best sellers of ' + theme.name, 'সবচেয়ে বেশি বিক্রি'], ['Loved by hundreds of happy customers', 'শত শত সন্তুষ্ট ক্রেতার পছন্দ'], '/shop?sort=popular'],
+    ['middle', 450, 2, k(1), S.middle[1], S.categories[0] || pn[0], ['Free delivery on big orders', 'বড় অর্ডারে ফ্রি ডেলিভারি'], ['Inside Dhaka, on orders above ৳2,000', 'ঢাকার ভেতরে ৳২,০০০ এর বেশি অর্ডারে'], '/shop'],
+    ['category', 350, 0, k(2), S.catPhotos[1] || S.catPhotos[0], S.categories[1] || pn[0], ['Fresh picks for you', 'আপনার জন্য বাছাই করা'], ['New items added every week', 'প্রতি সপ্তাহে নতুন পণ্য'], '/shop?sort=new']
+  ];
+  const made = [];
+  for (const [i, [pos, h, v, items, pid, q, [t, tb], [st, stb], link]] of slides.entries()) {
+    let url = await photo(pid, q, (ph) => photos.bannerPhoto(ph, h), 1600, 'landscape');
+    if (!url) url = await writeWebpSet(tenant, null, await png(art.banner({ w: 1600, h, c1: C.primary, c2: C.accent, items, variant: v }), 72), 1600, 80);
+    made.push([pos, i, url, t, tb, st, stb, link]);
+  }
+  // swap old sample slides only after all new pictures are ready (the shop never shows an empty slider)
+  if (opts.replace) for (const b of existing) { await deleteImage(tenantId, b.image); await tdb.q('DELETE FROM banners WHERE tenant_id=$1 AND id=$2', [tenantId, b.id]); }
+  for (const [pos, i, url, t, tb, st, stb, link] of made) {
+    await tdb.q('INSERT INTO banners(tenant_id,title,title_bn,subtitle,subtitle_bn,link,position,sort,image,is_sample) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true)',
+      [tenantId, bnMain ? tb : t, tb, bnMain ? stb : st, stb, link, pos, i, url]);
+  }
+  return stat;
+}
+
+async function createStore({ storeName, slug, ownerName, email, phone, password, passwordHash, planCode, themeKey, status, langMode, landing, photosNow }) {
   const LM = ['en', 'bn', 'both'].includes(langMode) ? langMode : 'en';
   const s = await platform.settings();
   const plan = (await db.q('SELECT * FROM plans WHERE code=$1', [planCode])).rows[0];
   if (!plan) throw new Error('Plan not found');
-  const theme = THEME_MAP[themeKey] ? themeKey : 'saree';
+  const theme = THEME_MAP[themeKey] ? THEME_MAP[themeKey].key : 'saree'; // old theme names map to the current ones
   const trialDays = plan.trial_days != null ? Number(plan.trial_days) : Number(s.trial_days || 0);
   const expires = new Date(Date.now() + (trialDays > 0 ? trialDays : 0) * 86400000);
   const hash = passwordHash || await bcrypt.hash(password, 12);
@@ -88,11 +188,20 @@ async function createStore({ storeName, slug, ownerName, email, phone, password,
     delivery_inside: 70, delivery_outside: 130, free_delivery_above: 0, inside_city: 'Dhaka',
     cod: true, bkash: false, bkash_number: '', nagad: false, nagad_number: '', advance_delivery: false,
     currency: '৳', lang_mode: LM, default_lang: LM === 'bn' ? 'bn' : 'en', meta_title: storeName, meta_description: '',
-    announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি 🚚' : 'Cash on delivery all over Bangladesh 🚚', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি 🚚', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
+    announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি' : 'Cash on delivery all over Bangladesh', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
     max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0
-  }), JSON.stringify({})]);
+  }), JSON.stringify(plan.single_product ? { opts: { landing: landing || 'bold' } } : {})]);
 
   await loadSample(t.id, theme, plan.single_product, LM);
+  // Signup returns at once; the real product photos (or drawings if they can't be downloaded) are added
+  // in the background within seconds. Until then the shop shows matching drawings generated on the fly.
+  const realPhotos = async () => {
+    try {
+      const r = await renderSampleMedia(t.id, theme, LM, { replace: true });
+      if (r.photos) require('../middleware').bust(t.id);
+    } catch (e) { console.error('[demo photos]', e.message); }
+  };
+  if (photosNow) await realPhotos(); else setImmediate(realPhotos);
   return { tenant: t, ownerId: owner.id };
 }
 
@@ -102,4 +211,33 @@ async function clearSample(tenantId) {
   await tdb.q(`DELETE FROM categories c WHERE tenant_id=$1 AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id=c.id)`, [tenantId]);
 }
 
-module.exports = { createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };
+// Public demo stores (read-only dashboards). Created once at startup when config.demoStores is true.
+const DEMOS = [
+  { slug: 'demo', name: 'Glow Bazar', theme: 'beauty', plan: 'multi', phone: '01700000001' },
+  { slug: 'demo-landing', name: 'Seoul Skin BD', theme: 'korean', plan: 'single', phone: '01700000002', landing: 'bold', video: true }
+];
+// The demo landing page's product gets a short video made from its photos
+async function demoVideo(t) {
+  try {
+    const up = require('./uploads');
+    const tdb = db.forTenant(t.id);
+    const p = await tdb.one(`SELECT id, images, videos FROM products WHERE tenant_id=$1 ORDER BY featured DESC, id LIMIT 1`, [t.id]);
+    if (!p || !(p.images || []).length) return;
+    const v = await up.slideshowVideo(t, p.images);
+    for (const old of p.videos || []) if (old.type === 'file') await up.deleteImage(t.id, old.url);
+    await tdb.q('UPDATE products SET videos=$1 WHERE tenant_id=$2 AND id=$3', [JSON.stringify([v]), t.id, p.id]);
+  } catch (e) { console.error('[demo video]', e.message); }
+}
+async function ensureDemos() {
+  for (const d of DEMOS) {
+    let t = (await db.q('SELECT * FROM tenants WHERE slug=$1', [d.slug])).rows[0];
+    if (!t) {
+      t = (await createStore({ storeName: d.name, slug: d.slug, ownerName: 'Demo Owner', email: 'demo@knackpark.com', phone: d.phone, password: 'demo1234', planCode: d.plan, themeKey: d.theme, status: 'active', langMode: 'both', landing: d.landing, photosNow: true })).tenant;
+      if (d.video) await demoVideo(t);
+      console.log('[demo] created demo store', d.slug);
+    }
+    if (!t.is_demo || new Date(t.expires_at) < new Date(Date.now() + 365 * 86400000)) await db.q(`UPDATE tenants SET is_demo=true, status='active', expires_at=now() + interval '50 years' WHERE id=$1`, [t.id]);
+  }
+}
+
+module.exports = { demoVideo, DEMOS, ensureDemos, renderSampleMedia, createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };

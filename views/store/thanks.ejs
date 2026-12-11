@@ -1,7 +1,7 @@
 <%- include('_head') %>
 <div class="wrap" style="max-width:760px;padding:40px 18px">
   <div class="panel" style="text-align:center">
-    <div style="font-size:56px">🎉</div>
+    <div style="font-size:56px"><i class="ico i-sparkles"></i></div>
     <h1><%= t('thank_you',{n:o.name}) %></h1>
     <p><%- t('order_placed',{o:'<b>#'+o.order_no+'</b>',p:'<b>'+o.phone+'</b>'}).replace(/<(?!\/?b>)/g,'&lt;') %></p>
     <div class="steps"><div class="done"><%= t('placed') %></div><div><%= t('confirmed') %></div><div><%= t('shipped') %></div><div><%= t('delivered') %></div></div>
@@ -15,5 +15,5 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_order') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('continue_shopping') %></a></div>
   </div>
 </div>
-<script>if(window.fbq)fbq('track','Purchase',{value:<%= Number(o.total) %>,currency:'BDT',content_type:'product',content_ids:<%- JSON.stringify(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('CompletePayment',{value:<%= Number(o.total) %>,currency:'BDT'});if(window.gtag)gtag('event','purchase',{transaction_id:'<%= o.order_no %>',value:<%= Number(o.total) %>,currency:'BDT'});</script>
+<script nonce="<%= nonce %>">if(window.gtag)gtag('event','purchase',{transaction_id:'<%= o.order_no %>',currency:'BDT',value:<%= Number(o.total) %>,shipping:<%= Number(o.delivery_charge||0) %>,items:<%- js(items.map(i=>({item_id:String(i.product_id),item_name:i.name,price:Number(i.price),quantity:i.qty}))) %>});if(window.fbq)fbq('track','Purchase',{value:<%= Number(o.total) %>,currency:'BDT',content_type:'product',content_ids:<%- js(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('CompletePayment',{value:<%= Number(o.total) %>,currency:'BDT'});</script>
 <%- include('_foot') %>

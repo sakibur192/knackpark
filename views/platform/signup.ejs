@@ -1,6 +1,6 @@
 <%- include('_head') %>
 <section style="background:#faf7ff;padding:40px 0 70px"><div class="wrap">
-<form class="form" method="post" action="/signup" style="max-width:760px">
+<form class="form" method="post" action="/signup" style="max-width:760px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <h1 style="font-size:32px">Create your store</h1>
   <p class="muted">Takes less than 5 minutes. <%= ps.trial_days>0 ? ps.trial_days+'-day free trial, no payment now.' : '' %></p>
@@ -18,16 +18,20 @@
   <label>Store language <span class="muted" style="font-weight:400">(you can change it later)</span></label>
   <div class="planpick" style="grid-template-columns:1fr 1fr 1fr"><% [['en','English'],['bn','বাংলা'],['both','English + বাংলা']].forEach(([k,l])=>{ %><label><input type="radio" name="langMode" value="<%= k %>" <%= (form.langMode||'both')===k?'checked':'' %>> <b><%= l %></b></label><% }) %></div>
   <label>Plan</label>
-  <div class="planpick"><% plans.forEach(p=>{ %><label><input type="radio" name="plan" value="<%= p.code %>" <%= form.plan===p.code?'checked':'' %> required> <b><%= p.name %></b> — <%= periodsOf(p).map(x=>'৳'+x.price.toLocaleString('en-IN')+'/'+x.label.toLowerCase()).join(' · ') %><% const td=p.trial_days!=null?p.trial_days:Number(ps.trial_days); if (td>0) { %> · <%= td %>-day trial<% } %><div class="muted" style="font-size:13px"><%= p.single_product?'1 product landing page':'Full store, up to '+p.max_products+' products' %></div></label><% }) %></div>
+  <div class="planpick"><% plans.forEach(p=>{ %><label><input type="radio" name="plan" value="<%= p.code %>" data-single="<%= p.single_product?1:0 %>" <%= form.plan===p.code?'checked':'' %> required> <b><%= p.name %></b> — <%= periodsOf(p).map(x=>'৳'+x.price.toLocaleString('en-IN')+'/'+x.label.toLowerCase()).join(' · ') %><% const td=p.trial_days!=null?p.trial_days:Number(ps.trial_days); if (td>0) { %> · <%= td %>-day trial<% } %><div class="muted" style="font-size:13px"><%= p.single_product?'1 product landing page':'Full store, up to '+p.max_products+' products' %></div></label><% }) %></div>
+  <div id="landingPick"><label>Landing page design <span class="muted" style="font-weight:400">(single product plan — you can change it later)</span></label>
+  <div class="ldpick"><% Object.entries(designs).forEach(([k,l])=>{ %><label><input type="radio" name="landing" value="<%= k %>" <%= (form.landing||'bold')===k?'checked':'' %>><img src="/public/img/landing-<%= k %>.png" alt="" loading="lazy"><b><%= l.split(' — ')[0] %></b></label><% }) %></div>
+  <p class="muted" style="font-size:13px">See them live: <a href="/demo" target="_blank" style="text-decoration:underline">demo landing pages</a>. The theme below sets the colors and fonts.</p></div>
   <label>Choose a theme <span class="muted" style="font-weight:400">(you can change it later)</span></label>
   <select id="themeCat" style="margin-bottom:10px"><option value="">All categories</option><% categories.forEach(c=>{ %><option value="<%= c.key %>"><%= c.name %></option><% }) %></select>
   <div class="pick"><% themes.forEach((t,i)=>{ %><label data-cat="<%= t.category %>"><input type="radio" name="theme" value="<%= t.key %>" <%= (form.theme===t.key || (!form.theme && i===0))?'checked':'' %>><div class="s" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>)"><%= t.name %></div></label><% }) %></div>
   <button class="btn block lg" style="margin-top:22px">Create my store</button>
   <p class="muted" style="font-size:13px;text-align:center">By signing up you agree to our <a href="/terms" style="text-decoration:underline">terms</a>. Already have a store? <a href="/login" style="text-decoration:underline">Log in</a></p>
 </form></div></section>
-<script>
+<script nonce="<%= nonce %>">(function(){var lp=document.getElementById('landingPick');function upd(){var c=document.querySelector('input[name=plan]:checked');lp.style.display=c&&c.dataset.single==='1'?'':'none'}document.querySelectorAll('input[name=plan]').forEach(function(r){r.addEventListener('change',upd)});upd()})();
+
 (function(){var n=document.getElementById('storeName'),s=document.getElementById('slug'),m=document.getElementById('slugMsg'),touched=!!s.value,t;
-function check(){clearTimeout(t);t=setTimeout(function(){if(!s.value)return;fetch('/api/slug?s='+encodeURIComponent(s.value)).then(function(r){return r.json()}).then(function(d){s.value=d.slug;m.textContent=d.available?'✓ '+d.slug+'.<%= config.platformDomain %> is available':'✗ Not available, try another';m.style.color=d.available?'#16a34a':'#dc2626'})},300)}
+function check(){clearTimeout(t);t=setTimeout(function(){if(!s.value)return;fetch('/api/slug?s='+encodeURIComponent(s.value)).then(function(r){return r.json()}).then(function(d){s.value=d.slug;m.textContent=d.available?d.slug+'.<%= config.platformDomain %> is available':'Not available, try another';m.style.color=d.available?'#16a34a':'#dc2626'})},300)}
 n.addEventListener('input',function(){if(!touched){s.value=n.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');check()}});s.addEventListener('input',function(){touched=true;check()});
 document.getElementById('themeCat').addEventListener('change',function(e){var v=e.target.value;document.querySelectorAll('.pick label').forEach(function(l){l.style.display=!v||l.dataset.cat===v?'':'none'})});})();
 </script>

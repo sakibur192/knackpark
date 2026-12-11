@@ -9,9 +9,22 @@
 <label>Billing period</label><select name="period" id="perSel"></select>
 <label>How many periods</label><select name="qty" id="qtySel"><% [1,2,3,4,6,12].forEach(n=>{ %><option><%= n %></option><% }) %></select>
 <div class="card" style="background:#f9fafb;margin-top:10px">Amount to send: <b id="amt" style="font-size:20px"></b></div>
-<script>var PL=<%- JSON.stringify(plans.map(p=>({id:p.id,periods:p.periods}))) %>;
+<div id="quote" class="card" style="background:#f5f3ff;margin-top:10px;display:none"></div>
+<script nonce="<%= nonce %>">var PL=<%- js(plans.map(p=>({id:p.id,name:p.name,price:Number(p.price),single:!!p.single_product,periods:p.periods,q:Object.fromEntries(Object.keys(QUOTA_KEYS).map(k=>[k,Number(p[k]||0)]))}))) %>;
+var CUR=<%- js({id:ctx.plan?ctx.plan.id:null,name:ctx.plan?ctx.plan.name:'',price:ctx.plan?Number(ctx.plan.price):0,single:!!(ctx.plan&&ctx.plan.single_product),status:tenant.status,exp:tenant.expires_at,usage:usage,labels:QUOTA_KEYS}) %>;
 function fill(){var p=PL.find(function(x){return String(x.id)===document.getElementById('planSel').value});var s=document.getElementById('perSel');s.innerHTML=p.periods.map(function(x){return '<option value="'+x.key+'" data-price="'+x.price+'">'+x.label+' — ৳'+x.price.toLocaleString('en-IN')+'</option>'}).join('');amt()}
-function amt(){var o=document.getElementById('perSel').selectedOptions[0];document.getElementById('amt').textContent=o?'৳'+(o.dataset.price*document.getElementById('qtySel').value).toLocaleString('en-IN'):'—'}
+function amt(){var o=document.getElementById('perSel').selectedOptions[0];document.getElementById('amt').textContent=o?'৳'+(o.dataset.price*document.getElementById('qtySel').value).toLocaleString('en-IN'):'—';quote()}
+function quote(){var box=document.getElementById('quote'),p=PL.find(function(x){return String(x.id)===document.getElementById('planSel').value}),o=document.getElementById('perSel').selectedOptions[0];if(!p||!o){box.style.display='none';return}
+var per={monthly:30,quarterly:90,yearly:365}[o.value]||30,qty=+document.getElementById('qtySel').value,now=Date.now(),exp=CUR.exp?new Date(CUR.exp).getTime():now,remain=Math.max(0,(exp-now)/864e5),paid=CUR.status==='active'&&remain>0,start=now,msg=[];
+var dp=function(x){return Math.max(0,x)/30};
+if(paid&&CUR.id===p.id){start=exp;msg.push('Renewal: the new time is added after your current end date.')}
+else if(paid&&CUR.id){var credit=remain*dp(CUR.price),cd=dp(p.price)>0?credit/dp(p.price):remain;start=now+cd*864e5;msg.push('Plan change from <b>'+CUR.name+'</b>: your '+Math.floor(remain)+' unused days (worth ৳'+Math.round(credit).toLocaleString('en-IN')+') become <b>'+Math.floor(cd)+' days</b> of '+p.name+', added to what you pay for now.')}
+else if(CUR.status==='trial'){msg.push('Your paid time starts the day we approve the payment (the free trial ends then).')}
+var end=new Date(start+per*qty*864e5);msg.push('New end date after approval: <b>'+end.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'</b>.');
+if(CUR.id&&p.id!==CUR.id&&CUR.single&&!p.single)msg.push('Your one-product landing page becomes a <b>full store</b> with home page, categories and cart. Your product, orders, customers and settings stay.');
+if(CUR.id&&p.id!==CUR.id&&!CUR.single&&p.single)msg.push('Your store becomes a <b>one-product landing page</b> showing your main (best picks) product. Other products stay saved and come back if you upgrade again.');
+Object.keys(CUR.labels).forEach(function(k){if(p.q[k]&&CUR.usage[k]>p.q[k])msg.push('<span style="color:#b91c1c">'+CUR.labels[k]+': you use '+CUR.usage[k]+', '+p.name+' allows '+p.q[k]+'. Extra items stay saved, but you cannot add more until you are under the limit.</span>')});
+box.innerHTML=msg.map(function(m){return '<div style="margin:4px 0">'+m+'</div>'}).join('');box.style.display='block'}
 document.getElementById('planSel').onchange=fill;document.getElementById('perSel').onchange=amt;document.getElementById('qtySel').onchange=amt;fill();</script>
 <label>Method</label><select name="method"><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option><option value="bank">Bank</option></select>
 <label>Your sending number</label><input name="sender" inputmode="tel"><label>Transaction ID</label><input name="trx_id" required>

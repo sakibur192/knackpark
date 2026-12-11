@@ -7,6 +7,6 @@
 <div class="row"><div><label>Discount (৳)</label><input name="discount" value="0" inputmode="decimal"></div><div><label>Payment</label><select name="payment"><option value="cod">Cash on delivery</option><option value="bkash">bKash</option><option value="nagad">Nagad</option></select></div></div>
 <label>Note</label><input name="note"></div>
 <div class="card"><h2>Products</h2><div id="lines"><% for (let i=0;i<3;i++){ %><div class="flex" style="margin-bottom:8px"><select name="pid" style="flex:1"><option value="">— choose —</option><% products.forEach(p=>{ %><option value="<%= p.id %>"><%= p.name %> — <%= money(p.sale_price&&Number(p.sale_price)<Number(p.price)?p.sale_price:p.price) %> (stock <%= p.stock %>)</option><% }) %></select><input name="qty" value="1" style="width:70px" inputmode="numeric"></div><% } %></div>
-<button type="button" class="btn gray sm" onclick="var l=document.getElementById('lines');l.appendChild(l.firstElementChild.cloneNode(true))">+ Add line</button>
+<button type="button" class="btn gray sm" data-act="clone" data-target="lines">+ Add line</button>
 <button class="btn" style="width:100%;justify-content:center;margin-top:16px;padding:12px">Create order</button></div></form>
 <%- include('_bottom') %>

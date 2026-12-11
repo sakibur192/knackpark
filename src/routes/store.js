@@ -9,7 +9,10 @@ const { sendSms, capiEvent, trackingUrl } = require('../services/integrations');
 const { decrypt, normPhone, validPhone, int, num, token, money, slugify, sanitizeHtml } = require('../util');
 const { THEME_MAP } = require('../themes');
 const i18n = require('../i18n');
+const analytics = require('../services/analytics');
+const { srcset } = require('../services/uploads');
 
+const mw = require('../middleware');
 const r = express.Router();
 const orderLimiter = rateLimit({ windowMs: 10 * 60000, max: 15, standardHeaders: true, legacyHeaders: false, message: 'Too many orders from your network. Please wait a few minutes.' });
 const formLimiter = rateLimit({ windowMs: 10 * 60000, max: 40, standardHeaders: true, legacyHeaders: false });
@@ -31,18 +34,31 @@ function helpers(theme, base) {
 // In-memory store used by the theme preview on knackpark.com/preview/<theme>
 function previewContext(t) {
   const theme = { key: t.key, name: t.name, layout: t.layout, category: t.category, colors: t.colors, fonts: t.fonts, radius: t.radius, hero: t.hero,
-    sections: { categories: true, flash: true, featured: true, newest: true, promo: true, trust: true, reviews: true }, logo: null, favicon: null, custom_css: '' };
-  const categories = t.sample.categories.map((n, i) => ({ id: i + 1, name: n, slug: slugify(n) }));
-  const products = t.sample.products.map(([name, price], i) => ({
-    id: i + 1, name, slug: slugify(name), price, sale_price: i % 2 === 0 ? Math.round(price * 0.85) : null, stock: 25, track_stock: true,
-    images: [], featured: true, flash_ends_at: i === 0 ? new Date(Date.now() + 2 * 86400000) : null, category_id: (i % 3) + 1, short_desc: '', sold_count: 0
+    sections: { categories: true, flash: true, featured: true, middle: true, catrows: true, newest: true, promo: true, trust: true, reviews: true }, logo: null, favicon: null, custom_css: '',
+    opts: { ...mw.OPT_DEFAULTS } };
+  const art = require('../art');
+  const keys = t.sample.products.map(([n]) => art.pick(slugify(n).replace(/-/g, ' ') + ' ' + n));
+  const ks = (o) => [0, 1, 2].map((j) => keys[(o + j) % keys.length]).join(',');
+  const bimg = (o, v, h = '') => `/ph/banner/${t.key}-${o}.svg?c=${t.colors.primary.slice(1)}&c2=${t.colors.accent.slice(1)}&items=${ks(o)}&v=${v}${h ? '&h=' + h : ''}`;
+  // previews show the theme's real catalog photos straight from the Pexels CDN
+  const { photoUrl } = require('../themes');
+  const S = t.sample;
+  const pimgUrl = (id, w) => (id ? photoUrl(id, w) : null);
+  const categories = S.categories.map((n, i) => ({ id: i + 1, name: n, slug: slugify(n), image: pimgUrl(S.catPhotos[i], 500) }));
+  const products = S.products.map(([name, now, was, photo, ci], i) => ({
+    id: i + 1, name, slug: slugify(name), price: was && was > now ? was : now, sale_price: was && was > now ? now : null, stock: 25, track_stock: true,
+    images: photo ? [photoUrl(photo, 800)] : [], featured: true, flash_ends_at: i === 0 && was ? new Date(Date.now() + 2 * 86400000) : null, category_id: (ci || 0) + 1, short_desc: '', sold_count: 0
   }));
-  const store = { store_name: t.name, announcement: 'Cash on delivery all over Bangladesh 🚚', phone: '01XXXXXXXXX', whatsapp: '', delivery_inside: 70, delivery_outside: 130 };
+  const himg = (id, fallback) => (id ? photoUrl(id, 1600) : fallback);
+  const store = { store_name: t.name, announcement: 'Cash on delivery all over Bangladesh', phone: '01XXXXXXXXX', whatsapp: '', delivery_inside: 70, delivery_outside: 130 };
   return {
     theme, store, tenant: { slug: 'preview', name: t.name }, feat: platform.ALL_ON, ctx: { features: platform.ALL_ON, plan: { single_product: false }, theme },
     categories, products, flashItems: products.filter((p) => p.flash_ends_at), featured: products, newest: products,
-    banners: [], promos: [{ title: 'Free delivery', subtitle: 'On orders above ৳2,000 inside Dhaka' }, { title: 'Cash on delivery', subtitle: 'Pay when you receive your parcel' }],
-    pages: [], cartCount: 0, customer: null, reviewsTop: [], ...helpers(theme, '/preview/' + t.key), ...i18n.make('en'), langMode: 'en'
+    banners: [{ title: 'New collection is here', subtitle: 'Original products, delivered all over Bangladesh', image: himg(S.hero[0], bimg(0, 0)), link: '/shop' }, { title: 'Up to 15% off this week', subtitle: 'Limited stock — order before it runs out', image: himg(S.hero[1], bimg(1, 1)), link: '/shop' }, { title: 'Cash on delivery', subtitle: 'Check the product, then pay', image: himg(S.hero[2], bimg(2, 2)), link: '/shop' }],
+    middle: [{ title: 'Best sellers', subtitle: 'Loved by hundreds of happy customers', image: himg(S.middle[0], bimg(3, 1, 'mid')), link: '/shop' }],
+    catRows: categories.slice(0, 2).map((c) => ({ ...c, items: products.filter((p) => p.category_id === c.id).concat(products).slice(0, 6) })),
+    promos: [{ title: 'Free delivery', subtitle: 'On orders above ৳2,000 inside Dhaka' }, { title: 'Cash on delivery', subtitle: 'Pay when you receive your parcel' }],
+    pages: [], cartCount: 0, customer: null, reviewsTop: [], srcset, ...helpers(theme, '/preview/' + t.key), ...i18n.make('en'), langMode: 'en'
   };
 }
 r.previewContext = previewContext;
@@ -64,7 +80,7 @@ r.get('/lang/:code', (req, res) => {
     req.session.lang[req.tenant.id] = req.params.code;
   }
   const back = String(req.query.back || '');
-  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : (res.locals.base || '') + '/');
+  res.redirect(require('../util').safePath(back, (res.locals.base || '') + '/'));
 });
 
 r.use(async (req, res, next) => {
@@ -75,6 +91,10 @@ r.use(async (req, res, next) => {
     Object.assign(res.locals, tr, { langMode: mode });
     req.t = tr.t;
     res.locals.reqPath = req.originalUrl;
+    res.locals.srcset = srcset;
+    if (req.method === 'GET' && !/^\/(api|lang|robots|sitemap|manifest|sw|admin)/.test(req.path) && (req.get('accept') || '').includes('text/html')) {
+      res.on('finish', () => { if (res.statusCode === 200) analytics.pageView(req, res.locals._an || {}); });
+    }
     if (lang === 'bn') res.locals.money = (n) => '৳' + i18n.toBn(Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }));
     const cart = cartOf(req);
     res.locals.cartCount = cart.reduce((a, b) => a + b.qty, 0);
@@ -163,31 +183,44 @@ r.get('/', async (req, res, next) => {
   try {
     const tid = req.tenant.id;
     if (req.ctx.plan && req.ctx.plan.single_product) {
+      if (req.tenant.is_demo && mw.LANDING_DESIGNS[req.query.design]) res.locals.theme = { ...req.ctx.theme, opts: { ...req.ctx.theme.opts, landing: req.query.design } };
       const p = await req.tdb.one(`SELECT * FROM products WHERE tenant_id=$1 AND status='active' ORDER BY featured DESC, id LIMIT 1`, [tid]);
       const variants = p ? (await req.tdb.q('SELECT * FROM product_variants WHERE tenant_id=$1 AND product_id=$2 ORDER BY id', [tid, p.id])).rows : [];
       const reviews = p ? (await req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 12', [tid, p.id])).rows : [];
-      return res.render('store/landing', { title: (p && res.locals.L(p, 'name')) || res.locals.L(req.ctx.settings, 'store_name'), p, variants, reviews, eventId: 'vc-' + token(6) });
+      return res.render('store/landing', { isLanding: true, title: (p && res.locals.L(p, 'name')) || res.locals.L(req.ctx.settings, 'store_name'), p, variants, reviews, eventId: 'vc-' + token(6) });
     }
-    const [featured, newest, flash, banners, reviewsTop] = await Promise.all([
+    const hit = homeCache.get(tid);
+    if (hit && Date.now() - hit.at < 30000) return res.render('store/home', hit.data);
+    const opts = req.ctx.theme.opts || {};
+    const [featured, newest, flash, banners, reviewsTop, catRows] = await Promise.all([
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND featured ORDER BY id DESC LIMIT 8`, [tid]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' ORDER BY created_at DESC LIMIT 8`, [tid]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND flash_ends_at > now() ORDER BY flash_ends_at LIMIT 8`, [tid]),
       req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active ORDER BY sort, id`, [tid]),
-      req.tdb.q(`SELECT r.*, p.name AS product_name, p.name_bn AS product_name_bn FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.tenant_id=$1 AND r.approved AND r.rating>=4 ORDER BY r.id DESC LIMIT 6`, [tid])
+      req.tdb.q(`SELECT r.*, p.name AS product_name, p.name_bn AS product_name_bn FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.tenant_id=$1 AND r.approved AND r.rating>=4 ORDER BY r.id DESC LIMIT 6`, [tid]),
+      opts.cat_rows === false ? { rows: [] } : req.tdb.q(`SELECT c.id, c.name, c.name_bn, c.slug, (SELECT json_agg(x) FROM (SELECT ${COLUMNS.split(',').map((s) => 'p.' + s.trim()).join(', ')} FROM products p WHERE p.tenant_id=$1 AND p.category_id=c.id AND p.status='active' ORDER BY p.featured DESC, p.id DESC LIMIT 10) x) AS items
+        FROM categories c WHERE c.tenant_id=$1 AND c.parent_id IS NULL ORDER BY c.sort, c.id LIMIT $2`, [tid, Math.min(8, Number(opts.cat_row_count) || 4)])
     ]);
-    res.render('store/home', {
+    const data = {
       title: res.locals.L(req.ctx.settings, 'meta_title') || res.locals.L(req.ctx.settings, 'store_name'),
       featured: featured.rows, newest: newest.rows, flashItems: flash.rows, products: newest.rows,
       banners: banners.rows.filter((b) => b.position === 'hero'), promos: banners.rows.filter((b) => b.position === 'promo'),
+      middle: banners.rows.filter((b) => b.position === 'middle' && b.image),
+      catRows: catRows.rows.filter((c) => (c.items || []).length >= 2),
       reviewsTop: reviewsTop.rows
-    });
+    };
+    homeCache.set(tid, { at: Date.now(), data });
+    if (homeCache.size > 5000) homeCache.delete(homeCache.keys().next().value);
+    res.render('store/home', data);
   } catch (e) { next(e); }
 });
+const homeCache = new Map();
+mw.bust.on((tid) => homeCache.delete(tid));
 
 async function listing(req, res, next, category) {
   try {
     const tid = req.tenant.id;
-    const page = Math.max(1, int(req.query.page, 1)), per = 24;
+    const page = Math.min(10000, Math.max(1, int(req.query.page, 1) || 1)), per = 24;
     const params = [tid]; const where = [`tenant_id=$1`, `status='active'`];
     if (category) { params.push(category.id); where.push(`(category_id=$${params.length} OR category_id IN (SELECT id FROM categories WHERE tenant_id=$1 AND parent_id=$${params.length}))`); }
     const q = String(req.query.q || '').trim().slice(0, 80);
@@ -200,7 +233,8 @@ async function listing(req, res, next, category) {
     const total = (await req.tdb.one(`SELECT count(*)::int n FROM products WHERE ${where.join(' AND ')}`, params)).n;
     params.push(per, (page - 1) * per);
     const rows = (await req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE ${where.join(' AND ')} ORDER BY ${sorts[sort]} LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
-    res.render('store/shop', { title: category ? res.locals.L(category, 'name') : (q ? `${res.locals.t('search').replace('…', '')}: ${q}` : res.locals.t('all_products')), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
+    const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='category' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 8`, [tid, category ? category.id : 0])).rows;
+    res.render('store/shop', { slides, title: category ? res.locals.L(category, 'name') : (q ? `${res.locals.t('search').replace('…', '')}: ${q}` : res.locals.t('all_products')), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
   } catch (e) { next(e); }
 }
 r.get('/shop', (req, res, next) => listing(req, res, next, null));
@@ -231,10 +265,21 @@ r.get('/product/:slug', async (req, res, next) => {
       p.category_id ? req.tdb.one('SELECT name, name_bn, slug FROM categories WHERE tenant_id=$1 AND id=$2', [tid, p.category_id]) : null
     ]);
     const avg = reviews.rows.length ? reviews.rows.reduce((a, b) => a + b.rating, 0) / reviews.rows.length : 0;
-    res.render('store/product', { title: res.locals.L(p, 'name'), p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
+    res.locals._an = { productId: p.id };
+    const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='product' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 6`, [tid, p.category_id || 0])).rows;
+    res.render('store/product', { slides, title: res.locals.L(p, 'name'), p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
   } catch (e) { next(e); }
 });
 
+// Demo stores: browsing works, but no orders or reviews are saved
+r.use((req, res, next) => {
+  if (req.tenant.is_demo && req.method === 'POST' && /^\/(checkout|product\/[^/]+\/review)/.test(req.path)) {
+    if (req.path === '/checkout/otp') return res.json({ ok: false, msg: 'Demo store: no SMS is sent.' });
+    req.session.flash = { type: 'err', msg: req.t ? (res.locals.lang === 'bn' ? 'এটি একটি ডেমো স্টোর: অর্ডার নেওয়া হয় না।' : 'This is a demo store: orders are not placed.') : 'Demo store' };
+    return res.redirect((res.locals.base || '') + (req.path.startsWith('/checkout') ? '/checkout' : '/'));
+  }
+  next();
+});
 r.post('/product/:slug/review', formLimiter, async (req, res, next) => {
   try {
     if (!req.ctx.features.reviews) return res.go('/product/' + req.params.slug);
@@ -264,6 +309,7 @@ r.post('/cart/add', async (req, res, next) => {
       if (hasV) return res.go('/product/' + p.slug); // customer must choose size/color first
     }
     const cart = cartOf(req);
+    analytics.event(req.tenant.id, { add_to_cart: 1 }, [['cart', String(pid)]]);
     const ex = cart.find((c) => c.pid === pid && (c.vid || null) === vid);
     if (ex) ex.qty = Math.min(50, ex.qty + qty); else cart.push({ pid, vid, qty });
     if (req.get('accept') === 'application/json') return res.json({ ok: true, count: cart.reduce((a, b) => a + b.qty, 0) });
@@ -316,6 +362,7 @@ r.get('/checkout', async (req, res, next) => {
     const d = await cartDetails(req);
     if (!d.items.length) return res.go('/cart');
     const cv = await validateCoupon(req, req.session.coupon || '', d.subtotal, null);
+    analytics.event(req.tenant.id, { checkouts: 1 });
     res.render('store/checkout', { title: res.locals.t('checkout'), ...d, coupon: cv.coupon ? cv.coupon.code : null, discount: cv.discount || 0, form: {}, error: null, eventId: 'ic-' + token(6) });
   } catch (e) { next(e); }
 });
@@ -441,6 +488,7 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
 
     req.session.carts[tid] = [];
     delete req.session.coupon;
+    analytics.event(tid, { orders: 1, revenue: Number(order.total) }, d.items.map((i) => ['sold', String(i.pid)]));
     req.session.myOrders = req.session.myOrders || [];
     req.session.myOrders.push(order.id);
 

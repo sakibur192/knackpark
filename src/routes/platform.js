@@ -36,9 +36,20 @@ async function common(req, res, next) {
 }
 r.use(common);
 
+r.use((req, res, next) => { res.locals.designs = require('../middleware').LANDING_DESIGNS; next(); });
 r.get('/', (req, res) => {
-  const enabled = THEMES.slice(0, 8);
+  const pick = ['saree', 'korean', 'handbag', 'earbuds', 'cake', 'sofa', 'kidsfashion', 'watch'];
+  const enabled = pick.map((k) => THEMES.find((t) => t.key === k)).filter(Boolean);
   res.render('platform/home', { title: `${config.platformName} — Your complete online store in 5 minutes`, featured: enabled, categories: CATEGORIES, themeCount: THEMES.length });
+});
+r.get('/demo', async (req, res, next) => {
+  try {
+    // pictures straight from the demo stores, so they always show the current demo photos
+    const pic = async (slug, sql) => { const t = (await db.q('SELECT id FROM tenants WHERE slug=$1 AND is_demo', [slug])).rows[0]; return t ? ((await db.forTenant(t.id).one(sql, [t.id])) || {}).u : null; };
+    const storePic = await pic('demo', `SELECT image AS u FROM banners WHERE tenant_id=$1 AND position='hero' AND image IS NOT NULL ORDER BY sort, id LIMIT 1`);
+    const landingPic = await pic('demo-landing', `SELECT images->>0 AS u FROM products WHERE tenant_id=$1 AND status='active' ORDER BY featured DESC, id LIMIT 1`);
+    res.render('platform/demo', { title: 'Live demo stores', designs: require('../middleware').LANDING_DESIGNS, storePic, landingPic });
+  } catch (e) { next(e); }
 });
 r.get('/pricing', (req, res) => res.render('platform/pricing', { title: 'Pricing' }));
 
@@ -79,7 +90,8 @@ r.post('/signup', authLimiter, async (req, res, next) => {
       email: String(req.body.email || '').trim().toLowerCase(),
       password: String(req.body.password || ''),
       plan: req.body.plan, theme: req.body.theme,
-      langMode: ['en', 'bn', 'both'].includes(req.body.langMode) ? req.body.langMode : 'en'
+      langMode: ['en', 'bn', 'both'].includes(req.body.langMode) ? req.body.langMode : 'en',
+      landing: require('../middleware').LANDING_DESIGNS[req.body.landing] ? req.body.landing : 'bold'
     };
     const fail = (error) => res.status(400).render('platform/signup', { title: 'Create your store', themes: THEMES, categories: CATEGORIES, form: f, error });
     if (ps.signup_open !== '1') return fail('New signups are paused right now. Please contact support.');
@@ -133,7 +145,7 @@ r.post('/signup/verify', authLimiter, async (req, res, next) => {
 async function finishSignup(req, res, f) {
   const { tenant, ownerId } = await provision.createStore({
     storeName: f.storeName, slug: f.slug, ownerName: f.ownerName, email: f.email, phone: f.phone,
-    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode
+    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode, landing: f.landing
   });
   await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme}` });
   res.redirect(await ssoUrl(req, tenant, ownerId));

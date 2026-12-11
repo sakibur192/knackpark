@@ -73,4 +73,38 @@ function paginate(req, perPage = 25) {
   return { page, limit: perPage, offset: (page - 1) * perPage };
 }
 
-module.exports = { encrypt, decrypt, token, slugify, normPhone, validPhone, validEmail, money, num, int, audit, tooManyFailures, logAttempt, sanitizeHtml, paginate };
+const LIST_FIELDS = new Set(['parts', 'ids', 'perms', 'paths', 'clear', 'pid', 'qty', 'v_id', 'v_name', 'v_price', 'v_stock']);
+function sanitizeInput(obj, isQuery) {
+  if (!obj || typeof obj !== 'object') return;
+  for (const k of Object.keys(obj)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') { delete obj[k]; continue; }
+    let v = obj[k];
+    if (k === 'op' && typeof v === 'object' && !isQuery) continue; // editor JSON
+    if (Array.isArray(v)) { if (!LIST_FIELDS.has(k)) v = v.length ? v[v.length - 1] : ''; else v = v.slice(0, 200).map((x) => (typeof x === 'object' ? '' : String(x).slice(0, 2000))); }
+    if (v && typeof v === 'object' && !Array.isArray(v)) v = '';
+    if (typeof v === 'number' || typeof v === 'boolean') v = String(v);
+    if (typeof v === 'string') v = v.slice(0, k === 'description' || k === 'description_bn' || k === 'body' || k === 'body_bn' || k === 'custom_css' || k === 'csvtext' ? 50000 : 5000);
+    obj[k] = v;
+  }
+}
+
+// ---------- TOTP two-factor authentication (Google Authenticator, Authy, Microsoft Authenticator) ----------
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32encode(buf) { let bits = '', out = ''; for (const b of buf) bits += b.toString(2).padStart(8, '0'); for (let i = 0; i + 5 <= bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5), 2)]; return out; }
+function b32decode(s) { let bits = ''; for (const c of String(s).replace(/=+$/, '').toUpperCase()) { const v = B32.indexOf(c); if (v < 0) continue; bits += v.toString(2).padStart(5, '0'); } const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); }
+function totpAt(secret, counter) {
+  const buf = Buffer.alloc(8); buf.writeBigUInt64BE(BigInt(counter));
+  const h = crypto.createHmac('sha1', b32decode(secret)).update(buf).digest();
+  const o = h[h.length - 1] & 15;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1000000)).padStart(6, '0');
+}
+const totp = {
+  secret: () => b32encode(crypto.randomBytes(20)),
+  verify: (code, secret) => { code = String(code || '').replace(/\s/g, ''); if (!/^\d{6}$/.test(code) || !secret) return false; const c = Math.floor(Date.now() / 30000); return [-1, 0, 1].some((d) => crypto.timingSafeEqual(Buffer.from(totpAt(secret, c + d)), Buffer.from(code))); },
+  url: (label, issuer, secret) => `otpauth://totp/${encodeURIComponent(issuer + ':' + label)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30`
+};
+
+// Only same-site paths: "/x" but never "//evil", "/\\evil", or anything with control characters
+const safePath = (v, fallback = '/') => { const s = String(v || ''); return /^\/(?![\/\\])[^\s\\]*$/.test(s) && s.length < 500 ? s : fallback; };
+
+module.exports = { safePath, totp, sanitizeInput, encrypt, decrypt, token, slugify, normPhone, validPhone, validEmail, money, num, int, audit, tooManyFailures, logAttempt, sanitizeHtml, paginate };

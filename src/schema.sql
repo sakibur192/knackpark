@@ -435,3 +435,48 @@ ALTER TABLE banners ADD COLUMN IF NOT EXISTS title_bn TEXT;
 ALTER TABLE banners ADD COLUMN IF NOT EXISTS subtitle_bn TEXT;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS title_bn TEXT;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS body_bn TEXT;
+
+-- ===== v1.3: built-in analytics =====
+CREATE TABLE IF NOT EXISTS analytics_daily (
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  views INT NOT NULL DEFAULT 0,
+  visitors INT NOT NULL DEFAULT 0,
+  product_views INT NOT NULL DEFAULT 0,
+  add_to_cart INT NOT NULL DEFAULT 0,
+  checkouts INT NOT NULL DEFAULT 0,
+  orders INT NOT NULL DEFAULT 0,
+  revenue NUMERIC(14,2) NOT NULL DEFAULT 0,
+  PRIMARY KEY (tenant_id, day)
+);
+CREATE TABLE IF NOT EXISTS analytics_keys (
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  count INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (tenant_id, day, kind, key)
+);
+CREATE TABLE IF NOT EXISTS analytics_visitors (
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  vhash TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, day, vhash)
+);
+ALTER TABLE banners ADD COLUMN IF NOT EXISTS category_id INT;
+ALTER TABLE tenant_users ADD COLUMN IF NOT EXISTS totp_secret TEXT;
+ALTER TABLE super_admins ADD COLUMN IF NOT EXISTS totp_secret TEXT;
+CREATE INDEX IF NOT EXISTS ix_categories_tenant ON categories(tenant_id, active);
+CREATE INDEX IF NOT EXISTS ix_banners_tenant ON banners(tenant_id, active, position);
+CREATE INDEX IF NOT EXISTS ix_reviews_product ON reviews(tenant_id, product_id, approved);
+
+-- ===================== v1.4 =====================
+ALTER TABLE media_files ADD COLUMN IF NOT EXISTS credit TEXT;
+CREATE TABLE IF NOT EXISTS stock_searches (
+  query TEXT PRIMARY KEY,
+  results JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE banners ADD COLUMN IF NOT EXISTS is_sample BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS is_sample BOOLEAN NOT NULL DEFAULT false;

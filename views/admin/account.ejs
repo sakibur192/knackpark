@@ -4,4 +4,11 @@
 <p><%= user.email %> · <span class="pill"><%= user.role %></span></p>
 <label>Name</label><input name="name" value="<%= user.name %>"><label>Current password</label><input name="current" type="password" required><label>New password</label><input name="password" type="password" required minlength="8">
 <button class="btn mt">Change password</button></form>
+<div class="card" style="max-width:640px"><h2><i class="ico i-fingerprint"></i> Two-factor authentication</h2>
+<% if (has2fa) { %><p><span class="pill active">On</span> Your account asks for an authenticator code at every login.</p>
+<form method="post" action="<%= base %>/admin/account/2fa" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="disable"><input name="password" type="password" placeholder="Your password" required style="max-width:220px"><button class="btn red">Turn off</button></form>
+<% } else { %><p class="muted">Protect your store even if someone learns your password. Scan this QR code with Google Authenticator, Microsoft Authenticator or Authy, then enter the 6-digit code.</p>
+<div class="flex" style="align-items:flex-start;gap:18px"><img src="<%= setup.qr %>" width="160" height="160" alt="QR code"><div><p class="muted">Or type this key:<br><code style="font-size:13px"><%= setup.secret %></code></p>
+<form method="post" action="<%= base %>/admin/account/2fa" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="enable"><input name="code" inputmode="numeric" maxlength="6" placeholder="123456" required style="max-width:140px"><button class="btn">Turn on</button></form></div></div><% } %></div>
+<% if (user.role==='owner') { %><div class="card" style="max-width:640px"><h2><i class="ico i-database"></i> Your data</h2><p class="muted">Download everything your store owns (products, orders, customers, coupons, reviews, pages, analytics) as one file. You own your data.</p><a class="btn gray" href="<%= base %>/admin/export"><i class="ico i-download"></i> Download all data (JSON)</a></div><% } %>
 <%- include('_bottom') %>

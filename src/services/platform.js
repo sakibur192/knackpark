@@ -98,11 +98,14 @@ async function seed(config, bcrypt) {
     await db.q(`UPDATE plans SET max_images_per_product=5, max_videos_per_product=1, max_videos_total=1, video_max_mb=20 WHERE code='single'`);
     await db.q(`UPDATE plans SET max_images_per_product=8, max_videos_per_product=1, max_videos_total=30, video_max_mb=30 WHERE code='multi'`);
   }
-  const { THEMES } = require('../themes');
+  const { THEMES, ALIASES } = require('../themes');
   for (const t of THEMES) {
-    await db.q(`INSERT INTO themes(key,name,category,sort) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO NOTHING`,
+    await db.q(`INSERT INTO themes(key,name,category,sort) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, sort=EXCLUDED.sort`,
       [t.key, t.name, t.category, t.sort]);
   }
+  // stores created with a theme name from an older version move to the matching current theme
+  for (const [old, cur] of Object.entries(ALIASES)) await db.q('UPDATE tenants SET theme_key=$1 WHERE theme_key=$2', [cur, old]);
+  try { await db.q('DELETE FROM themes WHERE NOT (key = ANY($1))', [THEMES.map((t) => t.key)]); } catch (_) { /* still referenced somewhere: harmless */ }
   const sa = await db.q('SELECT count(*)::int c FROM super_admins');
   if (!sa.rows[0].c) {
     await db.q('INSERT INTO super_admins(name,email,password_hash,role) VALUES ($1,$2,$3,$4)',
@@ -158,4 +161,24 @@ async function storeOpen(tenant) {
   return new Date(tenant.expires_at).getTime() + graceMs > Date.now();
 }
 
-module.exports = { settings, setSettings, FEATURES, QUOTA_KEYS, PERIODS, planPeriods, LOCK_DESIGNS, seed, quotas, features, usage, storeOpen, ALL_ON };
+// What a renewal / plan change gives. Changing plan converts the unused paid days of the current plan
+// into days of the new plan by value (upgrade = fewer days, downgrade = more days). Trial days are free,
+// so paying during a trial starts the paid time today.
+const dayPrice = (plan) => Math.max(0, Number((plan && plan.price) || 0)) / 30;
+function changeQuote(tenant, cur, next, periodDays, qty = 1, now = Date.now()) {
+  const exp = new Date(tenant.expires_at || now).getTime();
+  const remain = Math.max(0, (exp - now) / 86400000);
+  const paidActive = tenant.status === 'active' && remain > 0;
+  let start = now, credit = 0, creditDays = 0, kind = 'new';
+  if (paidActive && cur && next && cur.id === next.id) { start = exp; kind = 'renew'; }
+  else if (paidActive && cur && next) {
+    credit = remain * dayPrice(cur);
+    creditDays = dayPrice(next) > 0 ? credit / dayPrice(next) : remain;
+    start = now + creditDays * 86400000;
+    kind = dayPrice(next) >= dayPrice(cur) ? 'upgrade' : 'downgrade';
+  }
+  const days = periodDays * qty;
+  return { kind, remainDays: Math.floor(remain), credit: Math.round(credit), creditDays: Math.floor(creditDays), days, expires: new Date(start + days * 86400000) };
+}
+
+module.exports = { changeQuote, dayPrice, settings, setSettings, FEATURES, QUOTA_KEYS, PERIODS, planPeriods, LOCK_DESIGNS, seed, quotas, features, usage, storeOpen, ALL_ON };

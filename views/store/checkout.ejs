@@ -3,7 +3,7 @@
 <div class="wrap">
   <% const CITY = L(S,'inside_city') || (lang==='bn'?'ঢাকা':'Dhaka'); %><h1 style="margin-top:26px"><%= t('checkout') %></h1>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
-  <form method="post" action="<%= base %>/checkout" class="two" style="padding-top:0" id="checkoutForm">
+  <form method="post" action="<%= base %>/checkout" class="two" style="padding-top:0" id="checkoutForm"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="panel">
       <h3><%= t('delivery_info') %></h3>
@@ -24,7 +24,7 @@
       <% if (feat.loyalty) { %><label><%= t('ref_opt') %></label><input name="ref" value="<%= form.ref||'' %>"><% } %>
       <h3 style="margin-top:22px"><%= t('payment_method') %></h3>
       <div class="paybox">
-        <% if (S.cod !== false) { %><label><input type="radio" name="payment" value="cod" <%= (!form.payment||form.payment==='cod')?'checked':'' %>> 💵 <%= t('cod') %></label><% } %>
+        <% if (S.cod !== false) { %><label><input type="radio" name="payment" value="cod" <%= (!form.payment||form.payment==='cod')?'checked':'' %>> <i class="ico i-banknote"></i> <%= t('cod') %></label><% } %>
         <% if (S.bkash) { %><label><input type="radio" name="payment" value="bkash" <%= form.payment==='bkash'?'checked':'' %>> <%= lang==='bn'?'বিকাশ':'bKash' %> — <%= t('send_to') %> <b><%= S.bkash_number %></b> <%= S.bkash_type?('('+S.bkash_type+')'):'' %></label><% } %>
         <% if (S.nagad) { %><label><input type="radio" name="payment" value="nagad" <%= form.payment==='nagad'?'checked':'' %>> <%= lang==='bn'?'নগদ':'Nagad' %> — <%= t('send_to') %> <b><%= S.nagad_number %></b></label><% } %>
       </div>
@@ -44,11 +44,11 @@
       <p class="muted" style="font-size:12px;text-align:center;margin-top:10px"><%= t('safe_note') %></p>
     </div>
   </form>
-  <% if (feat.coupons) { %><form method="post" action="<%= base %>/cart/coupon" style="display:flex;gap:8px;max-width:420px;margin:-40px 0 40px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="checkout"><input name="code" placeholder="<%= t('have_coupon') %>" value="<%= coupon||'' %>"><button class="btn ghost"><%= t('apply') %></button></form><% } %>
+  <% if (feat.coupons) { %><form method="post" action="<%= base %>/cart/coupon" style="display:flex;gap:8px;max-width:420px;margin:-40px 0 40px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="checkout"><input name="code" placeholder="<%= t('have_coupon') %>" value="<%= coupon||'' %>"><button class="btn ghost"><%= t('apply') %></button></form><% } %>
 </div>
-<script>
+<script nonce="<%= nonce %>">
 window.KP_CHECKOUT={subtotal:<%= subtotal %>,discount:<%= discount||0 %>,free:<%= free %>};
-if(window.fbq)fbq('track','InitiateCheckout',{value:<%= subtotal %>,currency:'BDT',num_items:<%= items.length %>},{eventID:'<%= eventId %>'});
+if(window.gtag)gtag('event','begin_checkout',{currency:'BDT',value:<%= subtotal %>});if(window.fbq)fbq('track','InitiateCheckout',{value:<%= subtotal %>,currency:'BDT',num_items:<%= items.length %>},{eventID:'<%= eventId %>'});
 if(window.ttq)ttq.track('InitiateCheckout',{value:<%= subtotal %>,currency:'BDT'});
 </script>
 <%- include('_foot') %>

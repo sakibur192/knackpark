@@ -1,0 +1,5131 @@
+[
+{
+"key": "fashion",
+"name": "Women's Clothing & Fashion",
+"layout": "boutique",
+"font": "elegant",
+"niches": [
+{
+"key": "fashion",
+"name": "Rangdhanu Fashion House",
+"tagline": "Everything for women — one complete fashion store",
+"primary": "#7a1f3d",
+"accent": "#d4a017",
+"cats": [
+"Three Piece",
+"Saree",
+"Kurti",
+"Salwar Kameez",
+"Hijab & Abaya"
+],
+"catPhotos": [
+11911863,
+7326221,
+40934299,
+18453939,
+33539326
+],
+"products": [
+[
+"Georgette Party Set (Lot)",
+2150,
+null,
+11911863,
+0
+],
+[
+"Pink Party Frock",
+2650,
+null,
+18453939,
+3
+],
+[
+"Striped Abaya with Hijab",
+3250,
+null,
+33539326,
+4
+],
+[
+"Green Lahori Salwar Kameez",
+3650,
+null,
+22064201,
+3
+],
+[
+"Embroidered Party Kurti",
+1990,
+2250,
+40934299,
+2
+],
+[
+"Banarasi Katan Saree",
+11500,
+12500,
+7326221,
+1
+],
+[
+"Block Print Cotton Set",
+1650,
+null,
+33210512,
+0
+],
+[
+"Printed Lawn Three Piece",
+1590,
+1850,
+29413592,
+0
+],
+[
+"Embroidered Lawn Three Piece",
+2450,
+null,
+35902078,
+0
+],
+[
+"Pure Cotton Daily Three Piece",
+1290,
+1450,
+29413606,
+0
+],
+[
+"Dhakai Jamdani Saree",
+7900,
+8500,
+7920188,
+1
+],
+[
+"Half Silk Jamdani",
+4800,
+null,
+7920055,
+1
+],
+[
+"Rajshahi Silk Saree",
+6500,
+null,
+37054322,
+1
+],
+[
+"White Linen Abaya",
+2950,
+null,
+31049717,
+4
+],
+[
+"Yellow Lawn Salwar Suit",
+2150,
+null,
+33824984,
+3
+]
+],
+"hero": [
+29413592,
+7920188,
+13178920
+],
+"middle": [
+11911863,
+18453939
+]
+},
+{
+"key": "threepiece",
+"name": "Tanzila Three Piece",
+"tagline": "Unstitched & ready three-piece for every occasion",
+"primary": "#2e5e4e",
+"accent": "#d4a017",
+"cats": [
+"Lawn",
+"Cotton",
+"Georgette & Party"
+],
+"catPhotos": [
+35902071,
+32633223,
+35340689
+],
+"products": [
+[
+"Linen Winter Three Piece",
+2250,
+null,
+35902071,
+0
+],
+[
+"Chiffon Dupatta Three Piece",
+2850,
+null,
+32633223,
+1
+],
+[
+"Velvet Embroidered Three Piece",
+4950,
+null,
+35340689,
+2
+],
+[
+"Georgette Party Three Piece",
+3450,
+3850,
+34182932,
+2
+],
+[
+"Block Print Cotton Set",
+1650,
+null,
+33210512,
+1
+],
+[
+"Pure Cotton Daily Three Piece",
+1290,
+1450,
+29413606,
+1
+],
+[
+"Embroidered Lawn Three Piece",
+2450,
+null,
+35902078,
+0
+],
+[
+"Printed Lawn Three Piece",
+1590,
+1850,
+29413592,
+0
+]
+],
+"hero": [
+29413592,
+35902078,
+29413606
+],
+"middle": [
+35902071,
+32633223
+]
+},
+{
+"key": "saree",
+"name": "Shari Bilash",
+"tagline": "Jamdani, silk, katan & cotton sarees. Cash on Delivery all over Bangladesh",
+"primary": "#8b1c2c",
+"accent": "#d4a017",
+"cats": [
+"Jamdani",
+"Silk & Katan",
+"Cotton & Tant"
+],
+"catPhotos": [
+7920055,
+37880205,
+27719401
+],
+"products": [
+[
+"Muslin Cotton Saree",
+2650,
+null,
+27719401,
+2
+],
+[
+"Soft Silk Party Saree",
+3950,
+null,
+37880205,
+1
+],
+[
+"Handloom Cotton Saree",
+1290,
+1450,
+38969253,
+2
+],
+[
+"Tangail Tant Saree",
+1850,
+null,
+30004204,
+2
+],
+[
+"Banarasi Katan Saree",
+11500,
+12500,
+7326221,
+1
+],
+[
+"Rajshahi Silk Saree",
+6500,
+null,
+37054322,
+1
+],
+[
+"Half Silk Jamdani",
+4800,
+null,
+7920055,
+0
+],
+[
+"Dhakai Jamdani Saree",
+7900,
+8500,
+7920188,
+0
+]
+],
+"hero": [
+7920188,
+7920055,
+7326221
+],
+"middle": [
+27719401,
+37880205
+]
+},
+{
+"key": "kurti",
+"name": "Kurti Kotha",
+"tagline": "Everyday and festive kurtis",
+"primary": "#d1495b",
+"accent": "#1f2937",
+"cats": [
+"Casual Kurti",
+"Party Kurti",
+"Chikankari"
+],
+"catPhotos": [
+38641810,
+8770996,
+28512787
+],
+"products": [
+[
+"Khadi Kurti with Pant",
+1650,
+null,
+38641810,
+0
+],
+[
+"Pastel Chikankari Kurti",
+1950,
+null,
+28512787,
+2
+],
+[
+"White Chikankari Kurti",
+1850,
+null,
+28512776,
+2
+],
+[
+"Georgette Anarkali Kurti",
+2650,
+null,
+8770996,
+1
+],
+[
+"Embroidered Party Kurti",
+1990,
+2250,
+40934299,
+1
+],
+[
+"Rayon Long Kurti",
+1250,
+null,
+35521738,
+0
+],
+[
+"A-Line Printed Kurti",
+1150,
+null,
+36311379,
+0
+],
+[
+"Cotton Straight Kurti",
+850,
+950,
+13178920,
+0
+]
+],
+"hero": [
+13178920,
+36311379,
+35521738
+],
+"middle": [
+38641810,
+28512787
+]
+},
+{
+"key": "salwar",
+"name": "Noor Salwar Kameez",
+"tagline": "Stitched & semi-stitched salwar kameez",
+"primary": "#4a3f8c",
+"accent": "#d4a017",
+"cats": [
+"Stitched",
+"Semi-stitched",
+"Festive"
+],
+"catPhotos": [
+34933700,
+20777203,
+36634909
+],
+"products": [
+[
+"Punjabi Suit Cotton",
+1750,
+null,
+34933700,
+0
+],
+[
+"Patiala Salwar Set",
+1950,
+null,
+25730395,
+0
+],
+[
+"Lavender Festive Kameez",
+3890,
+4250,
+36634909,
+2
+],
+[
+"Pastel Semi-stitched Suit",
+2750,
+null,
+20690516,
+0
+],
+[
+"Green Lahori Salwar Kameez",
+3650,
+null,
+22064201,
+2
+],
+[
+"Blue Embroidered Kameez Set",
+3250,
+null,
+20777203,
+1
+],
+[
+"Yellow Lawn Salwar Suit",
+2150,
+null,
+33824984,
+1
+],
+[
+"Floral Stitched Salwar Kameez",
+2150,
+2350,
+20690519,
+0
+]
+],
+"hero": [
+20690519,
+33824984,
+20777203
+],
+"middle": [
+34933700,
+25730395
+]
+},
+{
+"key": "hijab",
+"name": "Hijab Haven",
+"tagline": "Modest wear — abaya, hijab, niqab",
+"primary": "#2f3e46",
+"accent": "#d4a017",
+"cats": [
+"Abaya",
+"Hijab",
+"Sets"
+],
+"catPhotos": [
+13838842,
+37155276,
+34957209
+],
+"products": [
+[
+"Butterfly Abaya",
+2750,
+null,
+13838842,
+0
+],
+[
+"Purple Abaya Set",
+3650,
+null,
+34957209,
+2
+],
+[
+"Chiffon Hijab Premium",
+550,
+null,
+37155276,
+1
+],
+[
+"Jersey Hijab",
+390,
+450,
+38244095,
+1
+],
+[
+"Striped Abaya with Hijab",
+3250,
+null,
+33539326,
+0
+],
+[
+"White Linen Abaya",
+2950,
+null,
+31049717,
+0
+],
+[
+"Embroidered Black Abaya",
+3950,
+null,
+35150034,
+0
+],
+[
+"Dubai Cherry Abaya",
+3150,
+3450,
+32178223,
+0
+]
+],
+"hero": [
+32178223,
+35150034,
+31049717
+],
+"middle": [
+13838842,
+34957209
+]
+},
+{
+"key": "boutique",
+"name": "Ayesha Boutique House",
+"tagline": "Designer dresses & western wear",
+"primary": "#111111",
+"accent": "#d4a017",
+"cats": [
+"Dresses",
+"Western",
+"Designer"
+],
+"catPhotos": [
+7369454,
+8387835,
+24380112
+],
+"products": [
+[
+"Casual Western Top",
+950,
+null,
+8387835,
+1
+],
+[
+"Designer Kaftan",
+3250,
+null,
+24380112,
+2
+],
+[
+"Summer Floral Dress",
+1650,
+1850,
+7369454,
+0
+],
+[
+"Embroidered Tunic",
+1650,
+null,
+41163765,
+1
+],
+[
+"Pink Party Frock",
+2650,
+null,
+18453939,
+2
+],
+[
+"Printed Midi Dress",
+1950,
+null,
+19895949,
+0
+],
+[
+"Red Embroidered Gown",
+4850,
+null,
+31349841,
+2
+],
+[
+"Floral Maxi Dress",
+2190,
+2450,
+9377964,
+0
+]
+],
+"hero": [
+9377964,
+31349841,
+19895949
+],
+"middle": [
+8387835,
+24380112
+]
+},
+{
+"key": "wholesale",
+"name": "Bhai Bhai Cloth Wholesale",
+"tagline": "Bulk wholesale clothing with cash on delivery across Bangladesh",
+"primary": "#1d3557",
+"accent": "#d4a017",
+"cats": [
+"Three Piece Lot",
+"Kurti Lot",
+"Fabric"
+],
+"catPhotos": [
+9558711,
+16470015,
+7679454
+],
+"products": [
+[
+"Ladies Shirt (Lot)",
+550,
+null,
+9558711,
+0
+],
+[
+"Embroidered Three Piece (Lot)",
+1650,
+null,
+26292716,
+0
+],
+[
+"Denim Fabric (per yard)",
+260,
+null,
+7679454,
+2
+],
+[
+"Rayon Kurti (Lot)",
+720,
+null,
+16470015,
+1
+],
+[
+"Georgette Party Set (Lot)",
+2150,
+null,
+11911863,
+0
+],
+[
+"Printed Fabric Than (per yard)",
+180,
+null,
+12191199,
+2
+],
+[
+"Cotton Kurti (Lot)",
+650,
+null,
+3965545,
+1
+],
+[
+"Lawn Three Piece (Lot)",
+1250,
+null,
+31168538,
+0
+]
+],
+"hero": [
+31168538,
+3965545,
+12191199
+],
+"middle": [
+9558711,
+26292716
+]
+}
+]
+},
+{
+"key": "beauty",
+"name": "Cosmetics & Skincare",
+"layout": "boutique",
+"font": "modern",
+"niches": [
+{
+"key": "beauty",
+"name": "Glow Bazar",
+"tagline": "Authentic skincare, makeup & haircare",
+"primary": "#b5446e",
+"accent": "#f2b5c4",
+"cats": [
+"Skincare",
+"Makeup",
+"Sunscreen",
+"Haircare",
+"Beauty Tools"
+],
+"catPhotos": [
+16008945,
+1213558,
+8384649,
+7440056,
+205923
+],
+"products": [
+[
+"Low pH Gel Cleanser 150ml",
+1150,
+1250,
+16008945,
+0
+],
+[
+"Rice Water Foam Cleanser",
+950,
+null,
+7691112,
+0
+],
+[
+"Snail Mucin Essence 100ml",
+1690,
+1850,
+39392892,
+0
+],
+[
+"Niacinamide 10% Serum",
+1450,
+null,
+29745247,
+0
+],
+[
+"Matte Liquid Lipstick",
+790,
+890,
+1213558,
+1
+],
+[
+"Lipstick Collection Box",
+2450,
+null,
+1571585,
+1
+],
+[
+"Eyeshadow Palette 12 Shade",
+1650,
+null,
+3148938,
+1
+],
+[
+"Compact Highlighter",
+990,
+null,
+4938498,
+1
+],
+[
+"Vitamin C Natural Serum",
+1150,
+null,
+9774782,
+0
+],
+[
+"Replumping Shampoo",
+1250,
+null,
+7440056,
+3
+],
+[
+"Oil-free Gel Moisturizer",
+950,
+null,
+7019484,
+0
+],
+[
+"Natural Skincare Gift Set",
+2450,
+null,
+14470153,
+0
+],
+[
+"Wooden Brush Set 4 pc",
+750,
+null,
+205923,
+4
+],
+[
+"Sun Stick SPF 50",
+1250,
+null,
+8384649,
+2
+],
+[
+"Volume Mascara",
+650,
+null,
+37356610,
+1
+]
+],
+"hero": [
+16008945,
+1213558,
+1327689
+],
+"middle": [
+7691112,
+39392892
+]
+},
+{
+"key": "korean",
+"name": "Seoul Skin BD",
+"tagline": "100% authentic K-beauty",
+"primary": "#d9667a",
+"accent": "#1f2937",
+"cats": [
+"Cleanser",
+"Serum & Essence",
+"Moisturizer"
+],
+"catPhotos": [
+16008945,
+39392892,
+27544680
+],
+"products": [
+[
+"Low pH Gel Cleanser 150ml",
+1150,
+1250,
+16008945,
+0
+],
+[
+"Rice Water Foam Cleanser",
+950,
+null,
+7691112,
+0
+],
+[
+"Snail Mucin Essence 100ml",
+1690,
+1850,
+39392892,
+1
+],
+[
+"Niacinamide 10% Serum",
+1450,
+null,
+29745247,
+1
+],
+[
+"Green Tea Toner",
+1150,
+null,
+16655676,
+0
+],
+[
+"Aloe Soothing Gel",
+590,
+650,
+27544680,
+2
+],
+[
+"Ceramide Barrier Cream",
+1750,
+null,
+13095140,
+2
+],
+[
+"Centella Ampoule",
+1650,
+null,
+7691166,
+1
+]
+],
+"hero": [
+16008945,
+7691112,
+39392892
+],
+"middle": [
+29745247,
+16655676
+]
+},
+{
+"key": "imported",
+"name": "Bilati Cosmetics",
+"tagline": "UK, USA & Thai imported beauty",
+"primary": "#1a1a1a",
+"accent": "#f2b5c4",
+"cats": [
+"Lips",
+"Face",
+"Fragrance"
+],
+"catPhotos": [
+1213558,
+4938498,
+34567763
+],
+"products": [
+[
+"Matte Liquid Lipstick",
+790,
+890,
+1213558,
+0
+],
+[
+"Lipstick Collection Box",
+2450,
+null,
+1571585,
+0
+],
+[
+"Eyeshadow Palette 12 Shade",
+1650,
+null,
+3148938,
+0
+],
+[
+"Compact Highlighter",
+990,
+null,
+4938498,
+1
+],
+[
+"Setting Powder",
+1150,
+null,
+3552894,
+1
+],
+[
+"Body Mist 236ml",
+1350,
+null,
+34567763,
+2
+],
+[
+"Foundation SPF 15",
+1450,
+null,
+12969358,
+1
+],
+[
+"Blush & Perfume Gift Set",
+2950,
+3250,
+4938508,
+1
+]
+],
+"hero": [
+1213558,
+1571585,
+3148938
+],
+"middle": [
+4938498,
+3552894
+]
+},
+{
+"key": "makeup",
+"name": "Mukh Makeup Studio",
+"tagline": "Pro makeup for every look",
+"primary": "#c2185b",
+"accent": "#f2b5c4",
+"cats": [
+"Eyes",
+"Lips",
+"Face"
+],
+"catPhotos": [
+1327689,
+1571585,
+3552894
+],
+"products": [
+[
+"Nude Eyeshadow Palette",
+1190,
+1350,
+1327689,
+0
+],
+[
+"Waterproof Kajal",
+350,
+null,
+23228944,
+0
+],
+[
+"Volume Mascara",
+650,
+null,
+37356610,
+0
+],
+[
+"Velvet Matte Lipstick",
+590,
+null,
+1571585,
+1
+],
+[
+"Concealer Stick",
+750,
+null,
+3552894,
+2
+],
+[
+"Makeup Sponge Set",
+450,
+null,
+7712466,
+2
+],
+[
+"Liquid Foundation",
+1250,
+null,
+12969358,
+2
+],
+[
+"Lip Gloss Trio",
+790,
+890,
+8990697,
+1
+]
+],
+"hero": [
+1327689,
+23228944,
+37356610
+],
+"middle": [
+1571585,
+3552894
+]
+},
+{
+"key": "sunscreen",
+"name": "SunSafe BD",
+"tagline": "Daily SPF and hydration",
+"primary": "#e07a16",
+"accent": "#f2b5c4",
+"cats": [
+"Sunscreen",
+"Moisturizer",
+"Serum"
+],
+"catPhotos": [
+16378487,
+7019484,
+9774782
+],
+"products": [
+[
+"SPF 50 Sunscreen Lotion",
+990,
+1150,
+16378487,
+0
+],
+[
+"Tinted Sunscreen SPF 30",
+1350,
+null,
+13697764,
+0
+],
+[
+"Sun Stick SPF 50",
+1250,
+null,
+8384649,
+0
+],
+[
+"Oil-free Gel Moisturizer",
+950,
+null,
+7019484,
+1
+],
+[
+"Body Lotion SPF 15",
+850,
+null,
+16770366,
+0
+],
+[
+"Hyaluronic Acid Serum",
+1350,
+null,
+9774782,
+2
+],
+[
+"Vitamin C Serum",
+1450,
+null,
+8131568,
+2
+],
+[
+"Hydrating Face Cream",
+950,
+1050,
+6925496,
+1
+]
+],
+"hero": [
+16378487,
+13697764,
+7019484
+],
+"middle": [
+8384649,
+16770366
+]
+},
+{
+"key": "haircare",
+"name": "Keshori Haircare",
+"tagline": "Shampoo, oil & hair treatment",
+"primary": "#5b3a29",
+"accent": "#f2b5c4",
+"cats": [
+"Shampoo",
+"Conditioner",
+"Hair Oil & Serum"
+],
+"catPhotos": [
+13516802,
+8167172,
+19717724
+],
+"products": [
+[
+"Anti-Hairfall Shampoo",
+690,
+750,
+13516802,
+0
+],
+[
+"Argan Repair Shampoo",
+950,
+null,
+13516803,
+0
+],
+[
+"Keratin Conditioner",
+850,
+null,
+8167172,
+1
+],
+[
+"Replumping Shampoo",
+1250,
+null,
+7440056,
+0
+],
+[
+"Rosemary Hair Oil",
+750,
+null,
+19717724,
+2
+],
+[
+"Herbal Conditioner",
+690,
+null,
+16749129,
+1
+],
+[
+"Hair Serum Smooth",
+650,
+null,
+13006784,
+2
+],
+[
+"Onion Hair Oil 200ml",
+490,
+550,
+13006788,
+2
+]
+],
+"hero": [
+13516802,
+13516803,
+8167172
+],
+"middle": [
+7440056,
+19717724
+]
+},
+{
+"key": "tools",
+"name": "Beauty Tools Point",
+"tagline": "Brushes, sponges & beauty gadgets",
+"primary": "#3d405b",
+"accent": "#f2b5c4",
+"cats": [
+"Brush Sets",
+"Single Brushes",
+"Organizers"
+],
+"catPhotos": [
+22481931,
+6148,
+32388557
+],
+"products": [
+[
+"12 pc Makeup Brush Set",
+1290,
+1450,
+22481931,
+0
+],
+[
+"Wooden Brush Set 4 pc",
+750,
+null,
+205923,
+0
+],
+[
+"Kabuki Powder Brush",
+450,
+null,
+6148,
+1
+],
+[
+"Angled Blush Brush",
+390,
+null,
+7290613,
+1
+],
+[
+"Brush Cleaning Jar",
+350,
+null,
+1472098,
+0
+],
+[
+"Eyeshadow Brush Set",
+850,
+null,
+7446413,
+0
+],
+[
+"Brush Holder Acrylic",
+590,
+650,
+32388557,
+2
+],
+[
+"Pro Brush Case",
+1150,
+null,
+12490383,
+1
+]
+],
+"hero": [
+22481931,
+205923,
+6148
+],
+"middle": [
+7290613,
+1472098
+]
+},
+{
+"key": "organic",
+"name": "Prakriti Organic",
+"tagline": "Handmade natural skincare",
+"primary": "#3a5a40",
+"accent": "#f2b5c4",
+"cats": [
+"Oils",
+"Face Care",
+"Masks"
+],
+"catPhotos": [
+7795685,
+14470153,
+11179658
+],
+"products": [
+[
+"Rosehip Face Oil",
+890,
+990,
+7795685,
+0
+],
+[
+"Pure Coconut Oil",
+450,
+null,
+20431481,
+0
+],
+[
+"Natural Skincare Gift Set",
+2450,
+null,
+14470153,
+1
+],
+[
+"Vitamin C Natural Serum",
+1150,
+null,
+9774782,
+1
+],
+[
+"Aloe Vera Gel Pure",
+450,
+null,
+3851665,
+1
+],
+[
+"Orange Peel Face Pack",
+390,
+null,
+11179658,
+2
+],
+[
+"Multani Mati Clay Mask",
+320,
+350,
+12932911,
+2
+],
+[
+"Turmeric Face Serum",
+890,
+null,
+29745247,
+1
+]
+],
+"hero": [
+7795685,
+20431481,
+14470153
+],
+"middle": [
+9774782,
+3851665
+]
+}
+]
+},
+{
+"key": "jewelry",
+"name": "Jewelry & Accessories",
+"layout": "boutique",
+"font": "elegant",
+"niches": [
+{
+"key": "jewelry",
+"name": "Alankar Accessories",
+"tagline": "Jewelry, bags, watches & eyewear",
+"primary": "#1f1b16",
+"accent": "#c9a227",
+"cats": [
+"Jewelry",
+"Bags",
+"Watches",
+"Sunglasses"
+],
+"catPhotos": [
+29013500,
+22432991,
+28157826,
+11882776
+],
+"products": [
+[
+"Gold Plated Bridal Necklace Set",
+3450,
+3850,
+29013500,
+0
+],
+[
+"Kundan Choker Set",
+2450,
+null,
+28976815,
+0
+],
+[
+"Gold Plated Bracelet",
+950,
+null,
+28933801,
+0
+],
+[
+"Bridal Bangles Pair",
+1290,
+1450,
+28933800,
+0
+],
+[
+"Handmade Beaded Bracelet",
+350,
+390,
+14666591,
+0
+],
+[
+"Silver Wire Pendant",
+650,
+null,
+10474306,
+0
+],
+[
+"Crystal Pendant Necklace",
+850,
+null,
+10474289,
+0
+],
+[
+"Tortoise Cat-Eye Sunglasses",
+1350,
+null,
+11882776,
+3
+],
+[
+"Leather Strap Watch",
+2450,
+null,
+28157826,
+2
+],
+[
+"Canvas Tote Bag",
+950,
+null,
+22432991,
+1
+],
+[
+"Jhumka Earrings",
+750,
+null,
+10283308,
+0
+],
+[
+"Pearl Stud Earrings",
+650,
+null,
+14584454,
+0
+],
+[
+"Leather Shoulder Bag",
+2550,
+2850,
+7953286,
+1
+],
+[
+"Freshwater Pearl Necklace",
+3450,
+null,
+36854160,
+0
+],
+[
+"Classic Silver Watch",
+3250,
+null,
+11732775,
+2
+]
+],
+"hero": [
+29013500,
+14666591,
+7514818
+],
+"middle": [
+28976815,
+28933801
+]
+},
+{
+"key": "artificial",
+"name": "Sonali Jewellers",
+"tagline": "Gold-plated jewelry at affordable prices",
+"primary": "#7b2d26",
+"accent": "#c9a227",
+"cats": [
+"Necklace Sets",
+"Bangles & Bracelets",
+"Rings"
+],
+"catPhotos": [
+29013500,
+28933801,
+28933799
+],
+"products": [
+[
+"Gold Plated Bridal Necklace Set",
+3450,
+3850,
+29013500,
+0
+],
+[
+"Kundan Choker Set",
+2450,
+null,
+28976815,
+0
+],
+[
+"Gold Plated Bracelet",
+950,
+null,
+28933801,
+1
+],
+[
+"Bridal Bangles Pair",
+1290,
+1450,
+28933800,
+1
+],
+[
+"Charm Bracelet",
+750,
+null,
+13155693,
+1
+],
+[
+"Temple Necklace",
+2850,
+null,
+7314466,
+0
+],
+[
+"Couple Ring Set",
+850,
+null,
+28933799,
+2
+],
+[
+"Stone Finger Ring",
+450,
+null,
+14587263,
+2
+]
+],
+"hero": [
+29013500,
+28976815,
+28933801
+],
+"middle": [
+28933800,
+13155693
+]
+},
+{
+"key": "handmade",
+"name": "Hatey Bona",
+"tagline": "Handmade beaded & wire jewelry",
+"primary": "#8d5524",
+"accent": "#1f2937",
+"cats": [
+"Bracelets",
+"Pendants",
+"Rings"
+],
+"catPhotos": [
+14666591,
+10474306,
+8758805
+],
+"products": [
+[
+"Handmade Beaded Bracelet",
+350,
+390,
+14666591,
+0
+],
+[
+"Red Gold Bead Bracelet",
+490,
+null,
+8886920,
+0
+],
+[
+"Silver Wire Pendant",
+650,
+null,
+10474306,
+1
+],
+[
+"Crystal Pendant Necklace",
+850,
+null,
+10474289,
+1
+],
+[
+"Terracotta Jewelry Set",
+950,
+null,
+20618742,
+1
+],
+[
+"Colorful Glass Bangles",
+290,
+null,
+10164658,
+0
+],
+[
+"Turquoise Bead Mala",
+690,
+750,
+30651310,
+1
+],
+[
+"Handmade Copper Ring",
+350,
+null,
+8758805,
+2
+]
+],
+"hero": [
+14666591,
+8886920,
+20618742
+],
+"middle": [
+10474306,
+10474289
+]
+},
+{
+"key": "pearl",
+"name": "Mukta Pearl House",
+"tagline": "Freshwater pearl jewelry",
+"primary": "#3d4a5c",
+"accent": "#c9a227",
+"cats": [
+"Pearl Necklace",
+"Pearl Earrings",
+"Pearl Sets"
+],
+"catPhotos": [
+7514818,
+14584454,
+9428788
+],
+"products": [
+[
+"Layered Pearl Necklace",
+2190,
+2450,
+7514818,
+0
+],
+[
+"Single Strand Pearl Mala",
+1850,
+null,
+9421381,
+0
+],
+[
+"Freshwater Pearl Necklace",
+3450,
+null,
+36854160,
+0
+],
+[
+"Pearl Stud Earrings",
+650,
+null,
+14584454,
+1
+],
+[
+"Pearl Bracelet",
+950,
+null,
+9428788,
+2
+],
+[
+"Bridal Pearl Set",
+5250,
+null,
+23495720,
+2
+],
+[
+"Vintage Pearl Gold Set",
+4250,
+null,
+36536669,
+2
+],
+[
+"Pearl Drop Earrings",
+750,
+850,
+10556215,
+1
+]
+],
+"hero": [
+7514818,
+9421381,
+36854160
+],
+"middle": [
+14584454,
+9428788
+]
+},
+{
+"key": "necklace",
+"name": "Dul Mala Corner",
+"tagline": "Trendy necklaces & earrings",
+"primary": "#b23a48",
+"accent": "#1f2937",
+"cats": [
+"Earrings",
+"Necklaces",
+"Jewelry Box"
+],
+"catPhotos": [
+15785528,
+8396318,
+11365012
+],
+"products": [
+[
+"Gold Hoop Earrings",
+490,
+550,
+15785528,
+0
+],
+[
+"Geometric Statement Earrings",
+650,
+null,
+32215834,
+0
+],
+[
+"Pink Tassel Earrings",
+450,
+null,
+36772547,
+0
+],
+[
+"Jhumka Earrings",
+750,
+null,
+10283308,
+0
+],
+[
+"Jewelry Organizer Box",
+950,
+null,
+11365012,
+2
+],
+[
+"Pendant Chain Necklace",
+690,
+null,
+8396318,
+1
+],
+[
+"Gold Earring Set Box (6 pairs)",
+1450,
+null,
+34365842,
+0
+],
+[
+"Layered Chain Necklace",
+750,
+850,
+13219289,
+1
+]
+],
+"hero": [
+15785528,
+32215834,
+36772547
+],
+"middle": [
+10283308,
+11365012
+]
+},
+{
+"key": "handbag",
+"name": "Bag Bari",
+"tagline": "Leather & fashion handbags",
+"primary": "#2b2b2b",
+"accent": "#c9a227",
+"cats": [
+"Shoulder Bags",
+"Tote Bags",
+"Clutch & Mini"
+],
+"catPhotos": [
+7953286,
+9327162,
+21897146
+],
+"products": [
+[
+"Leather Shoulder Bag",
+2550,
+2850,
+7953286,
+0
+],
+[
+"Two-Tone Handbag",
+2450,
+null,
+35666033,
+0
+],
+[
+"Premium Leather Tote",
+3650,
+null,
+9327162,
+1
+],
+[
+"Canvas Tote Bag",
+950,
+null,
+22432991,
+1
+],
+[
+"Crossbody Sling Bag",
+1650,
+null,
+21897147,
+0
+],
+[
+"Designer Satchel",
+3250,
+null,
+22434759,
+0
+],
+[
+"Party Clutch",
+1250,
+null,
+21897146,
+2
+],
+[
+"Pastel Mini Bag",
+1290,
+1450,
+27954772,
+2
+]
+],
+"hero": [
+7953286,
+35666033,
+9327162
+],
+"middle": [
+22432991,
+21897147
+]
+},
+{
+"key": "watch",
+"name": "Samay Watch Gallery",
+"tagline": "Original & premium wristwatches",
+"primary": "#c9a227",
+"accent": "#1f2937",
+"cats": [
+"Men",
+"Women",
+"Premium"
+],
+"catPhotos": [
+190819,
+11732775,
+33524465
+],
+"products": [
+[
+"Steel Chronograph Watch",
+4450,
+4850,
+190819,
+0
+],
+[
+"Classic Silver Watch",
+3250,
+null,
+11732775,
+1
+],
+[
+"Minimal Black Watch",
+2650,
+null,
+33524465,
+2
+],
+[
+"Leather Strap Watch",
+2450,
+null,
+28157826,
+2
+],
+[
+"Couple Watch Set",
+5950,
+null,
+8968349,
+1
+],
+[
+"Black Dial Steel Watch",
+5250,
+null,
+16739804,
+0
+],
+[
+"Automatic Luxury Watch",
+12500,
+null,
+31642726,
+0
+],
+[
+"Ladies Rose Gold Watch",
+3150,
+3450,
+6098254,
+1
+]
+],
+"hero": [
+190819,
+11732775,
+33524465
+],
+"middle": [
+28157826,
+8968349
+]
+},
+{
+"key": "sunglasses",
+"name": "Chosma Ghor",
+"tagline": "UV400 sunglasses for men & women",
+"primary": "#ef5b25",
+"accent": "#1f2937",
+"cats": [
+"Men",
+"Women",
+"Kids"
+],
+"catPhotos": [
+5202048,
+5465834,
+15735139
+],
+"products": [
+[
+"Aviator Sunglasses",
+1290,
+1450,
+5202048,
+0
+],
+[
+"Round Retro Sunglasses",
+1150,
+null,
+5465834,
+1
+],
+[
+"Wayfarer Black Sunglasses",
+1250,
+null,
+1013482,
+0
+],
+[
+"Tortoise Cat-Eye Sunglasses",
+1350,
+null,
+11882776,
+1
+],
+[
+"Square Oversized Sunglasses",
+1450,
+null,
+10837797,
+1
+],
+[
+"Kids Sunglasses",
+650,
+null,
+15735139,
+2
+],
+[
+"Polarized Sports Shades",
+1850,
+null,
+2767694,
+0
+],
+[
+"Pink Fashion Sunglasses",
+890,
+990,
+26575042,
+1
+]
+],
+"hero": [
+5202048,
+5465834,
+1013482
+],
+"middle": [
+11882776,
+10837797
+]
+}
+]
+},
+{
+"key": "gadgets",
+"name": "Mobile Accessories & Gadgets",
+"layout": "tech",
+"font": "tech",
+"niches": [
+{
+"key": "gadgets",
+"name": "Gadget Nagar",
+"tagline": "All your tech accessories with warranty",
+"primary": "#0f4c81",
+"accent": "#00b4d8",
+"cats": [
+"Mobile Accessories",
+"Earbuds",
+"Smartwatch",
+"Gaming",
+"Computer"
+],
+"catPhotos": [
+5208777,
+3921827,
+5081914,
+7773745,
+20510003
+],
+"products": [
+[
+"10000mAh Power Bank",
+1290,
+1450,
+5208777,
+0
+],
+[
+"20000mAh Fast Power Bank",
+2450,
+null,
+13570129,
+0
+],
+[
+"Desk Phone Stand",
+450,
+null,
+10104938,
+0
+],
+[
+"Mobile Gimbal Stabilizer",
+4850,
+null,
+5208784,
+0
+],
+[
+"TWS Pro Earbuds",
+1650,
+1850,
+3921827,
+1
+],
+[
+"White Pods Gen 3",
+2450,
+null,
+30981655,
+1
+],
+[
+"ANC Noise Cancelling Buds",
+3450,
+3850,
+16703772,
+1
+],
+[
+"AMOLED Calling Smartwatch",
+2990,
+3450,
+5081914,
+2
+],
+[
+"RGB Wireless Controller",
+2850,
+null,
+7773745,
+3
+],
+[
+"Wireless Gamepad Camo",
+2190,
+2450,
+7887636,
+3
+],
+[
+"Fitness Band 8",
+1850,
+null,
+14691503,
+2
+],
+[
+"Ultra Series Smartwatch",
+4250,
+null,
+11700618,
+2
+],
+[
+"Wired Optical Mouse",
+350,
+null,
+20510003,
+4
+],
+[
+"Type-C to Type-C Cable 1m",
+350,
+null,
+12997239,
+0
+],
+[
+"Leather Wallet Cover",
+950,
+null,
+8156983,
+0
+]
+],
+"hero": [
+5208777,
+3921827,
+5081914
+],
+"middle": [
+13570129,
+10104938
+]
+},
+{
+"key": "mobileacc",
+"name": "Mobile Mela",
+"tagline": "Everything for your phone",
+"primary": "#0057d9",
+"accent": "#1f2937",
+"cats": [
+"Power Bank",
+"Holders & Stands",
+"Audio"
+],
+"catPhotos": [
+5208777,
+10104938,
+32912404
+],
+"products": [
+[
+"10000mAh Power Bank",
+1290,
+1450,
+5208777,
+0
+],
+[
+"20000mAh Fast Power Bank",
+2450,
+null,
+13570129,
+0
+],
+[
+"Desk Phone Stand",
+450,
+null,
+10104938,
+1
+],
+[
+"Mobile Gimbal Stabilizer",
+4850,
+null,
+5208784,
+0
+],
+[
+"Selfie Ring Light",
+750,
+null,
+11031452,
+1
+],
+[
+"Car Phone Holder",
+550,
+null,
+18403789,
+1
+],
+[
+"Wired Headphone",
+590,
+650,
+32912404,
+2
+],
+[
+"Neckband Earphone",
+990,
+null,
+5208307,
+2
+]
+],
+"hero": [
+5208777,
+13570129,
+10104938
+],
+"middle": [
+5208784,
+11031452
+]
+},
+{
+"key": "earbuds",
+"name": "Buds Bangla",
+"tagline": "TWS earbuds with 6-month warranty",
+"primary": "#00a58e",
+"accent": "#1f2937",
+"cats": [
+"TWS Earbuds",
+"ANC Earbuds",
+"Gaming Earbuds"
+],
+"catPhotos": [
+3921827,
+16703772,
+14741306
+],
+"products": [
+[
+"TWS Pro Earbuds",
+1650,
+1850,
+3921827,
+0
+],
+[
+"Black Mini Earbuds",
+1250,
+null,
+33797659,
+0
+],
+[
+"White Pods Gen 3",
+2450,
+null,
+30981655,
+0
+],
+[
+"ANC Noise Cancelling Buds",
+3450,
+3850,
+16703772,
+1
+],
+[
+"Sports Ear-hook Buds",
+1950,
+null,
+14741306,
+2
+],
+[
+"Low Latency Gaming Buds",
+2250,
+null,
+22940565,
+2
+],
+[
+"Hybrid ANC Earbuds",
+4550,
+null,
+35599938,
+1
+],
+[
+"Transparent Case Buds",
+2150,
+null,
+3921864,
+0
+]
+],
+"hero": [
+3921827,
+33797659,
+30981655
+],
+"middle": [
+16703772,
+14741306
+]
+},
+{
+"key": "smartwatch",
+"name": "Smart Ghori",
+"tagline": "Bluetooth calling smartwatches",
+"primary": "#111827",
+"accent": "#00b4d8",
+"cats": [
+"Calling Smartwatch",
+"Fitness Band",
+"Straps"
+],
+"catPhotos": [
+5081914,
+14691503,
+5237704
+],
+"products": [
+[
+"AMOLED Calling Smartwatch",
+2990,
+3450,
+5081914,
+0
+],
+[
+"Ultra Series Smartwatch",
+4250,
+null,
+11700618,
+0
+],
+[
+"Round Dial Smartwatch",
+3850,
+null,
+18662969,
+0
+],
+[
+"Fitness Band 8",
+1850,
+null,
+14691503,
+1
+],
+[
+"Kids GPS Watch",
+3250,
+null,
+31406903,
+1
+],
+[
+"Metal Strap 44mm",
+750,
+null,
+5237704,
+2
+],
+[
+"Pink Ladies Smartwatch",
+2650,
+2950,
+11031515,
+0
+],
+[
+"Silicone Strap 44mm",
+350,
+null,
+31406910,
+2
+]
+],
+"hero": [
+5081914,
+11700618,
+18662969
+],
+"middle": [
+14691503,
+31406903
+]
+},
+{
+"key": "phonecover",
+"name": "Cover Corner",
+"tagline": "Covers for iPhone, Samsung, Xiaomi & more",
+"primary": "#e63e62",
+"accent": "#00b4d8",
+"cats": [
+"Silicone Covers",
+"Leather Covers",
+"Rugged Covers"
+],
+"catPhotos": [
+12359130,
+8156983,
+19557526
+],
+"products": [
+[
+"Liquid Silicone Case",
+390,
+450,
+12359130,
+0
+],
+[
+"Printed Designer Cover",
+350,
+null,
+374140,
+0
+],
+[
+"Pastel Color Case",
+390,
+null,
+374117,
+0
+],
+[
+"Leather Wallet Cover",
+950,
+null,
+8156983,
+1
+],
+[
+"MagSafe Case",
+990,
+null,
+7977490,
+1
+],
+[
+"Rugged Armor Case",
+850,
+null,
+19557526,
+2
+],
+[
+"Premium Leather Case",
+1090,
+1250,
+18403793,
+1
+],
+[
+"Shockproof Clear Case",
+450,
+null,
+19784109,
+2
+]
+],
+"hero": [
+12359130,
+374140,
+374117
+],
+"middle": [
+8156983,
+7977490
+]
+},
+{
+"key": "charger",
+"name": "Charge Point BD",
+"tagline": "Fast chargers & durable cables",
+"primary": "#b45309",
+"accent": "#00b4d8",
+"cats": [
+"Chargers",
+"Cables",
+"Power Banks"
+],
+"catPhotos": [
+36012993,
+12997239,
+3921704
+],
+"products": [
+[
+"20W USB-C Fast Charger",
+850,
+950,
+36012993,
+0
+],
+[
+"Dual Port 35W Charger",
+1450,
+null,
+35921904,
+0
+],
+[
+"65W GaN Charger",
+2650,
+null,
+3921632,
+0
+],
+[
+"Type-C to Type-C Cable 1m",
+350,
+null,
+12997239,
+1
+],
+[
+"Braided Lightning Cable",
+390,
+450,
+5208832,
+1
+],
+[
+"Multi-Plug Travel Adapter",
+850,
+null,
+16886332,
+0
+],
+[
+"3-in-1 Charging Cable",
+550,
+null,
+4004228,
+1
+],
+[
+"Slim Power Bank 10000mAh",
+1650,
+null,
+3921704,
+2
+]
+],
+"hero": [
+36012993,
+35921904,
+3921632
+],
+"middle": [
+12997239,
+5208832
+]
+},
+{
+"key": "computer",
+"name": "PC Point",
+"tagline": "Mouse, keyboard & PC peripherals",
+"primary": "#334155",
+"accent": "#00b4d8",
+"cats": [
+"Mouse",
+"Keyboard",
+"Peripherals"
+],
+"catPhotos": [
+7151696,
+3946013,
+18295023
+],
+"products": [
+[
+"Wireless Silent Mouse",
+590,
+650,
+7151696,
+0
+],
+[
+"Ergonomic Vertical Mouse",
+1450,
+null,
+13870516,
+0
+],
+[
+"RGB Gaming Mouse",
+1250,
+null,
+6932748,
+0
+],
+[
+"Wired Optical Mouse",
+350,
+null,
+20510003,
+0
+],
+[
+"Mechanical Keyboard",
+3450,
+3850,
+3946013,
+1
+],
+[
+"Wireless Keyboard Combo",
+1850,
+null,
+15601241,
+1
+],
+[
+"USB 3.0 Hub 4 Port",
+750,
+null,
+18295023,
+2
+],
+[
+"Laptop Stand Aluminium",
+1650,
+null,
+7240351,
+2
+]
+],
+"hero": [
+7151696,
+13870516,
+6932748
+],
+"middle": [
+20510003,
+3946013
+]
+},
+{
+"key": "gaming",
+"name": "Game Zone BD",
+"tagline": "Controllers & gaming gear",
+"primary": "#e11d48",
+"accent": "#00b4d8",
+"cats": [
+"Controllers",
+"Mobile Gaming",
+"PC Gaming"
+],
+"catPhotos": [
+7887636,
+12719132,
+34592708
+],
+"products": [
+[
+"Wireless Gamepad Camo",
+2190,
+2450,
+7887636,
+0
+],
+[
+"RGB Wireless Controller",
+2850,
+null,
+7773745,
+0
+],
+[
+"Dual Controller Pack",
+4250,
+null,
+36203644,
+0
+],
+[
+"Retro Game Controller",
+1250,
+null,
+10414000,
+0
+],
+[
+"Gaming Headset RGB",
+2950,
+null,
+12719132,
+1
+],
+[
+"Mobile Trigger Set",
+390,
+450,
+4522993,
+1
+],
+[
+"Gaming Mouse Pad XL",
+750,
+null,
+34592708,
+2
+],
+[
+"White Wireless Controller",
+2650,
+null,
+15592023,
+0
+]
+],
+"hero": [
+7887636,
+7773745,
+36203644
+],
+"middle": [
+10414000,
+12719132
+]
+}
+]
+},
+{
+"key": "food",
+"name": "Food, Bakery & Homemade",
+"layout": "fresh",
+"font": "friendly",
+"niches": [
+{
+"key": "food",
+"name": "Ranna Ghor Bazar",
+"tagline": "Homemade food delivered fresh",
+"primary": "#9a4a12",
+"accent": "#f4a261",
+"cats": [
+"Bakery & Cakes",
+"Snacks & Frozen",
+"Chocolate",
+"Pickle",
+"Dry Fruits"
+],
+"catPhotos": [
+8633662,
+30900708,
+8987040,
+9462573,
+6086004
+],
+"products": [
+[
+"Artisan Sourdough Loaf",
+399,
+450,
+8633662,
+0
+],
+[
+"Whole Wheat Bread",
+180,
+null,
+1383908,
+0
+],
+[
+"Butter Buns (6 pcs)",
+240,
+null,
+7543099,
+0
+],
+[
+"Chocolate Birthday Cake 1 Pound",
+950,
+null,
+7330772,
+0
+],
+[
+"Vanilla Sprinkle Cake 2 Pound",
+1650,
+null,
+8015132,
+0
+],
+[
+"Golden Raisins 500g",
+231,
+null,
+6086004,
+4
+],
+[
+"Olive (Jolpai) Pickle",
+340,
+null,
+9462573,
+3
+],
+[
+"Chicken Spring Roll (10 pcs)",
+380,
+null,
+30900708,
+1
+],
+[
+"Jam Heart Cookies",
+480,
+null,
+40687778,
+1
+],
+[
+"Hazelnut Chocolate Stack",
+650,
+null,
+8987040,
+2
+],
+[
+"Pistachio 250g",
+468,
+null,
+31896555,
+4
+],
+[
+"Almonds (Kath Badam) 500g",
+329,
+null,
+9811632,
+4
+],
+[
+"White Chocolate Bar",
+420,
+null,
+4113363,
+2
+],
+[
+"Beef Samosa (12 pcs)",
+420,
+null,
+29037272,
+1
+],
+[
+"Sweet Mango Chutney",
+320,
+null,
+9005955,
+3
+]
+],
+"hero": [
+8633662,
+7330772,
+6167328
+],
+"middle": [
+1383908,
+7543099
+]
+},
+{
+"key": "bakery",
+"name": "Mayer Haater Bakery",
+"tagline": "Fresh bread & buns baked every morning",
+"primary": "#7f5539",
+"accent": "#f4a261",
+"cats": [
+"Bread",
+"Buns & Rolls",
+"Toast & Rusk"
+],
+"catPhotos": [
+8633662,
+7543099,
+10202985
+],
+"products": [
+[
+"Artisan Sourdough Loaf",
+399,
+450,
+8633662,
+0
+],
+[
+"Whole Wheat Bread",
+180,
+null,
+1383908,
+0
+],
+[
+"French Baguette",
+220,
+null,
+3789032,
+0
+],
+[
+"Butter Buns (6 pcs)",
+240,
+null,
+7543099,
+1
+],
+[
+"Dinner Rolls (12 pcs)",
+290,
+320,
+30274512,
+1
+],
+[
+"Ciabatta Bread",
+280,
+null,
+32626985,
+0
+],
+[
+"Milk Toast Rusk 400g",
+260,
+null,
+10202985,
+2
+],
+[
+"Garlic Toast",
+240,
+null,
+35993723,
+2
+]
+],
+"hero": [
+8633662,
+1383908,
+3789032
+],
+"middle": [
+7543099,
+30274512
+]
+},
+{
+"key": "cake",
+"name": "Cake Kotha",
+"tagline": "Custom birthday cakes with home delivery",
+"primary": "#c9406f",
+"accent": "#1f2937",
+"cats": [
+"Birthday Cakes",
+"Kids Theme Cakes",
+"Cupcakes"
+],
+"catPhotos": [
+7330772,
+15419197,
+17931469
+],
+"products": [
+[
+"Chocolate Birthday Cake 1 Pound",
+950,
+null,
+7330772,
+0
+],
+[
+"Vanilla Sprinkle Cake 2 Pound",
+1650,
+null,
+8015132,
+0
+],
+[
+"Number Candle Cake",
+1850,
+null,
+36254950,
+0
+],
+[
+"First Birthday Theme Cake",
+2850,
+null,
+27176374,
+0
+],
+[
+"Wedding Tier Cake",
+8500,
+null,
+17931469,
+2
+],
+[
+"Cupcakes Box (6 pcs)",
+650,
+null,
+23384637,
+2
+],
+[
+"Purple Ombre Cake",
+1950,
+null,
+15419197,
+1
+],
+[
+"Kids Theme Cake",
+2250,
+2450,
+12616001,
+1
+]
+],
+"hero": [
+7330772,
+8015132,
+36254950
+],
+"middle": [
+27176374,
+17931469
+]
+},
+{
+"key": "chocolate",
+"name": "Choco Bari",
+"tagline": "Imported & handmade chocolates",
+"primary": "#3b2416",
+"accent": "#f4a261",
+"cats": [
+"Chocolate Bars",
+"Gift Boxes",
+"Pralines"
+],
+"catPhotos": [
+6167328,
+8794060,
+14456511
+],
+"products": [
+[
+"Dark Chocolate 70% Bar",
+399,
+450,
+6167328,
+0
+],
+[
+"Almond Milk Chocolate",
+490,
+null,
+32402905,
+0
+],
+[
+"White Chocolate Bar",
+420,
+null,
+4113363,
+0
+],
+[
+"Hazelnut Chocolate Stack",
+650,
+null,
+8987040,
+0
+],
+[
+"Chocolate Hamper",
+3250,
+null,
+8794060,
+1
+],
+[
+"Fruit & Nut Chocolate",
+550,
+null,
+4113295,
+0
+],
+[
+"Filled Pralines (12 pcs)",
+1250,
+null,
+14456511,
+2
+],
+[
+"Assorted Chocolate Gift Box",
+1650,
+1850,
+39150141,
+1
+]
+],
+"hero": [
+6167328,
+32402905,
+4113363
+],
+"middle": [
+8987040,
+8794060
+]
+},
+{
+"key": "snacks",
+"name": "Nasta Bari",
+"tagline": "Homemade cookies & tea-time snacks",
+"primary": "#d9572b",
+"accent": "#1f2937",
+"cats": [
+"Cookies",
+"Biscuits",
+"Festive Snacks"
+],
+"catPhotos": [
+39632184,
+797761,
+40687778
+],
+"products": [
+[
+"Chocolate Chip Cookies 300g",
+399,
+450,
+39632184,
+0
+],
+[
+"Oatmeal Raisin Cookies",
+420,
+null,
+10243944,
+0
+],
+[
+"Butter Cookies Tin",
+650,
+null,
+797761,
+1
+],
+[
+"Jam Heart Cookies",
+480,
+null,
+40687778,
+2
+],
+[
+"Crescent Almond Cookies",
+560,
+null,
+6280039,
+1
+],
+[
+"Sprinkle Cookies Box",
+520,
+null,
+6996318,
+0
+],
+[
+"Nankhatai 500g",
+420,
+450,
+14839145,
+1
+],
+[
+"Sugar Cookies",
+380,
+null,
+31116125,
+0
+]
+],
+"hero": [
+39632184,
+10243944,
+797761
+],
+"middle": [
+40687778,
+6280039
+]
+},
+{
+"key": "frozen",
+"name": "Frozen Ghor",
+"tagline": "Ready-to-fry homemade frozen food",
+"primary": "#0077b6",
+"accent": "#f4a261",
+"cats": [
+"Samosa & Singara",
+"Rolls & Puri",
+"Party Pack"
+],
+"catPhotos": [
+37153389,
+30900708,
+37068875
+],
+"products": [
+[
+"Chicken Samosa (12 pcs)",
+330,
+360,
+37153389,
+0
+],
+[
+"Vegetable Samosa (12 pcs)",
+280,
+null,
+5031949,
+0
+],
+[
+"Beef Samosa (12 pcs)",
+420,
+null,
+29037272,
+0
+],
+[
+"Chicken Spring Roll (10 pcs)",
+380,
+null,
+30900708,
+1
+],
+[
+"Paratha (20 pcs)",
+340,
+null,
+23286188,
+1
+],
+[
+"Chicken Nuggets 500g",
+450,
+null,
+36170557,
+1
+],
+[
+"Shingara Party Pack (30 pcs)",
+690,
+750,
+37068875,
+2
+],
+[
+"Dal Puri (20 pcs)",
+300,
+null,
+19659579,
+1
+]
+],
+"hero": [
+37153389,
+5031949,
+29037272
+],
+"middle": [
+30900708,
+23286188
+]
+},
+{
+"key": "pickle",
+"name": "Nanu'r Achar",
+"tagline": "Grandma's recipe homemade pickles",
+"primary": "#55843d",
+"accent": "#f4a261",
+"cats": [
+"Mango Pickle",
+"Mixed Pickle",
+"Chutney"
+],
+"catPhotos": [
+11584813,
+38857376,
+9005955
+],
+"products": [
+[
+"Green Mango Pickle 400g",
+320,
+null,
+11584813,
+0
+],
+[
+"Sweet Mango Chutney",
+320,
+null,
+9005955,
+2
+],
+[
+"Garlic Pickle 400g",
+380,
+null,
+38857376,
+1
+],
+[
+"Olive (Jolpai) Pickle",
+340,
+null,
+9462573,
+1
+],
+[
+"Pickle Combo (4 jars)",
+1250,
+null,
+32147313,
+1
+],
+[
+"Chili Pickle",
+270,
+300,
+9462571,
+1
+],
+[
+"Tamarind Chutney",
+280,
+null,
+33984956,
+2
+],
+[
+"Mixed Vegetable Pickle",
+360,
+null,
+14363801,
+1
+]
+],
+"hero": [
+11584813,
+9005955,
+38857376
+],
+"middle": [
+9462573,
+32147313
+]
+},
+{
+"key": "dryfruits",
+"name": "Badam Bari",
+"tagline": "Premium dry fruits & nuts",
+"primary": "#8c5e34",
+"accent": "#f4a261",
+"cats": [
+"Nuts",
+"Dried Fruits",
+"Dates & Mix"
+],
+"catPhotos": [
+9811632,
+6086004,
+11135641
+],
+"products": [
+[
+"Almonds (Kath Badam) 500g",
+329,
+null,
+9811632,
+0
+],
+[
+"Cashew Nuts 500g",
+413,
+null,
+5202097,
+0
+],
+[
+"Pistachio 250g",
+468,
+null,
+31896555,
+0
+],
+[
+"Golden Raisins 500g",
+231,
+null,
+6086004,
+1
+],
+[
+"Walnut 250g",
+650,
+null,
+10902257,
+0
+],
+[
+"Mixed Dry Fruits Box",
+1450,
+null,
+11135641,
+2
+],
+[
+"Ajwa Dates 500g",
+1150,
+1250,
+36169942,
+2
+],
+[
+"Dried Apricot 250g",
+286,
+null,
+4499217,
+1
+]
+],
+"hero": [
+9811632,
+5202097,
+31896555
+],
+"middle": [
+6086004,
+10902257
+]
+}
+]
+},
+{
+"key": "home",
+"name": "Furniture & Home Decor",
+"layout": "classic",
+"font": "modern",
+"niches": [
+{
+"key": "furniture",
+"name": "Ghor Sajao",
+"tagline": "Furniture, decor & lighting for every home",
+"primary": "#5b3a24",
+"accent": "#e9c46a",
+"cats": [
+"Living Room",
+"Dining",
+"Office",
+"Decor",
+"Lighting"
+],
+"catPhotos": [
+36339342,
+37895915,
+22711217,
+16968121,
+5768161
+],
+"products": [
+[
+"6-Seater Dining Set Segun",
+62000,
+68000,
+37895915,
+1
+],
+[
+"Modern Dining Chair (pair)",
+12500,
+null,
+29917912,
+1
+],
+[
+"Rustic Wooden Chair",
+6500,
+null,
+36339342,
+0
+],
+[
+"Carved Armchair",
+14500,
+null,
+15948887,
+1
+],
+[
+"3+2+1 Fabric Sofa Set",
+65000,
+72000,
+4112598,
+0
+],
+[
+"Green Velvet Sofa",
+38000,
+null,
+4846097,
+0
+],
+[
+"L-Shape Sectional Sofa",
+85000,
+null,
+39828916,
+0
+],
+[
+"Leather 3-Seater Sofa",
+55000,
+null,
+6480707,
+0
+],
+[
+"TV Wall Unit",
+22000,
+24500,
+6790759,
+0
+],
+[
+"Classic Gold Chandelier",
+32000,
+null,
+5768161,
+4
+],
+[
+"Wicker Accent Chair",
+8500,
+null,
+16968121,
+3
+],
+[
+"Computer Desk",
+12500,
+null,
+22711217,
+2
+],
+[
+"Book Shelf Custom",
+14500,
+null,
+33005110,
+0
+],
+[
+"Ceramic Textured Vase",
+1290,
+1450,
+5793645,
+3
+],
+[
+"Crystal Chandelier 8 Light",
+25500,
+28500,
+9116521,
+4
+]
+],
+"hero": [
+37895915,
+4112598,
+9116521
+],
+"middle": [
+29917912,
+36339342
+]
+},
+{
+"key": "wooden",
+"name": "Segun Kath Furniture",
+"tagline": "Solid Segun & Mehogoni furniture",
+"primary": "#6f4518",
+"accent": "#e9c46a",
+"cats": [
+"Dining",
+"Chairs",
+"Tables"
+],
+"catPhotos": [
+37895915,
+36339342,
+10892990
+],
+"products": [
+[
+"6-Seater Dining Set Segun",
+62000,
+68000,
+37895915,
+0
+],
+[
+"Modern Dining Chair (pair)",
+12500,
+null,
+29917912,
+0
+],
+[
+"Rustic Wooden Chair",
+6500,
+null,
+36339342,
+1
+],
+[
+"Carved Armchair",
+14500,
+null,
+15948887,
+1
+],
+[
+"Vintage Side Table",
+7500,
+null,
+10892990,
+2
+],
+[
+"Wooden Stool Set",
+4500,
+null,
+37498637,
+1
+],
+[
+"Reading Table",
+11500,
+null,
+16037587,
+2
+],
+[
+"Center Coffee Table",
+8500,
+9500,
+11736189,
+2
+]
+],
+"hero": [
+37895915,
+29917912,
+36339342
+],
+"middle": [
+15948887,
+10892990
+]
+},
+{
+"key": "sofa",
+"name": "Aram Sofa & Khat",
+"tagline": "Sofa sets, beds & mattresses",
+"primary": "#2f3e46",
+"accent": "#e9c46a",
+"cats": [
+"Sofa Sets",
+"Beds",
+"Sofa Beds"
+],
+"catPhotos": [
+4112598,
+7147299,
+6489093
+],
+"products": [
+[
+"3+2+1 Fabric Sofa Set",
+65000,
+72000,
+4112598,
+0
+],
+[
+"Green Velvet Sofa",
+38000,
+null,
+4846097,
+0
+],
+[
+"L-Shape Sectional Sofa",
+85000,
+null,
+39828916,
+0
+],
+[
+"Leather 3-Seater Sofa",
+55000,
+null,
+6480707,
+0
+],
+[
+"Single Divan Bed",
+18500,
+null,
+6489093,
+2
+],
+[
+"Sofa Cum Bed",
+32000,
+null,
+4857775,
+2
+],
+[
+"Queen Bed with Headboard",
+45000,
+null,
+7147299,
+1
+],
+[
+"King Size Bed Segun",
+58000,
+62000,
+8082562,
+1
+]
+],
+"hero": [
+4112598,
+4846097,
+39828916
+],
+"middle": [
+6480707,
+6489093
+]
+},
+{
+"key": "office",
+"name": "Office Pro Furniture",
+"tagline": "Chairs, desks & workstations",
+"primary": "#1e293b",
+"accent": "#e9c46a",
+"cats": [
+"Office Chairs",
+"Desks",
+"Conference"
+],
+"catPhotos": [
+20388126,
+22711217,
+8453806
+],
+"products": [
+[
+"Ergonomic Mesh Chair",
+12900,
+14500,
+20388126,
+0
+],
+[
+"Executive Leather Chair",
+22500,
+null,
+30650069,
+0
+],
+[
+"Visitor Chair (pair)",
+9500,
+null,
+295480,
+0
+],
+[
+"Computer Desk",
+12500,
+null,
+22711217,
+1
+],
+[
+"Meeting Chair Set (4)",
+28000,
+null,
+36149083,
+0
+],
+[
+"Conference Table 8 Seat",
+75000,
+null,
+8453806,
+2
+],
+[
+"Executive Desk with Drawer",
+38000,
+null,
+10889348,
+1
+],
+[
+"4-Person Workstation",
+59000,
+65000,
+273671,
+1
+]
+],
+"hero": [
+20388126,
+30650069,
+295480
+],
+"middle": [
+22711217,
+36149083
+]
+},
+{
+"key": "decor",
+"name": "Shokher Ghor Decor",
+"tagline": "Vases, frames & decor pieces",
+"primary": "#9c6644",
+"accent": "#e9c46a",
+"cats": [
+"Vases",
+"Wall Decor",
+"Showpieces"
+],
+"catPhotos": [
+5793645,
+2062427,
+16968121
+],
+"products": [
+[
+"Ceramic Textured Vase",
+1290,
+1450,
+5793645,
+0
+],
+[
+"Glass Vase with Dried Flower",
+1850,
+null,
+5793657,
+0
+],
+[
+"Pampas Grass Bunch",
+950,
+null,
+9566051,
+0
+],
+[
+"Wicker Accent Chair",
+8500,
+null,
+16968121,
+2
+],
+[
+"Floral Arrangement",
+2250,
+null,
+18436011,
+2
+],
+[
+"Ceramic Figurine",
+1250,
+null,
+7359595,
+2
+],
+[
+"Wooden Tray Decor",
+1150,
+null,
+16411135,
+2
+],
+[
+"Framed Wall Art Set",
+2950,
+3250,
+2062427,
+1
+]
+],
+"hero": [
+5793645,
+5793657,
+9566051
+],
+"middle": [
+16968121,
+18436011
+]
+},
+{
+"key": "lighting",
+"name": "Alo Ghor Lighting",
+"tagline": "Chandeliers, pendants & lamps",
+"primary": "#b8860b",
+"accent": "#e9c46a",
+"cats": [
+"Chandeliers",
+"Pendant Lights",
+"Vintage"
+],
+"catPhotos": [
+9116521,
+35519453,
+30133148
+],
+"products": [
+[
+"Crystal Chandelier 8 Light",
+25500,
+28500,
+9116521,
+0
+],
+[
+"Grand Crystal Chandelier",
+65000,
+null,
+12024171,
+0
+],
+[
+"Modern Ring Chandelier",
+18500,
+null,
+28656088,
+0
+],
+[
+"Classic Gold Chandelier",
+32000,
+null,
+5768161,
+0
+],
+[
+"Hallway Pendant Light",
+7500,
+null,
+35519453,
+1
+],
+[
+"Black Iron Chandelier",
+15500,
+null,
+30133148,
+2
+],
+[
+"Vintage White Chandelier",
+19900,
+22000,
+11256573,
+2
+],
+[
+"Red Glass Pendant",
+6500,
+null,
+5531657,
+1
+]
+],
+"hero": [
+9116521,
+12024171,
+28656088
+],
+"middle": [
+5768161,
+35519453
+]
+},
+{
+"key": "kitchen",
+"name": "Ranna Shaj Kitchenware",
+"tagline": "Kitchen tools that make cooking easy",
+"primary": "#c1121f",
+"accent": "#e9c46a",
+"cats": [
+"Utensils",
+"Organizers",
+"Tools"
+],
+"catPhotos": [
+38848780,
+12181753,
+38848779
+],
+"products": [
+[
+"Black Nylon Utensil Set",
+1090,
+1250,
+38848780,
+0
+],
+[
+"Wooden Spoon Set (6 pcs)",
+650,
+null,
+7303783,
+0
+],
+[
+"Steel Hanging Utensil Rack",
+1450,
+null,
+12181753,
+1
+],
+[
+"Utensil Holder Ceramic",
+750,
+null,
+9475254,
+1
+],
+[
+"Wall Utensil Hanger",
+950,
+null,
+39557101,
+1
+],
+[
+"Kitchen Scissors",
+350,
+null,
+38848779,
+2
+],
+[
+"Whisk & Grater Combo",
+490,
+550,
+6996092,
+2
+],
+[
+"Silicone Spatula Set",
+890,
+null,
+3722564,
+0
+]
+],
+"hero": [
+38848780,
+7303783,
+12181753
+],
+"middle": [
+9475254,
+39557101
+]
+},
+{
+"key": "custom",
+"name": "Karigor Custom Furniture",
+"tagline": "Made-to-measure furniture by master carpenters",
+"primary": "#3e2c23",
+"accent": "#e9c46a",
+"cats": [
+"Wardrobes",
+"Shelves",
+"Made to Order"
+],
+"catPhotos": [
+37178416,
+33005110,
+6790031
+],
+"products": [
+[
+"Custom Wardrobe (per sq ft)",
+1450,
+null,
+37178416,
+0
+],
+[
+"Built-in Kitchen Cabinet (per ft)",
+3500,
+null,
+6790048,
+0
+],
+[
+"Book Shelf Custom",
+14500,
+null,
+33005110,
+1
+],
+[
+"TV Wall Unit",
+22000,
+24500,
+6790759,
+1
+],
+[
+"Design Consultation",
+1000,
+null,
+6790031,
+2
+],
+[
+"Wall Shelf Floating",
+3500,
+null,
+37663438,
+1
+],
+[
+"Solid Wood Door",
+18500,
+null,
+5691541,
+2
+],
+[
+"Hand Planed Dining Table",
+35000,
+null,
+11127339,
+2
+]
+],
+"hero": [
+37178416,
+6790048,
+33005110
+],
+"middle": [
+6790759,
+6790031
+]
+}
+]
+},
+{
+"key": "baby",
+"name": "Baby, Toys & Kids",
+"layout": "fresh",
+"font": "friendly",
+"niches": [
+{
+"key": "baby",
+"name": "Shishu Bazar",
+"tagline": "Everything for babies & kids",
+"primary": "#0f7a6c",
+"accent": "#ffb703",
+"cats": [
+"Baby Clothing",
+"Kids Fashion",
+"Feeding",
+"Baby Care",
+"Toys & Nursery"
+],
+"catPhotos": [
+29015875,
+15359689,
+6849544,
+41165,
+255514
+],
+"products": [
+[
+"Cotton Onesie Pack (3)",
+750,
+850,
+29015875,
+0
+],
+[
+"Newborn Romper",
+550,
+null,
+2083325,
+0
+],
+[
+"Striped Baby Set",
+790,
+null,
+34121887,
+0
+],
+[
+"Girls Yellow Dress",
+990,
+1150,
+15359689,
+1
+],
+[
+"Sequin Party Dress",
+1850,
+null,
+13624503,
+1
+],
+[
+"Floral Girls Dress",
+1050,
+null,
+15359602,
+1
+],
+[
+"Wooden Airplane Mobile",
+1250,
+null,
+255514,
+4
+],
+[
+"Reusable Cloth Diaper (3)",
+850,
+null,
+41165,
+3
+],
+[
+"Wooden Dinosaur Set",
+1150,
+null,
+3661261,
+4
+],
+[
+"Baby Bathrobe",
+890,
+null,
+20509002,
+3
+],
+[
+"Bottle Sterilizer",
+3450,
+null,
+6849544,
+2
+],
+[
+"Glass Feeding Bottle 120ml",
+550,
+null,
+3955393,
+2
+],
+[
+"White Wooden Crib",
+16900,
+18500,
+3875085,
+4
+],
+[
+"Baby Shampoo & Wash 400ml",
+490,
+550,
+20509000,
+3
+],
+[
+"Baby Lotion 200ml",
+450,
+null,
+20509001,
+3
+]
+],
+"hero": [
+29015875,
+15359689,
+374756
+],
+"middle": [
+2083325,
+34121887
+]
+},
+{
+"key": "babyclothing",
+"name": "Tuntuni Baby Wear",
+"tagline": "Soft cotton clothes for newborns",
+"primary": "#d4777b",
+"accent": "#ffb703",
+"cats": [
+"Onesies & Rompers",
+"Sets",
+"Winter"
+],
+"catPhotos": [
+29015875,
+34121887,
+7484842
+],
+"products": [
+[
+"Cotton Onesie Pack (3)",
+750,
+850,
+29015875,
+0
+],
+[
+"Newborn Romper",
+550,
+null,
+2083325,
+0
+],
+[
+"Onesie & Cap Set",
+650,
+null,
+32410090,
+0
+],
+[
+"Striped Baby Set",
+790,
+null,
+34121887,
+1
+],
+[
+"Baby Pajama Set",
+690,
+null,
+31380758,
+1
+],
+[
+"Cotton Suit & Bib Set",
+990,
+null,
+3875082,
+1
+],
+[
+"Baby Knit Sweater",
+890,
+null,
+7484842,
+2
+],
+[
+"Bear Hoodie",
+850,
+950,
+7973642,
+2
+]
+],
+"hero": [
+29015875,
+2083325,
+32410090
+],
+"middle": [
+34121887,
+31380758
+]
+},
+{
+"key": "kidsfashion",
+"name": "Kids Kingdom BD",
+"tagline": "Trendy outfits for boys & girls",
+"primary": "#e5177b",
+"accent": "#ffb703",
+"cats": [
+"Girls",
+"Boys",
+"Party Wear"
+],
+"catPhotos": [
+15359689,
+39373015,
+13624503
+],
+"products": [
+[
+"Girls Yellow Dress",
+990,
+1150,
+15359689,
+0
+],
+[
+"Sequin Party Dress",
+1850,
+null,
+13624503,
+2
+],
+[
+"Girls Pink Frock",
+1250,
+null,
+15359639,
+0
+],
+[
+"Floral Girls Dress",
+1050,
+null,
+15359602,
+0
+],
+[
+"Boys Panjabi Set",
+1450,
+null,
+39373015,
+1
+],
+[
+"Kids Winter Jacket",
+1950,
+null,
+9511985,
+2
+],
+[
+"Boys Denim Jacket",
+1490,
+1650,
+6261908,
+1
+],
+[
+"Boys Casual Set",
+1350,
+null,
+18472915,
+1
+]
+],
+"hero": [
+15359689,
+13624503,
+15359639
+],
+"middle": [
+15359602,
+39373015
+]
+},
+{
+"key": "feeding",
+"name": "Mamoni Feeding Care",
+"tagline": "BPA-free bottles & feeding essentials",
+"primary": "#2a9d8f",
+"accent": "#ffb703",
+"cats": [
+"Bottles",
+"Feeding Sets",
+"Accessories"
+],
+"catPhotos": [
+374756,
+5593121,
+8430572
+],
+"products": [
+[
+"Anti-colic Feeding Bottle 250ml",
+590,
+650,
+374756,
+0
+],
+[
+"Glass Feeding Bottle 120ml",
+550,
+null,
+3955393,
+0
+],
+[
+"Silicone Nipple (2 pcs)",
+250,
+null,
+11369287,
+0
+],
+[
+"Bottle Sterilizer",
+3450,
+null,
+6849544,
+0
+],
+[
+"Milk Powder Container",
+390,
+null,
+5593121,
+1
+],
+[
+"Bottle Brush Set",
+290,
+null,
+7282619,
+0
+],
+[
+"Baby Feeding Set (5 pcs)",
+890,
+990,
+38647499,
+1
+],
+[
+"Sippy Cup",
+450,
+null,
+8430572,
+2
+]
+],
+"hero": [
+374756,
+3955393,
+11369287
+],
+"middle": [
+6849544,
+5593121
+]
+},
+{
+"key": "babycare",
+"name": "Baby Care Point",
+"tagline": "Gentle baby skincare & toiletries",
+"primary": "#3a86a8",
+"accent": "#ffb703",
+"cats": [
+"Bath",
+"Skincare",
+"Hygiene"
+],
+"catPhotos": [
+20509000,
+38334623,
+32951000
+],
+"products": [
+[
+"Baby Shampoo & Wash 400ml",
+490,
+550,
+20509000,
+0
+],
+[
+"Baby Lotion 200ml",
+450,
+null,
+20509001,
+0
+],
+[
+"Baby Massage Oil",
+390,
+null,
+38334623,
+1
+],
+[
+"Baby Bathrobe",
+890,
+null,
+20509002,
+0
+],
+[
+"Soft Hooded Towel",
+650,
+null,
+32950999,
+0
+],
+[
+"Baby Wet Wipes (80 pcs)",
+220,
+null,
+32951000,
+2
+],
+[
+"Baby Care Gift Box",
+1650,
+1850,
+32951001,
+2
+],
+[
+"Diaper Rash Cream",
+350,
+null,
+12188428,
+2
+]
+],
+"hero": [
+20509000,
+20509001,
+38334623
+],
+"middle": [
+20509002,
+32950999
+]
+},
+{
+"key": "toys",
+"name": "Shikhi Toys",
+"tagline": "Wooden & learning toys",
+"primary": "#f06400",
+"accent": "#1f2937",
+"cats": [
+"Wooden Toys",
+"Learning",
+"Vehicles"
+],
+"catPhotos": [
+7269700,
+311268,
+10831693
+],
+"products": [
+[
+"Wooden Building Blocks (50)",
+1090,
+1250,
+7269700,
+0
+],
+[
+"Number Learning Blocks",
+850,
+null,
+311268,
+1
+],
+[
+"Wooden Animal Set",
+950,
+null,
+3661287,
+0
+],
+[
+"Wooden Dinosaur Set",
+1150,
+null,
+3661261,
+0
+],
+[
+"Wooden Vehicle Set",
+990,
+null,
+10831693,
+2
+],
+[
+"Shape Sorter",
+750,
+null,
+7269694,
+1
+],
+[
+"Train Track Set",
+2190,
+2450,
+15250000,
+2
+],
+[
+"Wooden Helicopter",
+650,
+null,
+3662712,
+2
+]
+],
+"hero": [
+7269700,
+311268,
+3661287
+],
+"middle": [
+3661261,
+10831693
+]
+},
+{
+"key": "diaper",
+"name": "Diaper Ghor",
+"tagline": "Diapers, wipes & daily essentials",
+"primary": "#5e60ce",
+"accent": "#ffb703",
+"cats": [
+"Diapers",
+"Cloth Diapers",
+"Essentials"
+],
+"catPhotos": [
+32950998,
+41165,
+32951001
+],
+"products": [
+[
+"Baby Diaper Belt M (50 pcs)",
+1250,
+1350,
+32950998,
+0
+],
+[
+"Baby Diaper Pant L (42 pcs)",
+1450,
+null,
+32951004,
+0
+],
+[
+"Newborn Diaper (40 pcs)",
+990,
+null,
+5889959,
+0
+],
+[
+"Reusable Cloth Diaper (3)",
+850,
+null,
+41165,
+1
+],
+[
+"Diaper Bag Backpack",
+2250,
+null,
+32951001,
+2
+],
+[
+"Changing Mat",
+650,
+null,
+7491332,
+2
+],
+[
+"Diaper Storage Basket",
+690,
+750,
+6849268,
+2
+],
+[
+"Cloth Diaper Inserts (5)",
+550,
+null,
+30344708,
+1
+]
+],
+"hero": [
+32950998,
+32951004,
+5889959
+],
+"middle": [
+41165,
+32951001
+]
+},
+{
+"key": "nursery",
+"name": "Dolna Nursery",
+"tagline": "Soft, safe and comfortable for little ones",
+"primary": "#7b6d8d",
+"accent": "#ffb703",
+"cats": [
+"Cribs & Cots",
+"Bedding",
+"Decor"
+],
+"catPhotos": [
+3875085,
+4964488,
+255514
+],
+"products": [
+[
+"White Wooden Crib",
+16900,
+18500,
+3875085,
+0
+],
+[
+"Baby Cot with Storage",
+22500,
+null,
+3958952,
+0
+],
+[
+"Teddy Bear Crib Mobile",
+1450,
+null,
+54547,
+0
+],
+[
+"Wooden Airplane Mobile",
+1250,
+null,
+255514,
+2
+],
+[
+"Nursery Rocking Chair",
+14500,
+null,
+4469192,
+0
+],
+[
+"Knitted Elephant Toy",
+650,
+null,
+4886896,
+2
+],
+[
+"Crib Bedding Set",
+2450,
+null,
+4886923,
+0
+],
+[
+"Elephant Blanket",
+890,
+990,
+4964488,
+1
+]
+],
+"hero": [
+3875085,
+3958952,
+54547
+],
+"middle": [
+255514,
+4469192
+]
+}
+]
+}
+]

@@ -1,23 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title %> · <%= config.platformName %> Super Admin</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/public/css/admin.css"><style>:root{--brand:#7c3aed}</style></head><body>
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>"><style>:root{--brand:#7c3aed}</style></head><body>
 <% const N=(p)=> (nav===p || (p!=='/' && nav.startsWith(p))) ? 'on' : ''; %>
 <div class="app"><aside class="side" id="side">
 <div class="brand"><i>K</i><%= config.platformName %> <span style="font-size:11px;color:#a78bfa">SUPER</span></div>
-<a class="<%= N('/') %>" href="/superadmin">📊 Overview</a>
-<a class="<%= N('/tenants') %>" href="/superadmin/tenants">🏬 Stores</a>
-<a class="<%= N('/payments') %>" href="/superadmin/payments">💳 Payments <% if (badges.pay) { %><span class="badge"><%= badges.pay %></span><% } %></a>
-<a class="<%= N('/plans') %>" href="/superadmin/plans">📦 Plans & quotas</a>
-<a class="<%= N('/themes') %>" href="/superadmin/themes">🎨 Themes</a>
-<a class="<%= N('/domains') %>" href="/superadmin/domains">🌐 Domains <% if (badges.dom) { %><span class="badge"><%= badges.dom %></span><% } %></a>
-<a class="<%= N('/usage') %>" href="/superadmin/usage">💾 Usage & resources</a>
+<a class="<%= N('/') %>" href="/superadmin"><i class="ico i-layout-dashboard"></i> Overview</a>
+<a class="<%= N('/tenants') %>" href="/superadmin/tenants"><i class="ico i-building-2"></i> Stores</a>
+<a class="<%= N('/payments') %>" href="/superadmin/payments"><i class="ico i-credit-card"></i> Payments <% if (badges.pay) { %><span class="badge"><%= badges.pay %></span><% } %></a>
+<a class="<%= N('/plans') %>" href="/superadmin/plans"><i class="ico i-package"></i> Plans & quotas</a>
+<a class="<%= N('/themes') %>" href="/superadmin/themes"><i class="ico i-palette"></i> Themes</a>
+<a class="<%= N('/transfer') %>" href="/superadmin/transfer"><i class="ico i-arrow-up-down"></i> Copy / move data</a><a class="<%= N('/domains') %>" href="/superadmin/domains"><i class="ico i-globe"></i> Domains <% if (badges.dom) { %><span class="badge"><%= badges.dom %></span><% } %></a>
+<a class="<%= N('/usage') %>" href="/superadmin/usage"><i class="ico i-hard-drive"></i> Usage & resources</a>
 <div class="grp">Communication</div>
-<a class="<%= N('/support') %>" href="/superadmin/support">💬 Support <% if (badges.tick) { %><span class="badge"><%= badges.tick %></span><% } %></a>
-<a class="<%= N('/announcements') %>" href="/superadmin/announcements">📣 Announcements & SMS</a>
+<a class="<%= N('/support') %>" href="/superadmin/support"><i class="ico i-message-circle"></i> Support <% if (badges.tick) { %><span class="badge"><%= badges.tick %></span><% } %></a>
+<a class="<%= N('/announcements') %>" href="/superadmin/announcements"><i class="ico i-megaphone"></i> Announcements & SMS</a>
 <div class="grp">Security</div>
-<a class="<%= N('/security') %>" href="/superadmin/security">🛡️ Security center</a>
-<a class="<%= N('/audit') %>" href="/superadmin/audit">🕑 Audit log</a>
-<a class="<%= N('/settings') %>" href="/superadmin/settings">⚙️ Platform settings</a>
+<a class="<%= N('/security') %>" href="/superadmin/security"><i class="ico i-shield"></i> Security center</a>
+<a class="<%= N('/audit') %>" href="/superadmin/audit"><i class="ico i-history"></i> Audit log</a>
+<a class="<%= N('/settings') %>" href="/superadmin/settings"><i class="ico i-settings"></i> Platform settings</a>
 <form method="post" action="/superadmin/logout" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gray" style="width:100%">Log out (<%= sadmin.name %>)</button></form>
 </aside><main class="main">
-<div class="top"><div class="flex"><button class="btn gray hamb" onclick="document.getElementById('side').classList.toggle('open')">☰</button><h1><%= title %></h1></div><div class="flex"><span class="pill"><%= sadmin.role %></span><a class="btn gray" href="/" target="_blank">Website ↗</a></div></div>
+<div class="top"><div class="flex"><button class="btn gray hamb" data-act="side"><i class="ico i-menu"></i></button><h1><%= title %></h1></div><div class="flex"><span class="pill"><%= sadmin.role %></span><a class="btn gray" href="/" target="_blank">Website <i class="ico i-external-link"></i></a></div></div>
 <% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

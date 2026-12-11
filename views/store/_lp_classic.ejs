@@ -1,0 +1,16 @@
+<section class="landing-hero">
+  <div class="wrap">
+    <div>
+      <% if (off) { %><span class="tag"><%= t('off_limited',{n:off}) %></span><% } %>
+      <h1 style="margin-top:12px"><%= theme.heroCustom ? L(theme.hero,'title') : L(p,'name') %></h1>
+      <p style="font-size:18px" class="muted"><%= L(p,'short_desc') || L(theme.hero,'subtitle') %></p>
+      <div class="price" style="margin:16px 0"><b style="font-size:36px"><%= money(fp) %></b><% if (off) { %><s style="font-size:20px"><%= money(p.price) %></s><% } %></div>
+      <% if (p.flash_ends_at && new Date(p.flash_ends_at)>new Date()) { %><div class="flash" style="display:inline-flex;gap:12px;align-items:center;padding:10px 16px;margin-bottom:16px"><b><%= t('offer_ends') %></b><div class="timer" data-countdown="<%= new Date(p.flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div><% } %>
+      <div><a class="btn lg" href="#order"><%= t('order_now_cod') %></a></div>
+      <% if (p.track_stock && p.stock>0 && p.stock<=p.low_stock_at) { %><p class="stockline" style="font-size:15px;margin-top:12px"><%= t('only_left_stock',{n:p.stock}) %></p><% } %>
+    </div>
+    <div class="gallery"><div class="main"><img id="mainImg" src="<%= imgs[0] %>" alt="<%= L(p,'name') %>"></div>
+      <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt=""><% }) %></div><% } %>
+      <%- include('_videos', { vids: p.videos||[] }) %></div>
+  </div>
+</section>

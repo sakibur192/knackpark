@@ -1,11 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin login · <%= store.store_name %></title>
-<link rel="stylesheet" href="/public/css/admin.css"><style>:root{--brand:<%= theme.colors.primary %>}body{display:flex;align-items:center;justify-content:center;min-height:100vh}</style></head>
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>"><style>:root{--brand:<%= theme.colors.primary %>}body{display:flex;align-items:center;justify-content:center;min-height:100vh}</style></head>
 <body><form method="post" action="<%= base %>/admin/login" class="card" style="width:380px;max-width:92vw;padding:28px">
 <input type="hidden" name="_csrf" value="<%= csrf %>">
 <h1 style="margin-bottom:4px"><%= store.store_name %></h1><p class="muted" style="margin-top:0">Admin dashboard login</p>
-<% if (error) { %><div class="flash err"><%= error %></div><% } %>
-<label>Email</label><input name="email" type="email" required autofocus>
-<label>Password</label><input name="password" type="password" required>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %><% if (locals.expired) { %><div class="flash err">You were logged out after a long time without activity.</div><% } %>
+<% const DM = tenant.is_demo && locals.demoFill; %><% if (tenant.is_demo) { %><div class="flash ok">Demo dashboard: <b>demo@knackpark.com</b> / <b>demo1234</b>. You can look at everything; saving is switched off.</div><% } %>
+<label>Email</label><input name="email" type="email" required autofocus value="<%= DM ? 'demo@knackpark.com' : '' %>">
+<label>Password</label><input name="password" type="password" required value="<%= DM ? 'demo1234' : '' %>">
 <button class="btn" style="width:100%;justify-content:center;margin-top:16px;padding:12px">Log in</button>
 <p class="muted" style="font-size:12px;text-align:center;margin-top:14px">Forgot password? Reset it at <a href="https://<%= config.platformDomain %>/forgot" style="text-decoration:underline"><%= config.platformDomain %>/forgot</a></p>
 </form></body></html>

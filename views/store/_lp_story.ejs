@@ -1,0 +1,3 @@
+<section class="lp-story-hero" style="background-image:url('<%= imgs[0] %>')"><div class="shade"></div><div class="wrap"><div class="in">
+  <h1><%= theme.heroCustom ? L(theme.hero,'title') : L(p,'name') %></h1><p><%= L(p,'short_desc') || L(theme.hero,'subtitle') %></p><%- include('_lp_price') %><a class="btn lg" href="#order"><%= t('order_now_cod') %> <i class="ico i-arrow-right"></i></a></div></div></section>
+<% imgs.slice(1,4).forEach((u,i)=>{ %><section class="block lp-story-row <%= i%2?'rev':'' %>"><div class="wrap"><img src="<%= u %>" alt="" loading="lazy"><div><h2><%= [t('original'), t('home_delivery'), t('cod')][i] %></h2><p class="muted"><%= [t('quality_checked'), t('all_bd'), t('check_then_pay')][i] %></p></div></div></section><% }) %>

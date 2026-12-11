@@ -1,0 +1,17 @@
+<% /* slides: banners with image; kind: hero|middle|strip */ const _k = locals.kind || 'hero'; const _sp = ((theme.opts||{}).slider_speed||5)*1000; %>
+<% if ((slides||[]).length) { %>
+<div class="slider s-<%= _k %>" data-slider data-speed="<%= _sp %>" aria-roledescription="carousel">
+  <div class="track">
+  <% slides.forEach((b,i)=>{ const href = b.link && b.link.startsWith('/') ? base + b.link : (b.link || base+'/shop'); const T1=L(b,'title'), T2=L(b,'subtitle'); %>
+    <a class="slide<%= i===0?' on':'' %>" href="<%= href %>" <%= i?'aria-hidden=true tabindex=-1':'' %>>
+      <img src="<%= b.image %>" <% if (srcset(b.image)) { %>srcset="<%= srcset(b.image) %>" sizes="100vw"<% } %> alt="<%= T1||'' %>" <%- i===0 && _k==='hero' ? 'fetchpriority="high"' : 'loading="lazy"' %> decoding="async">
+      <% if (T1 || T2) { %><div class="cap"><div class="wrap"><div class="capin"><% if (T1) { %><h2><%= T1 %></h2><% } %><% if (T2) { %><p><%= T2 %></p><% } %><% if (_k!=='strip') { %><span class="btn alt"><%= L(theme.hero,'cta') || t('shop_now') %> <i class="ico i-arrow-right"></i></span><% } %></div></div></div><% } %>
+    </a>
+  <% }) %>
+  </div>
+  <% if (slides.length>1) { %>
+  <button class="arr prev" type="button" aria-label="Previous"><i class="ico i-chevron-left"></i></button><button class="arr next" type="button" aria-label="Next"><i class="ico i-chevron-right"></i></button>
+  <div class="dots"><% slides.forEach((b,i)=>{ %><button type="button" class="<%= i===0?'on':'' %>" aria-label="Slide <%= i+1 %>"></button><% }) %></div>
+  <% } %>
+</div>
+<% } %>

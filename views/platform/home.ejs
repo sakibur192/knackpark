@@ -1,12 +1,12 @@
 <%- include('_head') %>
 <section class="hero"><div class="wrap hero-grid"><div>
-  <span class="pill">🇧🇩 Built for Bangladeshi online sellers · English + বাংলা</span>
+  <span class="pill">Built for Bangladeshi online sellers · English + বাংলা</span>
   <h1>Your complete online store,<br><span>live in 5 minutes.</span></h1>
   <p>Pick one of <%= themeCount %> ready designs, add your products, and start taking orders with cash on delivery, bKash, Nagad, courier booking and Meta Pixel — all from your phone.</p>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px"><a class="btn lg" href="/signup">Create my store</a><a class="btn ghost lg" href="/themes">See <%= themeCount %> themes</a></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px"><a class="btn lg" href="/signup">Create my store</a><a class="btn ghost lg" href="/demo">See a live demo</a></div>
   <p class="muted" style="font-size:15px;margin-top:16px" >From ৳<%= plans.length ? Math.min(...plans.map(p=>Number(p.price))) : 499 %>/month · monthly, 3-month and yearly plans<%= ps.trial_days>0 ? ' · free trial' : '' %> · No coding</p></div>
-  <div class="mock"><div class="bar"><i></i><i></i><i></i></div><div class="head">Glow Beauty <span>বাংলা | EN</span></div>
-    <div class="grid"><% [['Matte Lipstick','৳553','d81b60','f48fb1'],['Vitamin C Serum','৳1,063','00897b','b2dfdb'],['Dhakai Jamdani Saree','৳5,525','8b1e3f','d4a017'],['AMOLED Smartwatch','৳4,242','00695c','69f0ae'],['Sundarban Honey 1kg','৳808','bf6c00','5d4037'],['Leather Tote Bag','৳2,465','3e2723','d7a86e']].forEach(([n,pr,c,c2])=>{ %><div><img src="/ph/x.svg?t=<%= encodeURIComponent(n) %>&c=<%= c %>&c2=<%= c2 %>" alt=""><p><%= n %><b><%= pr %></b></p></div><% }) %></div></div>
+  <div class="mock"><div class="bar"><i></i><i></i><i></i></div><div class="head">Rangdhanu Fashion <span>বাংলা | EN</span></div>
+    <div class="grid"><% [['Dhakai Jamdani Saree','৳7,900',7920188],['Low pH Gel Cleanser','৳1,150',16008945],['Leather Shoulder Bag','৳2,550',7953286],['TWS Pro Earbuds','৳1,650',3921827],['Chocolate Birthday Cake','৳950',7330772],['Steel Chronograph Watch','৳4,450',190819]].forEach(([n,pr,id])=>{ %><div><img src="https://images.pexels.com/photos/<%= id %>/pexels-photo-<%= id %>.jpeg?auto=compress&cs=tinysrgb&w=300" alt="<%= n %>" loading="lazy" style="object-fit:cover;aspect-ratio:1"><p><%= n %><b><%= pr %></b></p></div><% }) %></div></div>
 </div></section>
 <section><div class="wrap">
   <h2 class="center">How it works</h2>
@@ -15,17 +15,18 @@
 <section style="background:#f8fafc"><div class="wrap">
   <h2 class="center">Everything you need to sell online</h2>
   <div class="grid3" style="margin-top:28px">
-    <div class="feature"><div class="ic">🛡️</div><h3>Fake-order protection</h3><p class="muted">Return history check, OTP, order limits per phone and blacklist.</p></div>
-    <div class="feature"><div class="ic">🚚</div><h3>Courier in one click</h3><p class="muted">Steadfast, Pathao and RedX booking with tracking numbers saved on the order.</p></div>
-    <div class="feature"><div class="ic">📈</div><h3>Meta Pixel + Conversion API</h3><p class="muted">Accurate tracking for your Facebook ads, plus TikTok Pixel and Google Analytics.</p></div>
-    <div class="feature"><div class="ic">🛒</div><h3>Abandoned cart recovery</h3><p class="muted">See who left without buying and call them to close the sale.</p></div>
-    <div class="feature"><div class="ic">💰</div><h3>Profit & loss reports</h3><p class="muted">Daily, monthly and yearly sales, best sellers and top customers.</p></div>
-    <div class="feature"><div class="ic">🎨</div><h3><%= themeCount %> themes</h3><p class="muted">Your own colors, fonts, logo, banners and sections. Switch theme without losing data.</p></div>
-    <div class="feature"><div class="ic">🌐</div><h3>Your own domain</h3><p class="muted">Connect yourshop.com with two DNS records. SSL is automatic.</p></div>
-    <div class="feature"><div class="ic">🏷️</div><h3>Discounts & coupons</h3><p class="muted">Percent, fixed, cashback, flash sale timers, site-wide sale in one click.</p></div>
-    <div class="feature"><div class="ic">👥</div><h3>Staff accounts</h3><p class="muted">Give your team access with their own permissions. Every action is logged.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-shield"></i></div><h3>Fake-order protection</h3><p class="muted">Return history check, OTP, order limits per phone and blacklist.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-truck"></i></div><h3>Courier in one click</h3><p class="muted">Steadfast, Pathao and RedX booking with tracking numbers saved on the order.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-trending-up"></i></div><h3>Meta Pixel + Conversion API</h3><p class="muted">Accurate tracking for your Facebook ads, plus TikTok Pixel and Google Analytics.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-shopping-cart"></i></div><h3>Abandoned cart recovery</h3><p class="muted">See who left without buying and call them to close the sale.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-wallet"></i></div><h3>Profit & loss reports</h3><p class="muted">Daily, monthly and yearly sales, best sellers and top customers.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-palette"></i></div><h3><%= themeCount %> themes</h3><p class="muted">Your own colors, fonts, logo, banners and sections. Switch theme without losing data.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-globe"></i></div><h3>Your own domain</h3><p class="muted">Connect yourshop.com with two DNS records. SSL is automatic.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-tag"></i></div><h3>Discounts & coupons</h3><p class="muted">Percent, fixed, cashback, flash sale timers, site-wide sale in one click.</p></div>
+    <div class="feature"><div class="ic"><i class="ico i-users"></i></div><h3>Staff accounts</h3><p class="muted">Give your team access with their own permissions. Every action is logged.</p></div>
   </div>
 </div></section>
+<section style="background:#0f172a;color:#fff"><div class="wrap center"><h2 style="color:#fff">Try it before you sign up</h2><p style="opacity:.8">Two real demo stores with their dashboards. Look at everything; changes are switched off.</p><div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px"><a class="btn lg" href="/demo">Open the demos</a></div></div></section>
 <section><div class="wrap">
   <h2 class="center">Popular themes</h2>
   <div class="themes" style="margin-top:24px"><% featured.forEach(t=>{ %><%- include('_theme', { t }) %><% }) %></div>

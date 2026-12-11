@@ -1,6 +1,7 @@
 <%- include('_head') %>
 <div class="wrap">
   <div class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <%= title %></div>
+  <% if ((locals.slides||[]).length && page===1) { %><div style="margin-bottom:18px"><%- include('_slider', { slides: locals.slides, kind: 'strip' }) %></div><% } %>
   <div class="shop">
     <aside class="filters">
       <h4><%= t('categories') %></h4>
@@ -19,7 +20,7 @@
       <div class="sec-head" style="justify-content:space-between;flex-direction:row">
         <h2 style="font-size:24px"><%= title %> <span class="muted" style="font-size:15px">(<%= num(total) %>)</span></h2>
         <form method="get"><% Object.entries(query).filter(([k])=>k!=='sort'&&k!=='page').forEach(([k,v])=>{ %><input type="hidden" name="<%= k %>" value="<%= v %>"><% }) %>
-          <select name="sort" onchange="this.form.submit()" style="width:auto"><option value="new" <%= sort==='new'?'selected':'' %>><%= t('newest') %></option><option value="popular" <%= sort==='popular'?'selected':'' %>><%= t('best_selling') %></option><option value="low" <%= sort==='low'?'selected':'' %>><%= t('price_low') %></option><option value="high" <%= sort==='high'?'selected':'' %>><%= t('price_high') %></option><option value="name" <%= sort==='name'?'selected':'' %>><%= t('name') %></option></select>
+          <select name="sort" data-autosubmit style="width:auto"><option value="new" <%= sort==='new'?'selected':'' %>><%= t('newest') %></option><option value="popular" <%= sort==='popular'?'selected':'' %>><%= t('best_selling') %></option><option value="low" <%= sort==='low'?'selected':'' %>><%= t('price_low') %></option><option value="high" <%= sort==='high'?'selected':'' %>><%= t('price_high') %></option><option value="name" <%= sort==='name'?'selected':'' %>><%= t('name') %></option></select>
         </form>
       </div>
       <% if (!products.length) { %><div class="panel" style="text-align:center;padding:50px"><h3><%= t('no_products') %></h3><p class="muted"><%= t('try_another') %></p></div><% } %>

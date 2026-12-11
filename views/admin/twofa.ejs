@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two-factor login</title>
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><style>:root{--brand:<%= theme.colors.primary %>}body{display:flex;align-items:center;justify-content:center;min-height:100vh}</style></head>
+<body><form method="post" action="<%= base %>/admin/2fa" class="card" style="width:380px;max-width:92vw;padding:28px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<h1><i class="ico i-fingerprint"></i> Two-factor login</h1><p class="muted">Open your authenticator app and enter the 6-digit code for <%= store.store_name %>.</p>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %>
+<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus style="font-size:24px;letter-spacing:6px;text-align:center">
+<button class="btn" style="width:100%;justify-content:center;margin-top:14px;padding:12px">Verify</button></form></body></html>
