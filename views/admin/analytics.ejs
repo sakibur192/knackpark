@@ -3,11 +3,9 @@
    const W=900,H=220,P=30; const mx=Math.max(1,...asc.map(d=>d.visitors)); const mo=Math.max(1,...asc.map(d=>d.orders)); const step=asc.length>1?(W-P*2)/(asc.length-1):0;
    const line=(k,m)=>asc.map((d,i)=>`${(P+i*step).toFixed(1)},${(H-P-(d[k]/m)*(H-P*2)).toFixed(1)}`).join(' ');
    const fmtD=(s)=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'}); %>
-<form class="flex noprint" style="margin-bottom:14px">
-  <% [['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['30d','Last 30 days'],['month','This month'],['90d','Last 90 days']].forEach(([k,l])=>{ %><a class="btn <%= range===k?'':'gray' %> sm" href="?range=<%= k %>"><%= l %></a><% }) %>
-  <span class="muted" style="margin-left:8px">From</span><input type="date" name="from" value="<%= from %>" style="width:150px"><span class="muted">to</span><input type="date" name="to" value="<%= to %>" style="width:150px"><button class="btn gray sm">Show</button>
-  <a class="btn gray sm" href="?from=<%= from %>&to=<%= to %>&export=1"><i class="ico i-download"></i> CSV</a>
-</form>
+<%- include('../partials/range', { R, keep: query }) %>
+<div class="flex noprint" style="justify-content:flex-end;margin:-6px 0 10px"><a class="btn gray sm" href="?from=<%= from %>&to=<%= to %>&export=1"><i class="ico i-download"></i> CSV</a></div>
+<p class="muted noprint" style="font-size:12px">Visitor numbers are counted per day. For hourly sales and orders, open the Dashboard or Reports with "Today".</p>
 <div class="stats">
   <div class="stat"><div class="l"><i class="ico i-users"></i> Visitors</div><div class="v"><%= tot.visitors.toLocaleString() %></div><div class="s"><%= tot.views.toLocaleString() %> page views</div></div>
   <div class="stat"><div class="l"><i class="ico i-eye"></i> Product views</div><div class="v"><%= tot.product_views.toLocaleString() %></div></div>

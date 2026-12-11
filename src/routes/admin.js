@@ -8,9 +8,11 @@ const mw = require('../middleware');
 const platform = require('../services/platform');
 const provision = require('../services/provision');
 const domains = require('../services/domains');
-const { upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, readUpload } = require('../services/uploads');
+const { savePlatformImage, deletePlatformImage, upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, readUpload } = require('../services/uploads');
 const sharpLib = (() => { try { return require('sharp'); } catch (_) { return null; } })();
-const { bookCourier, steadfastStatus, trackingUrl, sendSms } = require('../services/integrations');
+const { sendSms } = require('../services/integrations');
+const couriersSvc = require('../services/couriers');
+const { trackingUrl } = couriersSvc;
 const { THEMES, THEME_MAP, CATEGORIES, FONTS } = require('../themes');
 const U = require('../util');
 
@@ -64,7 +66,8 @@ r.get('/sso', async (req, res, next) => {
       if (err) return next(err);
       req.session.tuser = { id: t.user_id, tenant_id: t.tenant_id, impersonatedBy: t.impersonated_by };
       U.audit(req, { tenantId: T(req), actorType: t.impersonated_by ? 'super' : 'tenant', actorId: t.impersonated_by || t.user_id, action: t.impersonated_by ? 'super.login_as' : 'login.sso' });
-      res.go('/admin' + (req.query.welcome ? '?welcome=1' : ''));
+      const nx = String(req.query.next || '');
+      res.go(/^\/admin(\/[a-z0-9/-]*)?(\?[a-z0-9=&_-]*)?$/i.test(nx) ? nx : '/admin' + (req.query.welcome ? '?welcome=1' : ''));
     });
   } catch (e) { next(e); }
 });
@@ -124,26 +127,41 @@ r.use(async (req, res, next) => {
 });
 
 // ---------------- dashboard ----------------
+const GOOD = "status NOT IN ('cancelled','returned')";
+async function periodStats(req, R) {
+  const tid = T(req);
+  const one = async (from, to) => {
+    const p = [tid]; const w = U.rangeSql('created_at', { from, to }, p);
+    return req.tdb.one(`SELECT count(*)::int orders, count(*) FILTER (WHERE ${GOOD})::int good, COALESCE(sum(total) FILTER (WHERE ${GOOD}),0)::float sales,
+        COALESCE(sum(total - delivery_charge - cost_total) FILTER (WHERE ${GOOD}),0)::float profit, COALESCE(avg(total) FILTER (WHERE ${GOOD}),0)::float aov,
+        count(*) FILTER (WHERE status='delivered')::int delivered, count(*) FILTER (WHERE status IN ('returned','cancelled'))::int bad, count(*) FILTER (WHERE status='pending')::int pending,
+        count(DISTINCT phone)::int customers FROM orders WHERE tenant_id=$1 AND ${w}`, p);
+  };
+  const [cur, prev] = await Promise.all([one(R.from, R.to), one(R.prev[0], R.prev[1])]);
+  const exp = req.ctx.features.expenses ? (await req.tdb.one(`SELECT COALESCE(sum(amount),0)::float v FROM expenses WHERE tenant_id=$1 AND day BETWEEN $2::date AND $3::date`, [tid, R.from, R.to])).v : 0;
+  const vis = await req.tdb.one('SELECT COALESCE(sum(visitors),0)::int v FROM analytics_daily WHERE tenant_id=$1 AND day BETWEEN $2 AND $3', [tid, R.from, R.to]);
+  return { cur, prev, expenses: exp, visitors: vis.v };
+}
 r.get('/', async (req, res, next) => {
   try {
     const tid = T(req);
-    const sum = (where) => req.tdb.one(`SELECT COALESCE(sum(total),0)::float total, count(*)::int n, COALESCE(sum(total - delivery_charge - cost_total),0)::float profit
-      FROM orders WHERE tenant_id=$1 AND status NOT IN ('cancelled','returned') AND ${where}`, [tid]);
-    const [today, month, year, byStatus, recent, low, best, abandoned, daily, usage] = await Promise.all([
-      sum(`created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Dhaka') AT TIME ZONE 'Asia/Dhaka'`),
-      sum(`created_at >= date_trunc('month', now())`),
-      sum(`created_at >= date_trunc('year', now())`),
-      req.tdb.q('SELECT status, count(*)::int n FROM orders WHERE tenant_id=$1 GROUP BY status', [tid]),
+    const R = U.dateRange(req, 'today');
+    const rp = [tid]; const rw = U.rangeSql('o.created_at', R, rp);
+    const [st, series, byStatus, bySource, recent, low, best, abandoned, usage, pendingNow] = await Promise.all([
+      periodStats(req, R),
+      U.series(req.tdb, { table: 'orders', where: 'tenant_id=$1', params: [tid], values: { sales: `sum(total) FILTER (WHERE ${GOOD})`, n: 'count(*)' }, r: R }),
+      req.tdb.q(`SELECT status, count(*)::int n FROM orders o WHERE tenant_id=$1 AND ${rw} GROUP BY status`, rp),
+      req.tdb.q(`SELECT COALESCE(source,'website') s, count(*)::int n, COALESCE(sum(total),0)::float total FROM orders o WHERE tenant_id=$1 AND ${rw} GROUP BY 1 ORDER BY 2 DESC`, rp),
       req.tdb.q('SELECT * FROM orders WHERE tenant_id=$1 ORDER BY id DESC LIMIT 8', [tid]),
       req.tdb.q(`SELECT id,name,stock,low_stock_at FROM products WHERE tenant_id=$1 AND track_stock AND stock <= low_stock_at AND status='active' ORDER BY stock LIMIT 8`, [tid]),
       req.tdb.q(`SELECT i.name, sum(i.qty)::int qty, sum(i.qty*i.price)::float amount FROM order_items i JOIN orders o ON o.id=i.order_id AND o.tenant_id=i.tenant_id
-        WHERE i.tenant_id=$1 AND o.status NOT IN ('cancelled','returned') AND o.created_at > now() - interval '30 days' GROUP BY i.name ORDER BY qty DESC LIMIT 5`, [tid]),
-      req.tdb.one(`SELECT count(*)::int n FROM abandoned_carts WHERE tenant_id=$1 AND NOT recovered AND updated_at > now() - interval '7 days'`, [tid]),
-      req.tdb.q(`SELECT to_char(d, 'DD Mon') AS day, COALESCE(sum(o.total),0)::float total FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') d
-        LEFT JOIN orders o ON o.tenant_id=$1 AND date_trunc('day', o.created_at)=d AND o.status NOT IN ('cancelled','returned') GROUP BY d ORDER BY d`, [tid]),
-      platform.usage(req.tenant)
+        WHERE i.tenant_id=$1 AND o.${GOOD} AND ${rw} GROUP BY i.name ORDER BY qty DESC LIMIT 6`, rp),
+      req.tdb.one(`SELECT count(*)::int n, COALESCE(sum(total),0)::float v FROM abandoned_carts o WHERE tenant_id=$1 AND NOT recovered AND ${rw.replace(/o\.created_at/g, 'o.updated_at')}`, rp),
+      platform.usage(req.tenant),
+      req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND status='pending'`, [tid])
     ]);
-    res.render('admin/dashboard', { title: 'Dashboard', today, month, year, byStatus: Object.fromEntries(byStatus.rows.map((x) => [x.status, x.n])), recent: recent.rows, low: low.rows, best: best.rows, abandoned: abandoned.n, daily: daily.rows, usage, welcome: !!req.query.welcome });
+    res.render('admin/dashboard', { title: 'Dashboard', R, st, series, byStatus: Object.fromEntries(byStatus.rows.map((x) => [x.status, x.n])), bySource: bySource.rows, recent: recent.rows, low: low.rows, best: best.rows,
+      abandoned, usage, pendingNow: pendingNow.n, welcome: !!req.query.welcome, query: req.query });
   } catch (e) { next(e); }
 });
 
@@ -545,31 +563,94 @@ r.post('/inventory/adjust', mw.perm('products'), async (req, res, next) => {
 });
 
 // ---------------- orders ----------------
+const SOURCES = ['website', 'facebook', 'messenger', 'whatsapp', 'instagram', 'tiktok', 'google', 'youtube', 'phone', 'shop', 'other'];
+const CALL_STATUSES = { '': '—', called_ok: 'Called — confirmed', no_answer: 'No answer', busy: 'Busy / call later', switched_off: 'Phone off', wrong_number: 'Wrong number', not_interested: 'Not interested', fake: 'Fake order' };
+const secretsOf = async (req) => U.decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [T(req)])).secrets);
+function orderFilters(req) {
+  const R = U.dateRange(req, 'all');
+  const params = [T(req)]; const where = ['tenant_id=$1'];
+  const q = req.query;
+  if (q.status) { params.push(q.status); where.push(`status=$${params.length}`); }
+  if (q.q) { params.push('%' + q.q + '%'); where.push(`(order_no ILIKE $${params.length} OR phone ILIKE $${params.length} OR name ILIKE $${params.length} OR tracking_code ILIKE $${params.length} OR address ILIKE $${params.length})`); }
+  if (q.courier === 'none') where.push('courier IS NULL'); else if (q.courier) { params.push(q.courier); where.push(`courier=$${params.length}`); }
+  if (q.pay) { params.push(q.pay); where.push(`payment_method=$${params.length}`); }
+  if (q.pstatus) { params.push(q.pstatus); where.push(`payment_status=$${params.length}`); }
+  if (q.source) { params.push(q.source); where.push(`source=$${params.length}`); }
+  if (q.district) { params.push(q.district); where.push(`district=$${params.length}`); }
+  if (q.call) { params.push(q.call); where.push(`call_status=$${params.length}`); }
+  if (q.risk) where.push('risk_score >= 40');
+  if (q.cod === 'pending') where.push(`status='delivered' AND payment_method='cod' AND NOT cod_received`);
+  if (q.mine) { params.push(req.user.id); where.push(`assigned_to=$${params.length}`); }
+  if (R.key !== 'all') where.push(U.rangeSql('created_at', R, params));
+  return { R, params, where: where.join(' AND ') };
+}
 r.get('/orders', mw.perm('orders'), async (req, res, next) => {
   try {
-    const tid = T(req); const { page, limit, offset } = U.paginate(req, 30);
-    const params = [tid]; const where = ['tenant_id=$1'];
-    if (req.query.status) { params.push(req.query.status); where.push(`status=$${params.length}`); }
-    if (req.query.q) { params.push('%' + req.query.q + '%'); where.push(`(order_no ILIKE $${params.length} OR phone ILIKE $${params.length} OR name ILIKE $${params.length})`); }
-    if (req.query.from) { params.push(req.query.from); where.push(`created_at >= $${params.length}::date`); }
-    if (req.query.to) { params.push(req.query.to); where.push(`created_at < $${params.length}::date + 1`); }
-    if (req.query.risk) where.push('risk_score >= 40');
-    const total = (await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE ${where.join(' AND ')}`, params)).n;
+    const tid = T(req); const { page, limit, offset } = U.paginate(req, Math.min(200, Math.max(20, U.int(req.query.per, 30))));
+    const { R, params, where } = orderFilters(req);
+    const agg = await req.tdb.one(`SELECT count(*)::int n, COALESCE(sum(total),0)::float total, COALESCE(sum(total) FILTER (WHERE ${GOOD}),0)::float good FROM orders WHERE ${where}`, params);
     if (req.query.export) {
-      const rows = (await req.tdb.q(`SELECT order_no,created_at,name,phone,address,zone,subtotal,discount,delivery_charge,total,payment_method,payment_status,status,courier,tracking_code FROM orders WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT 10000`, params)).rows;
-      return res.type('text/csv').attachment('orders.csv').send(toCsv(Object.keys(rows[0] || { order_no: 1 }), rows));
+      const rows = (await req.tdb.q(`SELECT order_no,created_at,name,phone,address,district,thana,zone,source,subtotal,discount,delivery_charge,total,advance_paid,payment_method,payment_status,status,courier,tracking_code,risk_score,call_status,admin_note FROM orders WHERE ${where} ORDER BY id DESC LIMIT 20000`, params)).rows;
+      return res.type('text/csv').attachment('orders.csv').send('\ufeff' + toCsv(Object.keys(rows[0] || { order_no: 1 }), rows));
     }
-    params.push(limit, offset);
-    const rows = (await req.tdb.q(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
-    const counts = (await req.tdb.q('SELECT status, count(*)::int n FROM orders WHERE tenant_id=$1 GROUP BY status', [tid])).rows;
-    res.render('admin/orders', { title: 'Orders', rows, total, page, pages: Math.ceil(total / limit), query: req.query, statuses: ORDER_STATUSES, counts: Object.fromEntries(counts.map((x) => [x.status, x.n])) });
+    const p2 = params.concat([limit, offset]);
+    const rows = (await req.tdb.q(`SELECT o.*, (SELECT count(*) FROM orders x WHERE x.tenant_id=o.tenant_id AND x.phone=o.phone)::int phone_orders,
+        (SELECT string_agg(i.name || ' ×' || i.qty, ', ') FROM order_items i WHERE i.tenant_id=o.tenant_id AND i.order_id=o.id) AS items_text
+      FROM orders o WHERE ${where.replace(/\btenant_id=\$1/, 'o.tenant_id=$1')} ORDER BY o.id DESC LIMIT $${p2.length - 1} OFFSET $${p2.length}`, p2)).rows;
+    const cp = [tid]; const cw = R.key !== 'all' ? ' AND ' + U.rangeSql('created_at', R, cp) : '';
+    const counts = (await req.tdb.q(`SELECT status, count(*)::int n FROM orders WHERE tenant_id=$1${cw} GROUP BY status`, cp)).rows;
+    const secrets = await secretsOf(req);
+    const districts = (await req.tdb.q(`SELECT DISTINCT district FROM orders WHERE tenant_id=$1 AND district IS NOT NULL ORDER BY 1 LIMIT 100`, [tid])).rows.map((x) => x.district);
+    const staff = (await req.tdb.q('SELECT id, name FROM tenant_users WHERE tenant_id=$1 AND active ORDER BY name', [tid])).rows;
+    res.render('admin/orders', { title: 'Orders', rows, total: agg.n, agg, page, pages: Math.ceil(agg.n / limit), query: req.query, R, statuses: ORDER_STATUSES,
+      counts: Object.fromEntries(counts.map((x) => [x.status, x.n])), COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(secrets), SOURCES, CALL_STATUSES, districts, staff, waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
+});
+// Print many invoices / packing slips / parcel stickers at once
+r.get('/orders/print', mw.perm('orders'), async (req, res, next) => {
+  try {
+    const ids = String(req.query.ids || '').split(',').map((x) => U.int(x)).filter(Boolean).slice(0, 300);
+    const orders = ids.length ? (await req.tdb.q('SELECT * FROM orders WHERE tenant_id=$1 AND id = ANY($2) ORDER BY id', [T(req), ids])).rows : [];
+    const items = orders.length ? (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id = ANY($2) ORDER BY id', [T(req), orders.map((o) => o.id)])).rows : [];
+    const type = ['invoice', 'slip', 'sticker'].includes(req.query.type) ? req.query.type : 'invoice';
+    res.render('admin/print', { title: 'Print', orders, items, type, COURIERS: couriersSvc.COURIERS });
+  } catch (e) { next(e); }
+});
+// Courier area lists for the booking form (live from the courier, cached)
+r.get('/courier/locations', mw.perm('orders'), async (req, res) => {
+  try {
+    const c = String(req.query.c || ''); const level = String(req.query.level || ''); const parent = String(req.query.parent || '').slice(0, 80);
+    const list = await couriersSvc.locations(c, await secretsOf(req), level, parent);
+    res.json({ ok: true, list });
+  } catch (e) { res.json({ ok: false, error: String(e.message || e).slice(0, 300) }); }
+});
+// Same phone across ALL stores on the platform: only counts, never names
+async function networkCheck(phone) {
+  if (!U.validPhone(phone)) return null;
+  const x = (await db.sq(`SELECT count(*)::int total, count(*) FILTER (WHERE status='delivered')::int delivered, count(*) FILTER (WHERE status='returned')::int returned,
+      count(*) FILTER (WHERE status='cancelled')::int cancelled, count(DISTINCT tenant_id)::int stores FROM orders WHERE phone=$1`, [phone])).rows[0];
+  const done = x.delivered + x.returned;
+  x.ratio = done ? Math.round(x.delivered / done * 100) : null;
+  return x;
+}
+r.get('/orders/network-check', mw.perm('orders'), async (req, res) => {
+  const ps = await platform.settings();
+  if (ps.network_check !== '1' || !req.ctx.features.network_check) return res.json({ ok: false, error: 'Not available in your plan.' });
+  res.json({ ok: true, data: await networkCheck(U.normPhone(req.query.phone)) });
 });
 
 r.get('/orders/new', mw.perm('orders'), async (req, res, next) => {
   try {
     const products = (await req.tdb.q(`SELECT id,name,price,sale_price,stock FROM products WHERE tenant_id=$1 AND status='active' ORDER BY name LIMIT 1000`, [T(req)])).rows;
-    res.render('admin/order-new', { title: 'New manual order', products, error: null });
+    let prefill = null;
+    if (req.query.cart) {
+      const a = await req.tdb.one('SELECT * FROM abandoned_carts WHERE tenant_id=$1 AND id=$2', [T(req), U.int(req.query.cart)]);
+      if (a) {
+        const lines = (a.items || []).map((i) => ({ pid: (products.find((p) => p.name === i.name) || {}).id, qty: i.qty })).filter((x) => x.pid);
+        prefill = { cart: a.id, name: a.name || '', phone: a.phone || '', address: a.address || '', lines };
+      }
+    }
+    res.render('admin/order-new', { title: 'New manual order', products, error: null, prefill, SOURCES });
   } catch (e) { next(e); }
 });
 r.post('/orders/new', mw.perm('orders'), async (req, res, next) => {
@@ -579,7 +660,7 @@ r.post('/orders/new', mw.perm('orders'), async (req, res, next) => {
     const pids = [].concat(b.pid || []), qtys = [].concat(b.qty || []);
     const lines = pids.map((p, i) => ({ pid: U.int(p), qty: Math.max(0, U.int(qtys[i])) })).filter((x) => x.pid && x.qty);
     const products = (await req.tdb.q(`SELECT id,name,price,sale_price,stock FROM products WHERE tenant_id=$1 AND status='active' ORDER BY name LIMIT 1000`, [tid])).rows;
-    const fail = (error) => res.render('admin/order-new', { title: 'New manual order', products, error });
+    const fail = (error) => res.render('admin/order-new', { title: 'New manual order', products, error, prefill: null, SOURCES });
     if (!b.name || !U.validPhone(phone) || !b.address) return fail('Name, valid phone and address are required.');
     if (!lines.length) return fail('Add at least one product.');
     const order = await req.tdb.tx(async (c) => {
@@ -601,9 +682,11 @@ r.post('/orders/new', mw.perm('orders'), async (req, res, next) => {
       let cust = (await c.query('SELECT id FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, phone])).rows[0];
       if (!cust) cust = (await c.query('INSERT INTO customers(tenant_id,name,phone,address,referral_code) VALUES ($1,$2,$3,$4,$5) RETURNING id', [tid, b.name, phone, b.address, U.token(3).toUpperCase()])).rows[0];
       await c.query('UPDATE customers SET order_count=order_count+1, total_spent=total_spent+$1 WHERE id=$2 AND tenant_id=$3', [total, cust.id, tid]);
-      const o = (await c.query(`INSERT INTO orders(tenant_id,order_no,customer_id,name,phone,address,zone,note,subtotal,discount,delivery_charge,total,cost_total,payment_method,status,handled_by)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'confirmed',$15) RETURNING *`,
-      [tid, String(100001 + n), cust.id, String(b.name).slice(0, 80), phone, String(b.address).slice(0, 400), zone, b.note || 'Manual order (phone/inbox)', subtotal, discount, delivery, total, cost, b.payment || 'cod', req.user.id])).rows[0];
+      const o = (await c.query(`INSERT INTO orders(tenant_id,order_no,customer_id,name,phone,address,zone,note,subtotal,discount,delivery_charge,total,cost_total,payment_method,status,handled_by,source,district,thana)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'confirmed',$15,$16,$17,$18) RETURNING *`,
+      [tid, String(100001 + n), cust.id, String(b.name).slice(0, 80), phone, String(b.address).slice(0, 400), zone, b.note || 'Manual order (phone/inbox)', subtotal, discount, delivery, total, cost, b.payment || 'cod', req.user.id,
+        SOURCES.includes(b.source) ? b.source : 'phone', String(b.district || '').slice(0, 60) || null, String(b.thana || '').slice(0, 60) || null])).rows[0];
+      if (U.int(b.cart)) await c.query(`UPDATE abandoned_carts SET status='converted', recovered=true, order_id=$1 WHERE tenant_id=$2 AND id=$3`, [o.id, tid, U.int(b.cart)]);
       for (const it of items) {
         await c.query('INSERT INTO order_items(tenant_id,order_id,product_id,name,price,cost,qty) VALUES ($1,$2,$3,$4,$5,$6,$7)', [tid, o.id, it.p.id, it.p.name, it.price, it.p.cost_price || 0, it.qty]);
         await c.query('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, it.p.id, -it.qty, 'manual order', o.order_no]);
@@ -616,24 +699,37 @@ r.post('/orders/new', mw.perm('orders'), async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+const WA_DEFAULTS = [
+  { name: 'Confirm order', text: 'আসসালামু আলাইকুম {name}, {store} থেকে বলছি। আপনার অর্ডার #{order} ({total}) কনফার্ম করতে চাই। ঠিকানা: {address}। কনফার্ম করলে "Yes" লিখুন।' },
+  { name: 'Shipped', text: 'Hello {name}, your order #{order} from {store} has been shipped with {courier}. Tracking: {tracking}. Please keep {cod} ready. Thank you!' },
+  { name: 'Could not reach you', text: 'Hello {name}, we tried to call you about order #{order} from {store}. Please call us back at {store_phone}.' },
+  { name: 'Thank you', text: 'Thank you {name} for shopping with {store}! We hope you love it. Please share your feedback.' }
+];
+function waTemplates(req) {
+  const t = req.ctx.settings.wa_templates;
+  return Array.isArray(t) && t.length ? t : WA_DEFAULTS;
+}
 r.get('/orders/:id(\\d+)', mw.perm('orders'), async (req, res, next) => {
   try {
     const tid = T(req);
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [tid, req.params.id]);
     if (!o) return res.go('/admin/orders');
-    const [items, events, history] = await Promise.all([
+    const [items, events, history, blocks, staff] = await Promise.all([
       req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [tid, o.id]),
       req.tdb.q('SELECT * FROM order_events WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [tid, o.id]),
       req.tdb.one(`SELECT count(*)::int total, count(*) FILTER (WHERE status='delivered')::int delivered, count(*) FILTER (WHERE status IN ('returned','cancelled'))::int bad
-        FROM orders WHERE tenant_id=$1 AND phone=$2 AND id <> $3`, [tid, o.phone, o.id])
+        FROM orders WHERE tenant_id=$1 AND phone=$2 AND id <> $3`, [tid, o.phone, o.id]),
+      req.tdb.q(`SELECT kind, value FROM blocklist WHERE tenant_id=$1 AND ((kind='phone' AND value=$2) OR (kind='ip' AND value=$3) OR (kind='device' AND value=$4))`, [tid, o.phone, o.ip || '-', o.device_id || '-']),
+      req.tdb.q('SELECT id, name FROM tenant_users WHERE tenant_id=$1 AND active ORDER BY name', [tid])
     ]);
+    const dup = (await req.tdb.q(`SELECT id, order_no, status, created_at FROM orders WHERE tenant_id=$1 AND phone=$2 AND id<>$3 AND created_at > $4::timestamptz - interval '3 days' AND created_at < $4::timestamptz + interval '3 days' ORDER BY id DESC LIMIT 5`, [tid, o.phone, o.id, o.created_at])).rows;
     const cust = await req.tdb.one('SELECT id, blacklisted FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, o.phone]);
-    const secrets = U.decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [tid])).secrets);
-    const couriers = [];
-    if (secrets.steadfast_api_key) couriers.push('steadfast');
-    if (secrets.pathao_client_id) couriers.push('pathao');
-    if (secrets.redx_token) couriers.push('redx');
-    res.render('admin/order', { title: 'Order #' + o.order_no, o, items: items.rows, events: events.rows, history, cust, statuses: ORDER_STATUSES, couriers, trackUrl: trackingUrl(o.courier, o.tracking_code) });
+    const secrets = await secretsOf(req);
+    const ps = await platform.settings();
+    const net = ps.network_check === '1' && req.ctx.features.network_check ? await networkCheck(o.phone) : null;
+    res.render('admin/order', { title: 'Order #' + o.order_no, o, items: items.rows, events: events.rows, history, cust, statuses: ORDER_STATUSES, dup, net, staff: staff.rows,
+      blocked: Object.fromEntries(blocks.rows.map((b) => [b.kind, true])), connected: couriersSvc.connected(secrets), COURIERS: couriersSvc.COURIERS, LEVELS: couriersSvc.LEVELS,
+      trackUrl: trackingUrl(o.courier, o.tracking_code), SOURCES, CALL_STATUSES, waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 
@@ -653,7 +749,8 @@ async function changeStatus(req, o, status, note) {
       }
     }
     const extra = status === 'delivered' && o.payment_method === 'cod' ? ", payment_status='paid'" : '';
-    await c.query(`UPDATE orders SET status=$1, handled_by=$2, updated_at=now()${extra} WHERE tenant_id=$3 AND id=$4`, [status, req.user.id, tid, o.id]);
+    await c.query(`UPDATE orders SET status=$1, handled_by=$2, updated_at=now(), delivered_at=CASE WHEN $1='delivered' THEN now() ELSE delivered_at END,
+      shipped_at=CASE WHEN $1='shipped' THEN COALESCE(shipped_at, now()) ELSE shipped_at END${extra} WHERE tenant_id=$3 AND id=$4`, [status, req.user.id, tid, o.id]);
     await c.query('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [tid, o.id, status, note || null, req.user.name]);
     if (status === 'delivered' && req.ctx.features.loyalty && o.customer_id) {
       const pts = Math.floor(Number(o.total) / 100 * U.num(S.loyalty_rate, 0)) + Math.floor(Number(o.cashback || 0));
@@ -671,6 +768,12 @@ async function changeStatus(req, o, status, note) {
     if (msgs[status]) sendSms(tid, o.phone, msgs[status]).catch(() => {});
   }
   await log(req, 'order.status', `#${o.order_no} ${o.status} -> ${status}`);
+  // auto-block a number after too many returns (Settings → Fake orders)
+  const nAuto = U.int(S.auto_block_returns, 0);
+  if (status === 'returned' && nAuto > 0) {
+    const r2 = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND phone=$2 AND status='returned'`, [tid, o.phone]);
+    if (r2.n >= nAuto) await addBlock(req, 'phone', o.phone, `Auto: ${r2.n} returned orders`);
+  }
 }
 r.post('/orders/:id(\\d+)/status', mw.perm('orders'), async (req, res, next) => {
   try {
@@ -710,37 +813,126 @@ r.post('/orders/:id(\\d+)/edit', mw.perm('orders'), async (req, res, next) => {
     res.go('/admin/orders/' + o.id);
   } catch (e) { next(e); }
 });
+async function bookOne(req, o, courier, meta, secrets) {
+  const C = couriersSvc.COURIERS[courier];
+  if (!C) throw new Error('Choose a courier.');
+  if (o.consignment_id && C.api) throw new Error(`Already booked with ${o.courier} (${o.tracking_code}).`);
+  const items = (await req.tdb.q('SELECT name, variant_name, qty FROM order_items WHERE tenant_id=$1 AND order_id=$2', [T(req), o.id])).rows;
+  const full = { ...o, items_text: items.map((i) => `${i.name}${i.variant_name ? ' (' + i.variant_name + ')' : ''} x${i.qty}`).join(', ') };
+  meta.qty = meta.qty || items.reduce((a, i) => a + i.qty, 0);
+  const bk = await couriersSvc.book(courier, secrets, full, meta);
+  const keep = { ...meta }; delete keep.tracking_code;
+  await req.tdb.q(`UPDATE orders SET courier=$1, consignment_id=$2, tracking_code=$3, courier_meta=$4, courier_status=$5, courier_charge=$6, shipped_at=COALESCE(shipped_at, now()),
+      district=COALESCE(NULLIF($7,''),district), thana=COALESCE(NULLIF($8,''),thana), area=COALESCE(NULLIF($9,''),area), updated_at=now() WHERE tenant_id=$10 AND id=$11`,
+  [courier, bk.consignment_id, bk.tracking_code, JSON.stringify(keep), C.api ? 'booked' : 'manual', Number(bk.charge || meta.charge || 0), meta.district || '', meta.thana || '', meta.area || '', T(req), o.id]);
+  if (!['shipped', 'delivered'].includes(o.status)) await changeStatus(req, { ...o, tracking_code: bk.tracking_code, courier }, 'shipped', `Sent to ${C.name}${bk.tracking_code ? ' (' + bk.tracking_code + ')' : ''}`);
+  else await req.tdb.q('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [T(req), o.id, o.status, `Courier: ${C.name} ${bk.tracking_code || ''}`, req.user.name]);
+  return bk;
+}
+function metaFromBody(b) {
+  const m = {};
+  ['city_id', 'zone_id', 'area_id', 'district', 'thana', 'area', 'area_name', 'city_name', 'zone_name', 'note', 'item', 'tracking_code'].forEach((k) => { if (b[k] != null && b[k] !== '') m[k] = String(b[k]).slice(0, 200); });
+  if (b.weight) m.weight = Math.max(0.1, Math.min(50, U.num(b.weight, 0.5)));
+  if (b.cod !== undefined && b.cod !== '') m.cod = Math.max(0, U.num(b.cod));
+  if (b.charge) m.charge = Math.max(0, U.num(b.charge));
+  if (b.express) m.express = true;
+  return m;
+}
 r.post('/orders/:id(\\d+)/courier', mw.perm('orders'), mw.feature('courier'), async (req, res, next) => {
   try {
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
     if (!o) return res.go('/admin/orders');
-    if (req.body.manual) {
-      await req.tdb.q('UPDATE orders SET courier=$1, tracking_code=$2, updated_at=now() WHERE tenant_id=$3 AND id=$4', [String(req.body.courier || '').slice(0, 30), String(req.body.tracking_code || '').slice(0, 60), T(req), o.id]);
+    if (req.body.manual) { // old form: just save courier name + tracking
+      const c = couriersSvc.COURIERS[req.body.courier] ? req.body.courier : String(req.body.courier || '').slice(0, 30);
+      await req.tdb.q('UPDATE orders SET courier=$1, tracking_code=$2, courier_status=$3, updated_at=now() WHERE tenant_id=$4 AND id=$5', [c, String(req.body.tracking_code || '').slice(0, 60), 'manual', T(req), o.id]);
+      await log(req, 'order.courier_manual', `#${o.order_no} ${c}`);
       return res.go('/admin/orders/' + o.id);
     }
-    const secrets = U.decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [T(req)])).secrets);
     try {
-      const b = await bookCourier(req.body.courier, secrets, o);
-      await req.tdb.q('UPDATE orders SET courier=$1, consignment_id=$2, tracking_code=$3, updated_at=now() WHERE tenant_id=$4 AND id=$5', [req.body.courier, b.consignment_id, b.tracking_code, T(req), o.id]);
-      await changeStatus(req, { ...o, tracking_code: b.tracking_code }, 'shipped', `Booked with ${req.body.courier} (${b.tracking_code})`);
-      req.flash('ok', `Booked with ${req.body.courier}. Tracking: ${b.tracking_code}`);
+      const bk = await bookOne(req, o, req.body.courier, metaFromBody(req.body), await secretsOf(req));
+      await log(req, 'order.courier', `#${o.order_no} ${req.body.courier} ${bk.tracking_code || ''}`);
+      req.flash('ok', `Sent to ${couriersSvc.COURIERS[req.body.courier].name}.${bk.tracking_code ? ' Tracking: ' + bk.tracking_code : ''}`);
     } catch (e) { req.flash('err', 'Courier booking failed: ' + e.message); }
     res.go('/admin/orders/' + o.id);
   } catch (e) { next(e); }
 });
+r.post('/orders/:id(\\d+)/courier-cancel', mw.perm('orders'), async (req, res, next) => {
+  try {
+    const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
+    if (o) {
+      await req.tdb.q(`UPDATE orders SET courier=NULL, consignment_id=NULL, tracking_code=NULL, courier_status=NULL, updated_at=now() WHERE tenant_id=$1 AND id=$2`, [T(req), o.id]);
+      await req.tdb.q('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [T(req), o.id, o.status, `Courier removed (${o.courier || ''} ${o.tracking_code || ''}). Cancel it in the courier panel too if it was booked.`, req.user.name]);
+      req.flash('ok', 'Courier removed from this order. If it was booked by API, cancel it in the courier\'s own panel too.');
+    }
+    res.go('/admin/orders/' + req.params.id);
+  } catch (e) { next(e); }
+});
+async function syncOne(req, o, secrets) {
+  const st = await couriersSvc.status(o.courier, secrets, o).catch(() => null);
+  if (!st) return null;
+  await req.tdb.q('UPDATE orders SET courier_status=$1, updated_at=now() WHERE tenant_id=$2 AND id=$3', [String(st).slice(0, 60), T(req), o.id]);
+  const to = couriersSvc.mapStatus(st);
+  if (to && to !== o.status && !(to === 'shipped' && ['delivered', 'returned'].includes(o.status))) await changeStatus(req, o, to, 'Courier: ' + st);
+  return st;
+}
 r.post('/orders/:id(\\d+)/courier-sync', mw.perm('orders'), async (req, res, next) => {
   try {
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
-    if (o && o.courier === 'steadfast' && o.consignment_id) {
-      const secrets = U.decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [T(req)])).secrets);
-      const st = await steadfastStatus(secrets, o.consignment_id).catch(() => null);
-      if (st) {
-        req.flash('ok', 'Courier status: ' + st);
-        if (/delivered/i.test(st) && !/partial/i.test(st)) await changeStatus(req, o, 'delivered', 'Courier: ' + st);
-        else if (/cancel|return/i.test(st)) await changeStatus(req, o, 'returned', 'Courier: ' + st);
-      } else req.flash('err', 'Could not read status from courier.');
+    if (o && o.consignment_id) {
+      const st = await syncOne(req, o, await secretsOf(req));
+      if (st) req.flash('ok', 'Courier status: ' + st); else req.flash('err', 'Could not read the status from the courier.');
     }
     res.go('/admin/orders/' + req.params.id);
+  } catch (e) { next(e); }
+});
+r.post('/orders/sync-couriers', mw.perm('orders'), async (req, res, next) => {
+  try {
+    const secrets = await secretsOf(req);
+    const rows = (await req.tdb.q(`SELECT * FROM orders WHERE tenant_id=$1 AND consignment_id IS NOT NULL AND status='shipped' ORDER BY id DESC LIMIT 60`, [T(req)])).rows;
+    let n = 0;
+    for (const o of rows) { if (await syncOne(req, o, secrets)) n++; }
+    req.flash('ok', `Checked ${rows.length} shipped parcel(s); ${n} status update(s) read from the couriers.`);
+    res.go('/admin/orders?status=shipped');
+  } catch (e) { next(e); }
+});
+r.post('/orders/bulk-courier', mw.perm('orders'), mw.feature('courier'), async (req, res, next) => {
+  try {
+    const ids = [].concat(req.body.ids || []).map((x) => U.int(x)).filter(Boolean).slice(0, 100);
+    const courier = req.body.courier; const C = couriersSvc.COURIERS[courier];
+    if (!C || !ids.length) { req.flash('err', 'Select orders and a courier.'); return res.go('/admin/orders'); }
+    const secrets = await secretsOf(req);
+    let okN = 0; const errs = [];
+    for (const id of ids) {
+      const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), id]);
+      if (!o || o.consignment_id || ['cancelled', 'returned', 'delivered'].includes(o.status)) continue;
+      const meta = { ...(o.courier_meta || {}), district: o.district, thana: o.thana, area: o.area };
+      if (['pathao', 'carrybee', 'redx'].includes(courier) && !(meta.zone_id || meta.area_id)) { errs.push(`#${o.order_no}: open the order and choose the ${C.name} area`); continue; }
+      try { await bookOne(req, o, courier, meta, secrets); okN++; } catch (e) { errs.push(`#${o.order_no}: ${e.message}`); }
+    }
+    await log(req, 'order.bulk_courier', `${courier} ${okN}/${ids.length}`);
+    req.flash(errs.length ? 'err' : 'ok', `${okN} order(s) sent to ${C.name}.` + (errs.length ? ' Not sent: ' + errs.slice(0, 6).join(' · ') : ''));
+    res.go('/admin/orders');
+  } catch (e) { next(e); }
+});
+r.post('/orders/:id(\\d+)/meta', mw.perm('orders'), async (req, res, next) => {
+  try {
+    const b = req.body;
+    const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
+    if (!o) return res.go('/admin/orders');
+    const call = Object.prototype.hasOwnProperty.call(CALL_STATUSES, b.call_status || '') ? (b.call_status || null) : o.call_status;
+    await req.tdb.q(`UPDATE orders SET call_status=$1, admin_note=$2, tags=$3, source=$4, assigned_to=$5, updated_at=now() WHERE tenant_id=$6 AND id=$7`,
+      [call, String(b.admin_note || '').slice(0, 1000) || null, String(b.tags || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8).join(',') || null,
+        SOURCES.includes(b.source) ? b.source : o.source, U.int(b.assigned_to) || null, T(req), o.id]);
+    if (call && call !== o.call_status) await req.tdb.q('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [T(req), o.id, o.status, 'Call: ' + CALL_STATUSES[call], req.user.name]);
+    if (call === 'fake' && req.body.block_fake) await addBlock(req, 'phone', o.phone, 'Fake order #' + o.order_no);
+    req.flash('ok', 'Saved.');
+    res.go('/admin/orders/' + o.id);
+  } catch (e) { next(e); }
+});
+r.post('/orders/:id(\\d+)/cod', mw.perm('orders'), async (req, res, next) => {
+  try {
+    await req.tdb.q('UPDATE orders SET cod_received=NOT cod_received, updated_at=now() WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
+    res.go(req.body.back === 'list' ? '/admin/orders?cod=pending' : '/admin/orders/' + req.params.id);
   } catch (e) { next(e); }
 });
 r.get('/orders/:id(\\d+)/invoice', mw.perm('orders'), async (req, res, next) => {
@@ -752,19 +944,68 @@ r.get('/orders/:id(\\d+)/invoice', mw.perm('orders'), async (req, res, next) => 
   } catch (e) { next(e); }
 });
 
+// ---------------- blocking (phone, IP, device) ----------------
+async function addBlock(req, kind, value, reason) {
+  kind = ['phone', 'ip', 'device'].includes(kind) ? kind : 'phone';
+  value = kind === 'phone' ? U.normPhone(value) : String(value || '').trim().slice(0, 100);
+  if (!value || (kind === 'phone' && !U.validPhone(value))) return false;
+  await req.tdb.q(`INSERT INTO blocklist(tenant_id,kind,value,reason,created_by) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (tenant_id,kind,value) DO UPDATE SET reason=EXCLUDED.reason`,
+    [T(req), kind, value, String(reason || '').slice(0, 200) || null, req.user ? req.user.name : 'system']);
+  if (kind === 'phone') await req.tdb.q(`INSERT INTO customers(tenant_id,phone,blacklisted,blacklist_reason) VALUES ($1,$2,true,$3) ON CONFLICT (tenant_id,phone) DO UPDATE SET blacklisted=true, blacklist_reason=EXCLUDED.blacklist_reason`, [T(req), value, String(reason || '').slice(0, 200) || null]);
+  await log(req, 'block.add', `${kind} ${value}`);
+  return true;
+}
+r.get('/blocked', mw.perm('customers'), async (req, res, next) => {
+  try {
+    const rows = (await req.tdb.q('SELECT * FROM blocklist WHERE tenant_id=$1 ORDER BY id DESC LIMIT 1000', [T(req)])).rows;
+    res.render('admin/blocked', { title: 'Blocked customers', rows });
+  } catch (e) { next(e); }
+});
+r.post('/blocked', mw.perm('customers'), async (req, res, next) => {
+  try {
+    const b = req.body;
+    if (b.action === 'remove') {
+      const row = await req.tdb.one('DELETE FROM blocklist WHERE tenant_id=$1 AND id=$2 RETURNING *', [T(req), U.int(b.id)]);
+      if (row && row.kind === 'phone') await req.tdb.q('UPDATE customers SET blacklisted=false, blacklist_reason=NULL WHERE tenant_id=$1 AND phone=$2', [T(req), row.value]);
+      if (row) await log(req, 'block.remove', `${row.kind} ${row.value}`);
+      req.flash('ok', 'Unblocked.');
+    } else {
+      const okb = await addBlock(req, b.kind, b.value, b.reason);
+      req.flash(okb ? 'ok' : 'err', okb ? 'Blocked. They cannot place orders on your store any more.' : 'Enter a valid phone number, IP address or device ID.');
+    }
+    const back = U.safePath(String(b.back || ''), '');
+    res.go(back.startsWith('/admin/') ? back : '/admin/blocked');
+  } catch (e) { next(e); }
+});
+
 // ---------------- customers ----------------
 r.get('/customers', mw.perm('customers'), async (req, res, next) => {
   try {
     const { page, limit, offset } = U.paginate(req, 40);
-    const params = [T(req)]; let where = 'tenant_id=$1';
-    if (req.query.q) { params.push('%' + req.query.q + '%'); where += ` AND (name ILIKE $2 OR phone ILIKE $2)`; }
-    if (req.query.bl) where += ' AND blacklisted';
-    const sort = req.query.sort === 'spent' ? 'total_spent DESC' : req.query.sort === 'orders' ? 'order_count DESC' : 'id DESC';
-    const total = (await req.tdb.one(`SELECT count(*)::int n FROM customers WHERE ${where}`, params)).n;
+    const R = U.dateRange(req, 'all');
+    const params = [T(req)]; const where = ['c.tenant_id=$1'];
+    if (req.query.q) { params.push('%' + req.query.q + '%'); where.push(`(c.name ILIKE $${params.length} OR c.phone ILIKE $${params.length} OR c.address ILIKE $${params.length})`); }
+    if (req.query.bl) where.push('c.blacklisted');
+    const seg = req.query.seg;
+    if (seg === 'repeat') where.push('c.order_count >= 2');
+    if (seg === 'new') where.push('c.order_count <= 1');
+    if (seg === 'vip') where.push('c.total_spent >= 10000');
+    if (seg === 'risky') where.push(`EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id=c.tenant_id AND o.phone=c.phone AND o.status IN ('returned','cancelled'))`);
+    if (seg === 'sleeping') where.push(`NOT EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id=c.tenant_id AND o.phone=c.phone AND o.created_at > now() - interval '90 days') AND c.order_count > 0`);
+    if (R.key !== 'all') where.push(U.rangeSql('c.created_at', R, params));
+    const W = where.join(' AND ');
+    const sort = req.query.sort === 'spent' ? 'c.total_spent DESC' : req.query.sort === 'orders' ? 'c.order_count DESC' : req.query.sort === 'last' ? 'last_order DESC NULLS LAST' : 'c.id DESC';
+    const total = (await req.tdb.one(`SELECT count(*)::int n FROM customers c WHERE ${W}`, params)).n;
+    const sel = `SELECT c.*, (SELECT max(created_at) FROM orders o WHERE o.tenant_id=c.tenant_id AND o.phone=c.phone) AS last_order,
+      (SELECT count(*) FROM orders o WHERE o.tenant_id=c.tenant_id AND o.phone=c.phone AND o.status IN ('returned','cancelled'))::int bad,
+      (SELECT count(*) FROM orders o WHERE o.tenant_id=c.tenant_id AND o.phone=c.phone AND o.status='delivered')::int good FROM customers c WHERE ${W}`;
+    if (req.query.export) {
+      const rows = (await req.tdb.q(`${sel} ORDER BY ${sort} LIMIT 50000`, params)).rows;
+      return res.type('text/csv').attachment('customers.csv').send('﻿' + toCsv(['name', 'phone', 'email', 'address', 'district', 'order_count', 'good', 'bad', 'total_spent', 'points', 'last_order', 'tags', 'note'], rows));
+    }
     params.push(limit, offset);
-    const rows = (await req.tdb.q(`SELECT * FROM customers WHERE ${where} ORDER BY ${sort} LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
-    if (req.query.export) return res.type('text/csv').attachment('customers.csv').send(toCsv(['name', 'phone', 'email', 'address', 'order_count', 'total_spent', 'points'], rows));
-    res.render('admin/customers', { title: 'Customers', rows, total, page, pages: Math.ceil(total / limit), query: req.query });
+    const rows = (await req.tdb.q(`${sel} ORDER BY ${sort} LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
+    res.render('admin/customers', { title: 'Customers', rows, total, page, pages: Math.ceil(total / limit), query: req.query, R, waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 r.get('/customers/:id(\\d+)', mw.perm('customers'), async (req, res, next) => {
@@ -772,43 +1013,73 @@ r.get('/customers/:id(\\d+)', mw.perm('customers'), async (req, res, next) => {
     const c = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
     if (!c) return res.go('/admin/customers');
     const orders = (await req.tdb.q('SELECT * FROM orders WHERE tenant_id=$1 AND phone=$2 ORDER BY id DESC', [T(req), c.phone])).rows;
-    res.render('admin/customer', { title: c.name || c.phone, c, orders });
+    const ips = [...new Set(orders.map((o) => o.ip).filter(Boolean))].slice(0, 5);
+    const devices = [...new Set(orders.map((o) => o.device_id).filter(Boolean))].slice(0, 5);
+    const blocks = (await req.tdb.q('SELECT * FROM blocklist WHERE tenant_id=$1 AND ((kind=\'phone\' AND value=$2) OR (kind=\'ip\' AND value = ANY($3)) OR (kind=\'device\' AND value = ANY($4)))', [T(req), c.phone, ips, devices])).rows;
+    const ps = await platform.settings();
+    const net = ps.network_check === '1' && req.ctx.features.network_check ? await networkCheck(c.phone) : null;
+    res.render('admin/customer', { title: c.name || c.phone, c, orders, ips, devices, blocks, net, waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 r.post('/customers/:id(\\d+)', mw.perm('customers'), async (req, res, next) => {
   try {
+    const c = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
+    if (!c) return res.go('/admin/customers');
     const bl = req.body.blacklisted === '1';
-    await req.tdb.q('UPDATE customers SET blacklisted=$1, blacklist_reason=$2, points=$3, name=COALESCE(NULLIF($4,\'\'),name) WHERE tenant_id=$5 AND id=$6',
-      [bl, bl ? String(req.body.reason || '').slice(0, 200) : null, U.int(req.body.points), String(req.body.name || ''), T(req), req.params.id]);
-    await log(req, bl ? 'customer.blacklist' : 'customer.update', '#' + req.params.id);
-    res.go('/admin/customers/' + req.params.id);
+    await req.tdb.q('UPDATE customers SET points=$1, name=COALESCE(NULLIF($2,\'\'),name), note=$3, tags=$4, address=COALESCE(NULLIF($5,\'\'),address), email=NULLIF($6,\'\') WHERE tenant_id=$7 AND id=$8',
+      [U.int(req.body.points, c.points), String(req.body.name || ''), String(req.body.note || '').slice(0, 1000) || null, String(req.body.tags || '').slice(0, 200) || null,
+        String(req.body.address || '').slice(0, 400), String(req.body.email || '').slice(0, 120), T(req), c.id]);
+    if (bl && !c.blacklisted) await addBlock(req, 'phone', c.phone, req.body.reason || 'Blocked from customer page');
+    if (!bl && c.blacklisted) {
+      await req.tdb.q('UPDATE customers SET blacklisted=false, blacklist_reason=NULL WHERE tenant_id=$1 AND id=$2', [T(req), c.id]);
+      await req.tdb.q(`DELETE FROM blocklist WHERE tenant_id=$1 AND kind='phone' AND value=$2`, [T(req), c.phone]);
+      await log(req, 'block.remove', 'phone ' + c.phone);
+    }
+    if (bl && c.blacklisted) await req.tdb.q('UPDATE customers SET blacklist_reason=$1 WHERE tenant_id=$2 AND id=$3', [String(req.body.reason || '').slice(0, 200), T(req), c.id]);
+    req.flash('ok', 'Customer saved.');
+    res.go('/admin/customers/' + c.id);
   } catch (e) { next(e); }
 });
 r.post('/blacklist/add', mw.perm('customers'), async (req, res, next) => {
   try {
-    const phone = U.normPhone(req.body.phone);
-    if (U.validPhone(phone)) {
-      await req.tdb.q(`INSERT INTO customers(tenant_id,phone,blacklisted,blacklist_reason) VALUES ($1,$2,true,$3)
-        ON CONFLICT (tenant_id,phone) DO UPDATE SET blacklisted=true, blacklist_reason=EXCLUDED.blacklist_reason`, [T(req), phone, String(req.body.reason || '').slice(0, 200)]);
-      await log(req, 'customer.blacklist', phone);
-    }
+    const okb = await addBlock(req, 'phone', req.body.phone, req.body.reason);
+    req.flash(okb ? 'ok' : 'err', okb ? 'Number blocked.' : 'Enter a valid mobile number.');
     res.go('/admin/customers?bl=1');
   } catch (e) { next(e); }
 });
 
 // ---------------- abandoned carts ----------------
+const CART_STATUSES = { new: 'New', called: 'Called', no_answer: 'No answer', will_order: 'Will order', not_interested: 'Not interested', converted: 'Ordered' };
 r.get('/abandoned', mw.perm('orders'), mw.feature('abandoned_cart'), async (req, res, next) => {
   try {
-    const rows = (await req.tdb.q(`SELECT * FROM abandoned_carts WHERE tenant_id=$1 AND NOT recovered ORDER BY updated_at DESC LIMIT 200`, [T(req)])).rows;
-    const stats = await req.tdb.one(`SELECT count(*) FILTER (WHERE recovered)::int rec, count(*)::int total, COALESCE(sum(total) FILTER (WHERE NOT recovered),0)::float lost FROM abandoned_carts WHERE tenant_id=$1`, [T(req)]);
-    res.render('admin/abandoned', { title: 'Abandoned carts', rows, stats });
+    const R = U.dateRange(req, '30d');
+    const params = [T(req)]; const where = ['tenant_id=$1', U.rangeSql('updated_at', R, params)];
+    const st = req.query.st || 'open';
+    if (st === 'open') where.push(`NOT recovered AND status NOT IN ('not_interested','converted')`);
+    else if (st === 'recovered') where.push(`(recovered OR status='converted')`);
+    else if (CART_STATUSES[st]) { params.push(st); where.push(`status=$${params.length}`); }
+    if (req.query.q) { params.push('%' + req.query.q + '%'); where.push(`(phone ILIKE $${params.length} OR name ILIKE $${params.length})`); }
+    const rows = (await req.tdb.q(`SELECT a.*, (SELECT count(*) FROM orders o WHERE o.tenant_id=a.tenant_id AND o.phone=a.phone)::int orders FROM abandoned_carts a WHERE ${where.join(' AND ')} ORDER BY updated_at DESC LIMIT 300`, params)).rows;
+    const sp = [T(req)]; const sw = U.rangeSql('updated_at', R, sp);
+    const stats = await req.tdb.one(`SELECT count(*)::int total, count(*) FILTER (WHERE recovered OR status='converted')::int rec,
+        COALESCE(sum(total) FILTER (WHERE NOT recovered AND status<>'converted'),0)::float lost, COALESCE(sum(total) FILTER (WHERE recovered OR status='converted'),0)::float won,
+        count(*) FILTER (WHERE contacted OR status<>'new')::int contacted FROM abandoned_carts WHERE tenant_id=$1 AND ${sw}`, sp);
+    res.render('admin/abandoned', { title: 'Abandoned carts', rows, stats, R, query: req.query, st, CART_STATUSES, waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 r.post('/abandoned/:id(\\d+)', mw.perm('orders'), async (req, res, next) => {
   try {
-    if (req.body.action === 'delete') await req.tdb.q('DELETE FROM abandoned_carts WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
-    else await req.tdb.q('UPDATE abandoned_carts SET contacted=NOT contacted WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
-    res.go('/admin/abandoned');
+    const id = U.int(req.params.id), b = req.body;
+    if (b.action === 'delete') await req.tdb.q('DELETE FROM abandoned_carts WHERE tenant_id=$1 AND id=$2', [T(req), id]);
+    else if (b.action === 'status' && CART_STATUSES[b.status]) {
+      await req.tdb.q(`UPDATE abandoned_carts SET status=$1, contacted=true, contacted_at=now(), attempts=attempts+CASE WHEN $1 IN ('called','no_answer') THEN 1 ELSE 0 END, note=COALESCE(NULLIF($2,''),note) WHERE tenant_id=$3 AND id=$4`,
+        [b.status, String(b.note || '').slice(0, 500), T(req), id]);
+    } else if (b.action === 'block') {
+      const a = await req.tdb.one('SELECT phone FROM abandoned_carts WHERE tenant_id=$1 AND id=$2', [T(req), id]);
+      if (a) { await addBlock(req, 'phone', a.phone, 'Blocked from abandoned carts'); await req.tdb.q(`UPDATE abandoned_carts SET status='not_interested' WHERE tenant_id=$1 AND id=$2`, [T(req), id]); }
+    } else await req.tdb.q('UPDATE abandoned_carts SET contacted=NOT contacted, contacted_at=now() WHERE tenant_id=$1 AND id=$2', [T(req), id]);
+    const back = U.safePath(String(b.back || ''), '');
+    res.go(back.startsWith('/admin/abandoned') ? back : '/admin/abandoned');
   } catch (e) { next(e); }
 });
 
@@ -973,13 +1244,13 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
 });
 
 // ---------------- settings ----------------
-const SECRET_KEYS = ['capi_token', 'steadfast_api_key', 'steadfast_secret_key', 'pathao_client_id', 'pathao_client_secret', 'pathao_username', 'pathao_password', 'pathao_store_id', 'redx_token', 'redx_area_id'];
+const SECRET_KEYS = ['capi_token', 'redx_area_id', ...couriersSvc.SECRET_FIELDS];
 r.get('/settings', mw.perm('settings'), async (req, res, next) => {
   try {
     const st = await req.tdb.one('SELECT data, secrets FROM store_settings WHERE tenant_id=$1', [T(req)]);
     const sec = U.decrypt(st.secrets);
     const has = Object.fromEntries(SECRET_KEYS.map((k) => [k, !!sec[k]]));
-    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || 'store' });
+    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || 'store', COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(sec), waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
@@ -994,11 +1265,20 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
     if (tab === 'language') { s.lang_mode = ['en', 'bn', 'both'].includes(b.lang_mode) ? b.lang_mode : 'en'; s.default_lang = b.default_lang === 'bn' ? 'bn' : 'en'; delete s.lang; }
     if (tab === 'delivery') { s.delivery_inside = U.num(b.delivery_inside); s.delivery_outside = U.num(b.delivery_outside); s.free_delivery_above = U.num(b.free_delivery_above); str('inside_city', 40); str('delivery_note', 300); if (b.inside_city_bn !== undefined) str('inside_city_bn', 40); if (b.delivery_note_bn !== undefined) str('delivery_note_bn', 300); }
     if (tab === 'payments') { s.cod = !!b.cod; s.bkash = !!b.bkash; s.nagad = !!b.nagad; s.advance_delivery = !!b.advance_delivery; str('bkash_number', 20); str('nagad_number', 20); str('bkash_type', 20); str('payment_note', 300); if (b.payment_note_bn !== undefined) str('payment_note_bn', 300); }
-    if (tab === 'checkout') { s.otp_checkout = !!b.otp_checkout; s.block_high_risk = !!b.block_high_risk; s.max_orders_per_phone_day = U.int(b.max_orders_per_phone_day, 3); s.order_sms = !!b.order_sms; s.loyalty_rate = U.num(b.loyalty_rate); s.referral_bonus = U.int(b.referral_bonus); s.guest_checkout = true; }
+    if (tab === 'checkout') {
+      s.ask_district = !!b.ask_district; s.require_district = !!b.require_district; s.block_duplicates = !!b.block_duplicates;
+      s.dup_minutes = Math.max(0, Math.min(1440, U.int(b.dup_minutes, 30))); s.max_orders_per_ip_day = Math.max(0, U.int(b.max_orders_per_ip_day, 0));
+      s.auto_block_returns = Math.max(0, Math.min(20, U.int(b.auto_block_returns, 0))); s.risk_block_at = Math.max(20, Math.min(100, U.int(b.risk_block_at, 60)));
+      s.otp_checkout = !!b.otp_checkout; s.block_high_risk = !!b.block_high_risk; s.max_orders_per_phone_day = U.int(b.max_orders_per_phone_day, 3); s.order_sms = !!b.order_sms; s.loyalty_rate = U.num(b.loyalty_rate); s.referral_bonus = U.int(b.referral_bonus); s.guest_checkout = true; }
     if (tab === 'marketing') { ['pixel_id', 'tiktok_pixel', 'ga_id', 'capi_test_code', 'gtm_id'].forEach((k) => { s[k] = String(b[k] || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); }); if (b.capi_token) sec.capi_token = String(b.capi_token).trim(); if (b.clear_capi) delete sec.capi_token; }
     if (tab === 'seo') { str('meta_title', 120); str('meta_description', 300); str('meta_keywords', 300); if (b.meta_title_bn !== undefined) { str('meta_title_bn', 120); str('meta_description_bn', 300); } }
+    if (tab === 'messages') {
+      const names = [].concat(b.tpl_name || []), texts = [].concat(b.tpl_text || []);
+      s.wa_templates = names.map((n, i) => ({ name: String(n || '').trim().slice(0, 60), text: String(texts[i] || '').trim().slice(0, 1000) })).filter((x) => x.name && x.text).slice(0, 20);
+      if (b.reset) delete s.wa_templates;
+    }
     if (tab === 'courier') {
-      ['steadfast_api_key', 'steadfast_secret_key', 'pathao_client_id', 'pathao_client_secret', 'pathao_username', 'pathao_password', 'pathao_store_id', 'redx_token', 'redx_area_id'].forEach((k) => { if (b[k]) sec[k] = String(b[k]).trim().slice(0, 300); });
+      couriersSvc.SECRET_FIELDS.forEach((k) => { if (b[k]) sec[k] = String(b[k]).trim().slice(0, 300); });
       if (b.clear) [].concat(b.clear).forEach((p) => SECRET_KEYS.filter((k) => k.startsWith(p)).forEach((k) => delete sec[k]));
     }
     await req.tdb.q('UPDATE store_settings SET data=$1, secrets=$2 WHERE tenant_id=$3', [JSON.stringify(s), U.encrypt(sec), T(req)]);
@@ -1147,24 +1427,63 @@ r.post('/account', async (req, res, next) => {
 r.get('/billing', ownerOnly, async (req, res, next) => {
   try {
     const plans = (await db.q('SELECT * FROM plans WHERE is_public ORDER BY sort, price')).rows;
-    const payments = (await db.q('SELECT p.*, pl.name AS plan_name FROM platform_payments p LEFT JOIN plans pl ON pl.id=p.plan_id WHERE tenant_id=$1 ORDER BY id DESC', [T(req)])).rows;
-    res.render('admin/billing', { title: 'Plan & billing', plans: plans.map((p) => ({ ...p, periods: platform.planPeriods(p) })), payments, usage: await platform.usage(req.tenant), ps: await platform.settings(), QUOTA_KEYS: platform.QUOTA_KEYS });
+    const payments = (await db.q(`SELECT p.*, pl.name AS plan_name, m.name AS method_name FROM platform_payments p LEFT JOIN plans pl ON pl.id=p.plan_id
+      LEFT JOIN platform_pay_methods m ON m.id=p.method_id WHERE tenant_id=$1 ORDER BY id DESC`, [T(req)])).rows;
+    const methods = await platform.payMethods();
+    res.render('admin/billing', { title: 'Plan & billing', plans: plans.map((p) => ({ ...p, periods: platform.planPeriods(p) })), payments, methods,
+      pending: payments.find((p) => p.status === 'pending') || null, first: !!req.query.first, ACTIONS: platform.PAY_ACTIONS,
+      usage: await platform.usage(req.tenant), ps: await platform.settings(), QUOTA_KEYS: platform.QUOTA_KEYS });
   } catch (e) { next(e); }
 });
-r.post('/billing/pay', ownerOnly, async (req, res, next) => {
+// live price: plan x period x qty, coupon, method fee
+r.get('/billing/quote', ownerOnly, async (req, res) => {
   try {
-    const plan = (await db.q('SELECT * FROM plans WHERE id=$1 AND is_public', [U.int(req.body.plan_id)])).rows[0];
-    const trx = String(req.body.trx_id || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 30);
-    const qty = Math.min(12, Math.max(1, U.int(req.body.qty, 1)));
-    const per = plan && platform.planPeriods(plan).find((x) => x.key === req.body.period);
-    if (!plan || !per || trx.length < 6) { req.flash('err', 'Choose a plan, a billing period and enter a valid transaction ID.'); return res.go('/admin/billing'); }
+    const plan = (await db.q('SELECT * FROM plans WHERE id=$1 AND is_public', [U.int(req.query.plan_id)])).rows[0];
+    if (!plan) return res.json({ ok: false, error: 'Choose a plan.' });
+    const method = req.query.method_id ? (await db.q('SELECT * FROM platform_pay_methods WHERE id=$1 AND enabled', [U.int(req.query.method_id)])).rows[0] : null;
+    const qv = await platform.quote({ tenantId: T(req), plan, period: String(req.query.period || ''), qty: Math.min(12, Math.max(1, U.int(req.query.qty, 1))), couponCode: req.query.coupon, method });
+    if (qv.error) return res.json({ ok: false, error: qv.error });
+    res.json({ ok: true, base: qv.base, discount: qv.discount, fee: qv.fee, total: qv.total, bonusDays: qv.bonusDays, days: qv.days, couponError: qv.couponError, couponNote: qv.coupon ? (qv.coupon.note || '') : '' });
+  } catch (e) { res.json({ ok: false, error: 'Could not calculate the price.' }); }
+});
+r.post('/billing/pay', ownerOnly, ...up(upload.single('screenshot')), async (req, res, next) => {
+  try {
+    const b = req.body;
+    const plan = (await db.q('SELECT * FROM plans WHERE id=$1 AND is_public', [U.int(b.plan_id)])).rows[0];
+    const method = b.method_id ? (await db.q('SELECT * FROM platform_pay_methods WHERE id=$1 AND enabled', [U.int(b.method_id)])).rows[0]
+      : (await db.q('SELECT * FROM platform_pay_methods WHERE code=$1 ORDER BY enabled DESC, id LIMIT 1', [String(b.method || '')])).rows[0];
+    const trx = String(b.trx_id || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+    const qty = Math.min(12, Math.max(1, U.int(b.qty, 1)));
+    const back = (msg) => { req.flash('err', msg); return res.go('/admin/billing' + (req.tenant.status === 'unpaid' ? '?first=1' : '')); };
+    if (!plan) return back('Choose a plan.');
+    if (!method) return back('Choose how you paid (bKash, Nagad, bank ...).');
+    const qv = await platform.quote({ tenantId: T(req), plan, period: b.period, qty, couponCode: b.coupon, method });
+    if (qv.error) return back(qv.error);
+    if (qv.couponError) return back(qv.couponError);
+    if (trx.length < 6) return back('Enter the transaction ID (TrxID) from your payment SMS.');
+    const sender = U.normPhone(b.sender);
+    if (method.kind === 'mobile' && method.require_sender && !U.validPhone(sender)) return back('Enter the mobile number you sent the money from.');
+    if (method.require_screenshot && !req.file) return back('Please upload a screenshot or photo of the payment.');
+    const pend = await db.q(`SELECT 1 FROM platform_payments WHERE tenant_id=$1 AND status='pending'`, [T(req)]);
+    if (pend.rowCount >= 3) return back('You already have payments waiting for verification. Please wait or contact support.');
+    let shot = null;
+    if (req.file) { try { shot = await savePlatformImage(req.file, 'payments', { maxWidth: 1400 }); } catch (e) { return back(e.message); } }
     try {
-      await db.q('INSERT INTO platform_payments(tenant_id,plan_id,amount,method,sender,trx_id,note,period) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-        [T(req), plan.id, per.price * qty, ['bkash', 'nagad', 'rocket', 'bank'].includes(req.body.method) ? req.body.method : 'bkash', U.normPhone(req.body.sender), trx, `${qty}x ${per.key}`, per.key]);
-    } catch (e) { req.flash('err', 'This transaction ID was already submitted.'); return res.go('/admin/billing'); }
-    await log(req, 'billing.payment_submitted', `${plan.code} ${qty}x ${per.key} ${trx}`);
-    req.flash('ok', `Payment of ${U.money(per.price * qty)} submitted. Your plan will be activated as soon as we verify it (usually within a few hours).`);
+      await db.q(`INSERT INTO platform_payments(tenant_id,plan_id,amount,method,method_id,sender,trx_id,note,period,qty,screenshot,coupon_code,discount,fee,bonus_days,ip)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [T(req), plan.id, qv.total, method.code, method.id, sender || null, trx, `${qty}x ${qv.per.key}`, qv.per.key, qty, shot, qv.coupon ? qv.coupon.code : null, qv.discount, qv.fee, qv.bonusDays, req.ip]);
+    } catch (e) { if (shot) deletePlatformImage(shot); return back('This transaction ID was already submitted.'); }
+    await log(req, 'billing.payment_submitted', `${plan.code} ${qty}x ${qv.per.key} ${method.code} ${trx} ${U.money(qv.total)}`);
+    req.flash('ok', `Payment of ${U.money(qv.total)} submitted. We will verify it and activate your plan, usually within a few hours. You will get an SMS.`);
     res.go('/admin/billing');
+  } catch (e) { next(e); }
+});
+r.get('/billing/invoice/:id(\\d+)', ownerOnly, async (req, res, next) => {
+  try {
+    const p = (await db.q(`SELECT p.*, pl.name AS plan_name, m.name AS method_name FROM platform_payments p LEFT JOIN plans pl ON pl.id=p.plan_id LEFT JOIN platform_pay_methods m ON m.id=p.method_id
+      WHERE p.id=$1 AND p.tenant_id=$2`, [U.int(req.params.id), T(req)])).rows[0];
+    if (!p) return res.go('/admin/billing');
+    res.render('shared/invoice', { p, t: req.tenant, ps: await platform.settings(), brand: config.platformName });
   } catch (e) { next(e); }
 });
 
@@ -1199,30 +1518,136 @@ r.post('/support', async (req, res, next) => {
 r.get('/reports', mw.perm('reports'), mw.feature('reports'), async (req, res, next) => {
   try {
     const tid = T(req);
-    const to = req.query.to || new Date().toISOString().slice(0, 10);
-    const from = req.query.from || new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
-    const p = [tid, from, to];
-    const base = `FROM orders WHERE tenant_id=$1 AND created_at >= $2::date AND created_at < $3::date + 1`;
-    const [sum, byDay, byStatus, byPay, byZone, top, topCust, cats] = await Promise.all([
-      req.tdb.one(`SELECT count(*)::int orders, COALESCE(sum(total) FILTER (WHERE status NOT IN ('cancelled','returned')),0)::float sales,
-        COALESCE(sum(total - delivery_charge - cost_total) FILTER (WHERE status NOT IN ('cancelled','returned')),0)::float gross_profit,
-        COALESCE(sum(discount) FILTER (WHERE status NOT IN ('cancelled','returned')),0)::float discounts,
-        COALESCE(sum(delivery_charge) FILTER (WHERE status NOT IN ('cancelled','returned')),0)::float delivery,
+    const R = U.dateRange(req, '30d');
+    const p = [tid]; const rw = U.rangeSql('created_at', R, p);
+    const base = `FROM orders WHERE tenant_id=$1 AND ${rw}`;
+    const ow = rw.replace(/created_at/g, 'o.created_at');
+    const [sum, series, byStatus, byPay, byZone, top, topCust, cats, byCourier, bySource, byDistrict, exp, purch, expCats] = await Promise.all([
+      req.tdb.one(`SELECT count(*)::int orders, COALESCE(sum(total) FILTER (WHERE ${GOOD}),0)::float sales,
+        COALESCE(sum(total - delivery_charge - cost_total) FILTER (WHERE ${GOOD}),0)::float gross_profit,
+        COALESCE(sum(cost_total) FILTER (WHERE ${GOOD}),0)::float cost,
+        COALESCE(sum(discount) FILTER (WHERE ${GOOD}),0)::float discounts,
+        COALESCE(sum(delivery_charge) FILTER (WHERE ${GOOD}),0)::float delivery,
+        COALESCE(sum(courier_charge),0)::float courier_cost,
         COALESCE(sum(total) FILTER (WHERE status='delivered'),0)::float delivered_sales,
-        count(*) FILTER (WHERE status='returned')::int returned, count(*) FILTER (WHERE status='cancelled')::int cancelled,
-        COALESCE(avg(total),0)::float aov ${base}`, p),
-      req.tdb.q(`SELECT to_char(created_at AT TIME ZONE 'Asia/Dhaka','YYYY-MM-DD') AS day, count(*)::int n, COALESCE(sum(total),0)::float total ${base} AND status NOT IN ('cancelled','returned') GROUP BY 1 ORDER BY 1`, p),
+        COALESCE(sum(total - advance_paid) FILTER (WHERE status='delivered' AND payment_method='cod' AND NOT cod_received),0)::float cod_pending,
+        COALESCE(sum(total - advance_paid) FILTER (WHERE status='shipped'),0)::float in_transit,
+        count(*) FILTER (WHERE status='returned')::int returned, count(*) FILTER (WHERE status='cancelled')::int cancelled, count(*) FILTER (WHERE status='delivered')::int delivered,
+        COALESCE(avg(total) FILTER (WHERE ${GOOD}),0)::float aov, count(DISTINCT phone)::int customers ${base}`, p),
+      U.series(req.tdb, { table: 'orders', where: 'tenant_id=$1', params: [tid], values: { total: `sum(total) FILTER (WHERE ${GOOD})`, profit: `sum(total - delivery_charge - cost_total) FILTER (WHERE ${GOOD})`, n: 'count(*)' }, r: R }),
       req.tdb.q(`SELECT status, count(*)::int n, COALESCE(sum(total),0)::float total ${base} GROUP BY 1 ORDER BY 2 DESC`, p),
       req.tdb.q(`SELECT payment_method m, count(*)::int n, COALESCE(sum(total),0)::float total ${base} GROUP BY 1`, p),
       req.tdb.q(`SELECT zone, count(*)::int n, COALESCE(sum(total),0)::float total ${base} GROUP BY 1`, p),
       req.tdb.q(`SELECT i.name, sum(i.qty)::int qty, sum(i.qty*i.price)::float revenue, sum(i.qty*(i.price-i.cost))::float profit FROM order_items i JOIN orders o ON o.id=i.order_id AND o.tenant_id=i.tenant_id
-        WHERE i.tenant_id=$1 AND o.created_at >= $2::date AND o.created_at < $3::date + 1 AND o.status NOT IN ('cancelled','returned') GROUP BY i.name ORDER BY qty DESC LIMIT 15`, p),
-      req.tdb.q(`SELECT name, phone, count(*)::int n, sum(total)::float total ${base} AND status NOT IN ('cancelled','returned') GROUP BY name, phone ORDER BY total DESC LIMIT 10`, p),
+        WHERE i.tenant_id=$1 AND ${ow} AND o.${GOOD} GROUP BY i.name ORDER BY qty DESC LIMIT 15`, p),
+      req.tdb.q(`SELECT name, phone, count(*)::int n, sum(total)::float total ${base} AND ${GOOD} GROUP BY name, phone ORDER BY total DESC LIMIT 10`, p),
       req.tdb.q(`SELECT COALESCE(c.name,'Uncategorised') cat, sum(i.qty)::int qty, sum(i.qty*i.price)::float revenue FROM order_items i JOIN orders o ON o.id=i.order_id AND o.tenant_id=i.tenant_id
         LEFT JOIN products pr ON pr.id=i.product_id AND pr.tenant_id=i.tenant_id LEFT JOIN categories c ON c.id=pr.category_id AND c.tenant_id=i.tenant_id
-        WHERE i.tenant_id=$1 AND o.created_at >= $2::date AND o.created_at < $3::date + 1 AND o.status NOT IN ('cancelled','returned') GROUP BY 1 ORDER BY 3 DESC`, p)
+        WHERE i.tenant_id=$1 AND ${ow} AND o.${GOOD} GROUP BY 1 ORDER BY 3 DESC`, p),
+      req.tdb.q(`SELECT COALESCE(courier,'(not sent)') c, count(*)::int n, count(*) FILTER (WHERE status='delivered')::int delivered, count(*) FILTER (WHERE status='returned')::int returned,
+        count(*) FILTER (WHERE status='shipped')::int transit, COALESCE(sum(courier_charge),0)::float charge,
+        COALESCE(avg(EXTRACT(EPOCH FROM (delivered_at - shipped_at))/86400) FILTER (WHERE delivered_at IS NOT NULL AND shipped_at IS NOT NULL),0)::float days ${base} GROUP BY 1 ORDER BY 2 DESC`, p),
+      req.tdb.q(`SELECT COALESCE(source,'website') s, count(*)::int n, count(*) FILTER (WHERE status='delivered')::int delivered, COALESCE(sum(total) FILTER (WHERE ${GOOD}),0)::float total ${base} GROUP BY 1 ORDER BY 2 DESC`, p),
+      req.tdb.q(`SELECT COALESCE(district,'(unknown)') d, count(*)::int n, count(*) FILTER (WHERE status='returned')::int returned, COALESCE(sum(total) FILTER (WHERE ${GOOD}),0)::float total ${base} GROUP BY 1 ORDER BY 2 DESC LIMIT 15`, p),
+      req.tdb.one(`SELECT COALESCE(sum(amount),0)::float v FROM expenses WHERE tenant_id=$1 AND day BETWEEN $2::date AND $3::date`, [tid, R.from, R.to]),
+      req.tdb.one(`SELECT COALESCE(sum(total),0)::float v, COALESCE(sum(paid),0)::float paid FROM purchases WHERE tenant_id=$1 AND day BETWEEN $2::date AND $3::date`, [tid, R.from, R.to]),
+      req.tdb.q(`SELECT category, sum(amount)::float v FROM expenses WHERE tenant_id=$1 AND day BETWEEN $2::date AND $3::date GROUP BY 1 ORDER BY 2 DESC`, [tid, R.from, R.to])
     ]);
-    res.render('admin/reports', { title: 'Reports', from, to, sum, byDay: byDay.rows, byStatus: byStatus.rows, byPay: byPay.rows, byZone: byZone.rows, top: top.rows, topCust: topCust.rows, cats: cats.rows });
+    if (req.query.export) {
+      const head = 'period,orders,sales,gross_profit';
+      const lines = series.map((d) => [d.at, d.n, d.total, d.profit].join(','));
+      return res.type('text/csv').attachment(`report-${R.from}-to-${R.to}.csv`).send('﻿' + [head, ...lines].join('\n'));
+    }
+    res.render('admin/reports', { title: 'Reports', R, query: req.query, sum, series, byStatus: byStatus.rows, byPay: byPay.rows, byZone: byZone.rows, top: top.rows, topCust: topCust.rows, cats: cats.rows,
+      byCourier: byCourier.rows, bySource: bySource.rows, byDistrict: byDistrict.rows, expenses: exp.v, purchases: purch, expCats: expCats.rows, COURIERS: couriersSvc.COURIERS });
+  } catch (e) { next(e); }
+});
+
+// ---------------- expenses ----------------
+const EXPENSE_CATS = ['Facebook ads', 'Courier charges', 'Packaging', 'Salary', 'Rent', 'Electricity & internet', 'Mobile & SMS', 'Transport', 'Product returns loss', 'Tea & snacks', 'Others'];
+r.get('/expenses', mw.perm('reports'), mw.feature('expenses'), async (req, res, next) => {
+  try {
+    const R = U.dateRange(req, 'month');
+    const params = [T(req), R.from, R.to]; let w = 'tenant_id=$1 AND day BETWEEN $2::date AND $3::date';
+    if (req.query.cat) { params.push(req.query.cat); w += ` AND category=$${params.length}`; }
+    const rows = (await req.tdb.q(`SELECT * FROM expenses WHERE ${w} ORDER BY day DESC, id DESC LIMIT 1000`, params)).rows;
+    const byCat = (await req.tdb.q(`SELECT category, sum(amount)::float v, count(*)::int n FROM expenses WHERE tenant_id=$1 AND day BETWEEN $2::date AND $3::date GROUP BY 1 ORDER BY 2 DESC`, [T(req), R.from, R.to])).rows;
+    const cats = [...new Set([...EXPENSE_CATS, ...(await req.tdb.q('SELECT DISTINCT category FROM expenses WHERE tenant_id=$1', [T(req)])).rows.map((x) => x.category)])];
+    if (req.query.export) return res.type('text/csv').attachment('expenses.csv').send('﻿' + toCsv(['day', 'category', 'amount', 'method', 'note', 'created_by'], rows.map((x) => ({ ...x, day: new Date(x.day).toISOString().slice(0, 10) }))));
+    res.render('admin/expenses', { title: 'Expenses', R, query: req.query, rows, byCat, cats, total: rows.reduce((a, x) => a + Number(x.amount), 0), edit: rows.find((x) => String(x.id) === req.query.edit) || null });
+  } catch (e) { next(e); }
+});
+r.post('/expenses', mw.perm('reports'), mw.feature('expenses'), async (req, res, next) => {
+  try {
+    const b = req.body, id = U.int(b.id);
+    if (b.action === 'delete' && id) { await req.tdb.q('DELETE FROM expenses WHERE tenant_id=$1 AND id=$2', [T(req), id]); await log(req, 'expense.delete', '#' + id); return res.go('/admin/expenses'); }
+    const amount = U.num(b.amount), cat = String(b.category_new || b.category || '').trim().slice(0, 60);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') ? b.day : U.dhakaToday();
+    if (!(amount > 0) || !cat) { req.flash('err', 'Enter an amount and a category.'); return res.go('/admin/expenses'); }
+    if (id) await req.tdb.q('UPDATE expenses SET day=$1, category=$2, amount=$3, method=$4, note=$5 WHERE tenant_id=$6 AND id=$7', [day, cat, amount, String(b.method || '').slice(0, 30), String(b.note || '').slice(0, 300), T(req), id]);
+    else await req.tdb.q('INSERT INTO expenses(tenant_id,day,category,amount,method,note,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7)', [T(req), day, cat, amount, String(b.method || '').slice(0, 30), String(b.note || '').slice(0, 300), req.user.name]);
+    await log(req, 'expense.save', `${cat} ${amount}`);
+    req.flash('ok', 'Expense saved.');
+    res.go('/admin/expenses');
+  } catch (e) { next(e); }
+});
+
+// ---------------- suppliers & purchases (stock in) ----------------
+r.get('/purchases', mw.perm('products'), mw.feature('expenses'), async (req, res, next) => {
+  try {
+    const tid = T(req);
+    const R = U.dateRange(req, 'all');
+    const params = [tid]; let w = 'p.tenant_id=$1';
+    if (R.key !== 'all') { params.push(R.from, R.to); w += ` AND p.day BETWEEN $2::date AND $3::date`; }
+    const [rows, suppliers, products] = await Promise.all([
+      req.tdb.q(`SELECT p.*, s.name AS supplier FROM purchases p LEFT JOIN suppliers s ON s.id=p.supplier_id AND s.tenant_id=p.tenant_id WHERE ${w} ORDER BY p.day DESC, p.id DESC LIMIT 500`, params),
+      req.tdb.q(`SELECT s.*, COALESCE((SELECT sum(total-paid) FROM purchases p WHERE p.tenant_id=s.tenant_id AND p.supplier_id=s.id),0)::float
+          - COALESCE((SELECT sum(amount) FROM supplier_payments x WHERE x.tenant_id=s.tenant_id AND x.supplier_id=s.id),0)::float AS due,
+          COALESCE((SELECT sum(total) FROM purchases p WHERE p.tenant_id=s.tenant_id AND p.supplier_id=s.id),0)::float AS bought
+        FROM suppliers s WHERE s.tenant_id=$1 ORDER BY s.name`, [tid]),
+      req.tdb.q(`SELECT id, name, stock, cost_price FROM products WHERE tenant_id=$1 ORDER BY name LIMIT 2000`, [tid])
+    ]);
+    res.render('admin/purchases', { title: 'Suppliers & purchases', R, query: req.query, rows: rows.rows, suppliers: suppliers.rows, products: products.rows });
+  } catch (e) { next(e); }
+});
+r.post('/suppliers', mw.perm('products'), mw.feature('expenses'), async (req, res, next) => {
+  try {
+    const b = req.body;
+    if (b.action === 'pay') {
+      const amt = U.num(b.amount);
+      if (amt > 0) { await req.tdb.q('INSERT INTO supplier_payments(tenant_id,supplier_id,amount,note) VALUES ($1,$2,$3,$4)', [T(req), U.int(b.supplier_id), amt, String(b.note || '').slice(0, 200)]); req.flash('ok', 'Payment to supplier saved.'); }
+    } else if (b.action === 'delete') {
+      await req.tdb.q('DELETE FROM suppliers WHERE tenant_id=$1 AND id=$2', [T(req), U.int(b.supplier_id)]);
+    } else if (String(b.name || '').trim()) {
+      await req.tdb.q('INSERT INTO suppliers(tenant_id,name,phone,address,note) VALUES ($1,$2,$3,$4,$5)', [T(req), String(b.name).trim().slice(0, 100), U.normPhone(b.phone) || null, String(b.address || '').slice(0, 300), String(b.note || '').slice(0, 300)]);
+      req.flash('ok', 'Supplier added.');
+    }
+    res.go('/admin/purchases');
+  } catch (e) { next(e); }
+});
+r.post('/purchases', mw.perm('products'), mw.feature('expenses'), async (req, res, next) => {
+  try {
+    const b = req.body, tid = T(req);
+    const pids = [].concat(b.pid || []), qtys = [].concat(b.qty || []), costs = [].concat(b.cost || []);
+    const lines = pids.map((p, i) => ({ pid: U.int(p), qty: Math.max(0, U.int(qtys[i])), cost: Math.max(0, U.num(costs[i])) })).filter((x) => x.pid && x.qty);
+    if (!lines.length) { req.flash('err', 'Add at least one product with quantity.'); return res.go('/admin/purchases'); }
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') ? b.day : U.dhakaToday();
+    await req.tdb.tx(async (c) => {
+      const items = [];
+      for (const l of lines) {
+        const p = (await c.query('SELECT id, name FROM products WHERE tenant_id=$1 AND id=$2 FOR UPDATE', [tid, l.pid])).rows[0];
+        if (!p) continue;
+        items.push({ pid: p.id, name: p.name, qty: l.qty, cost: l.cost });
+        await c.query(`UPDATE products SET stock=stock+$1, cost_price=CASE WHEN $2::boolean AND $3 > 0 THEN $3 ELSE cost_price END, updated_at=now() WHERE tenant_id=$4 AND id=$5`, [l.qty, !!b.update_cost, l.cost, tid, p.id]);
+        await c.query('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, p.id, l.qty, 'purchase', String(b.ref || '').slice(0, 40) || req.user.name]);
+      }
+      const total = items.reduce((a, x) => a + x.qty * x.cost, 0);
+      await c.query('INSERT INTO purchases(tenant_id,supplier_id,ref,day,items,total,paid,note,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [tid, U.int(b.supplier_id) || null, String(b.ref || '').slice(0, 60) || null, day, JSON.stringify(items), total, Math.min(total, U.num(b.paid)), String(b.note || '').slice(0, 300) || null, req.user.name]);
+    });
+    await log(req, 'purchase.add', `${lines.length} line(s)`);
+    req.flash('ok', 'Purchase saved and stock increased.');
+    res.go('/admin/purchases');
   } catch (e) { next(e); }
 });
 
@@ -1230,13 +1655,8 @@ r.get('/reports', mw.perm('reports'), mw.feature('reports'), async (req, res, ne
 r.get('/analytics', mw.perm('reports'), async (req, res, next) => {
   try {
     const tid = T(req);
-    const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-    const shift = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
-    const presets = { today: [today, today], yesterday: [shift(today, -1), shift(today, -1)], '7d': [shift(today, -6), today], '30d': [shift(today, -29), today], '90d': [shift(today, -89), today],
-      month: [today.slice(0, 8) + '01', today] };
-    let [from, to] = presets[req.query.range] || [req.query.from || shift(today, -29), req.query.to || today];
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) [from, to] = presets['30d'];
-    if (from > to) [from, to] = [to, from];
+    const R = U.dateRange(req, '30d');
+    const { from, to } = R;
     const days = (await req.tdb.q(`SELECT to_char(d,'YYYY-MM-DD') AS day, COALESCE(a.views,0) views, COALESCE(a.visitors,0) visitors, COALESCE(a.product_views,0) product_views,
         COALESCE(a.add_to_cart,0) add_to_cart, COALESCE(a.checkouts,0) checkouts, COALESCE(a.orders,0) orders, COALESCE(a.revenue,0)::float revenue
       FROM generate_series($2::date, $3::date, interval '1 day') d LEFT JOIN analytics_daily a ON a.tenant_id=$1 AND a.day=d::date ORDER BY d DESC`, [tid, from, to])).rows;
@@ -1250,7 +1670,7 @@ r.get('/analytics', mw.perm('reports'), async (req, res, next) => {
       const lines = days.slice().reverse().map((d) => [d.day, d.visitors, d.views, d.product_views, d.add_to_cart, d.checkouts, d.orders, d.revenue, d.visitors ? (d.orders / d.visitors * 100).toFixed(2) : 0].join(','));
       return res.type('text/csv').attachment(`analytics-${from}-to-${to}.csv`).send('\ufeff' + [head, ...lines].join('\n'));
     }
-    res.render('admin/analytics', { title: 'Analytics', from, to, range: req.query.range || (req.query.from ? '' : '30d'), days, tot, sources, devices, pages, prodViews, carts, sold, names });
+    res.render('admin/analytics', { title: 'Analytics', R, query: req.query, from, to, range: R.key, days, tot, sources, devices, pages, prodViews, carts, sold, names });
   } catch (e) { next(e); }
 });
 

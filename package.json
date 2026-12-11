@@ -1,6 +1,6 @@
 {
   "name": "knackpark",
-  "version": "1.3.0",
+  "version": "1.6.0",
   "description": "KnackPark - multi-tenant e-commerce platform (Node.js + PostgreSQL)",
   "main": "server.js",
   "scripts": {

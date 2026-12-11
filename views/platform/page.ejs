@@ -1,7 +1,11 @@
 <%- include('_head') %>
+<% const custom = ps[body+'_text']; %>
 <section><div class="wrap" style="max-width:820px"><h1><%= title %></h1>
-<% if (body==='terms') { %>
-<p>By creating a store on <%= config.platformName %> you agree to sell only legal products, to give true information to your customers, and to pay your plan on time. We may suspend stores that sell prohibited items, cheat customers or attack the platform. You own your store data; you can request an export at any time. Stores that are not renewed are paused after the grace period and may be deleted after <%= ps.delete_after_days %> days.</p>
+<% if (custom) { %><% custom.split(/\r?\n\s*\r?\n/).forEach(par=>{ %><p><%- par.split(/\r?\n/).map(l=>l.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))).join('<br>') %></p><% }) %>
+<% } else if (body==='terms') { %>
+<p>By creating a store on <%= ps.brand_name || config.platformName %> you agree to sell only legal products, to give true information to your customers, and to pay your plan on time. We may suspend stores that sell prohibited items, cheat customers or attack the platform. You own your store data; you can request an export at any time. Stores that are not renewed are paused after the grace period and may be deleted after <%= ps.delete_after_days %> days.</p>
+<% } else if (body==='refund') { %>
+<p>Plan payments are for the period you choose. If we cannot activate your store after you pay, we refund the full amount. After your store is active, unused days are not refunded, but you can change your plan any time and the unused value moves to the new plan. For refund questions contact support<%= ps.support_phone ? ' at '+ps.support_phone : '' %>.</p>
 <% } else { %>
 <p>We store the information needed to run your store: your account details, your products, and your customers' orders. We never sell this data. Customer data of each store is isolated and only visible to that store's team and to platform administrators for support and security. Passwords are stored as one-way hashes and API keys are encrypted.</p>
 <% } %></div></section>

@@ -8,6 +8,8 @@
     if (a === 'side') document.getElementById('side').classList.toggle('open');
     else if (a === 'print') window.print();
     else if (a === 'remove-parent') t.parentNode.remove();
+    else if (a === 'remove-row') { var rw = t.closest('[data-row]'); if (rw) rw.remove(); }
+    else if (a === 'addrow') { var tpl = document.getElementById(t.dataset.tpl); if (tpl) document.getElementById(t.dataset.target).appendChild(tpl.content.cloneNode(true)); }
     else if (a === 'select') t.select();
     else if (a === 'clone') { var l = document.getElementById(t.dataset.target); var c = l.firstElementChild.cloneNode(true); $$('input', c).forEach(function (i) { if (i.type !== 'hidden') i.value = i.defaultValue || ''; }); l.appendChild(c); }
     else if (a === 'up' || a === 'down') { var li = t.closest('li'), ol = li.parentNode; if (a === 'up' && li.previousElementSibling) ol.insertBefore(li, li.previousElementSibling); if (a === 'down' && li.nextElementSibling) ol.insertBefore(li.nextElementSibling, li); document.getElementById(ol.dataset.sortInto).value = $$('li', ol).map(function (x) { return x.dataset.k; }).join(','); }

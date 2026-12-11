@@ -1,0 +1,22 @@
+<%- include('_top') %>
+<p class="muted">Coupons store owners can use when they pay for a plan: percent off, fixed amount off, or extra free days.</p>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div class="card tbl"><table><tr><th>Code</th><th>Gives</th><th>Limits</th><th>Used</th><th>Valid</th><th></th></tr>
+<% rows.forEach(c=>{ %><tr><td><b><%= c.code %></b><div class="muted"><%= c.note||'' %></div></td><td><%= c.type==='percent'?Number(c.value)+'% off':c.type==='fixed'?money(c.value)+' off':'+'+Number(c.value)+' days' %></td>
+<td class="muted"><%= c.plan_ids&&c.plan_ids.length ? plans.filter(p=>c.plan_ids.includes(p.id)).map(p=>p.name).join(', ') : 'all plans' %> · <%= c.periods&&c.periods.length?c.periods.join(', '):'any period' %><%= c.first_payment_only?' · first payment only':'' %></td>
+<td><%= c.used %><%= c.max_uses?' / '+c.max_uses:'' %></td><td class="muted"><%= c.starts_at?fmtDay(c.starts_at):'now' %> → <%= c.expires_at?fmtDay(c.expires_at):'no end' %></td>
+<td class="right"><form method="post" action="/superadmin/coupons" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= c.id %>"><button class="btn <%= c.active?'green':'gray' %> sm" name="action" value="toggle"><%= c.active?'On':'Off' %></button></form> <a class="btn gray sm" href="?edit=<%= c.id %>">Edit</a> <form method="post" action="/superadmin/coupons" style="display:inline" data-confirm="Delete coupon?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= c.id %>"><button class="btn red sm" name="action" value="delete"><i class="ico i-x"></i></button></form></td></tr><% }) %></table>
+<% if (!rows.length) { %><div class="empty">No coupons yet.</div><% } %></div>
+<% const c = edit || {active:true, per_tenant:1, type:'percent'}; %>
+<form class="card" method="post" action="/superadmin/coupons"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= c.id||'' %>"><h2><%= c.id?'Edit coupon':'New coupon' %></h2>
+<label>Code</label><input name="code" value="<%= c.code||'' %>" required style="text-transform:uppercase" placeholder="EID30">
+<div class="row"><div><label>Type</label><select name="type"><option value="percent" <%= c.type==='percent'?'selected':'' %>>% off</option><option value="fixed" <%= c.type==='fixed'?'selected':'' %>>৳ off</option><option value="days" <%= c.type==='days'?'selected':'' %>>Extra free days</option></select></div><div><label>Value</label><input name="value" value="<%= c.value!=null?Number(c.value):'' %>" required></div></div>
+<label>Only for plans (none = all)</label><% plans.forEach(p=>{ %><label class="check"><input type="checkbox" name="plan_ids" value="<%= p.id %>" <%= c.plan_ids&&c.plan_ids.includes(p.id)?'checked':'' %>> <%= p.name %></label><% }) %>
+<label>Only for periods (none = all)</label><% Object.entries(PERIODS).forEach(([k,v])=>{ %><label class="check"><input type="checkbox" name="periods" value="<%= k %>" <%= c.periods&&c.periods.includes(k)?'checked':'' %>> <%= v.label %></label><% }) %>
+<div class="row"><div><label>Total uses (empty = no limit)</label><input name="max_uses" value="<%= c.max_uses||'' %>"></div><div><label>Uses per store</label><input name="per_tenant" value="<%= c.per_tenant||1 %>"></div></div>
+<div class="row"><div><label>Starts</label><input type="date" name="starts_at" value="<%= c.starts_at?new Date(c.starts_at).toISOString().slice(0,10):'' %>"></div><div><label>Ends</label><input type="date" name="expires_at" value="<%= c.expires_at?new Date(new Date(c.expires_at).getTime()+6*3600000).toISOString().slice(0,10):'' %>"></div></div>
+<label>Note (shown when applied)</label><input name="note" value="<%= c.note||'' %>">
+<label class="check"><input type="checkbox" name="first_payment_only" value="1" <%= c.first_payment_only?'checked':'' %>> First payment only (new stores)</label>
+<label class="check"><input type="checkbox" name="active" value="1" <%= c.active?'checked':'' %>> Active</label>
+<button class="btn mt">Save coupon</button></form></div>
+<%- include('_bottom') %>

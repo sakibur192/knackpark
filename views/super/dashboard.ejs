@@ -1,14 +1,22 @@
 <%- include('_top') %>
 <div class="stats">
-<div class="stat"><div class="l">Stores</div><div class="v"><%= c.total %></div><div class="s"><%= c.active %> active · <%= c.trial %> trial · <%= c.expired %> expired · <%= c.suspended %> suspended</div></div>
+<div class="stat"><div class="l">Stores</div><div class="v"><%= c.total %></div><div class="s"><%= c.active %> active · <%= c.trial %> trial · <%= c.unpaid||0 %> waiting payment · <%= c.expired %> expired · <%= c.suspended %> suspended</div></div>
 <div class="stat"><div class="l">Revenue this month</div><div class="v"><%= money(rev.month) %></div><div class="s">year <%= money(rev.year) %> · all-time <%= money(rev.total) %></div></div>
 <div class="stat"><div class="l">Pending payments</div><div class="v" style="color:#d97706"><%= badges.pay %></div><div class="s"><a href="/superadmin/payments" style="text-decoration:underline">Verify →</a></div></div>
 <div class="stat"><div class="l">Store orders this month</div><div class="v"><%= orders.n %></div><div class="s">GMV <%= money(orders.gmv) %></div></div>
 <div class="stat"><div class="l">Visitors today (all stores)</div><div class="v"><%= traffic.today_visitors %></div><div class="s"><%= traffic.today_views %> page views · <%= traffic.week_visitors %> visitors in 7 days</div></div>
 <div class="stat"><div class="l">Storage used</div><div class="v"><%= storageMb %> MB</div><div class="s">database <%= dbMb %> MB</div></div>
 </div>
+<%- include('../partials/range', { R, keep: query }) %>
+<div class="kpis"><div class="kpi"><div class="l">Plan revenue · <%= R.label %></div><div class="v" style="color:#16a34a"><%= money(period.revenue.v) %></div><div class="muted"><%= period.revenue.n %> payments</div></div>
+<div class="kpi"><div class="l">New stores</div><div class="v"><%= period.signups.n %></div><div class="muted"><%= period.signups.paynow %> paid at signup</div></div>
+<div class="kpi"><div class="l">Store orders (all stores)</div><div class="v"><%= period.orders.n %></div><div class="muted">GMV <%= money(period.orders.gmv) %></div></div>
+<div class="kpi"><div class="l">Visitors (all stores)</div><div class="v"><%= period.visitors.v.toLocaleString('en-IN') %></div><div class="muted"><%= period.visitors.views.toLocaleString('en-IN') %> page views</div></div></div>
+<div class="row"><div class="card"><h2>Plan revenue</h2><%- include('../partials/chart', { rows: revSeries, key: 'total', fmt: 'money', key2: 'n', label2: 'payments' }) %></div>
+<div class="card"><h2>Store GMV (all stores)</h2><%- include('../partials/chart', { rows: gmvSeries, key: 'gmv', fmt: 'money', key2: 'n', label2: 'orders' }) %></div></div>
 <div class="row" style="grid-template-columns:2fr 1fr">
-<div class="card"><h2>New stores — last 30 days</h2><% const mx=Math.max(1,...signups.map(s=>s.n)); %><div class="chart" style="margin-bottom:24px"><% signups.forEach((s,i)=>{ %><div style="height:<%= Math.max(1,s.n/mx*100) %>%" title="<%= s.day %>: <%= s.n %>"><% if (i%5===0) { %><span><%= s.day %></span><% } %></div><% }) %></div></div>
+<div class="card"><h2>New stores — <%= R.label.toLowerCase() %></h2><%- include('../partials/chart', { rows: signSeries, key: 'n', fmt: 'num' }) %></div>
+<div class="card" style="display:none"><h2>New stores — last 30 days</h2><% const mx=Math.max(1,...signups.map(s=>s.n)); %><div class="chart" style="margin-bottom:24px"><% signups.forEach((s,i)=>{ %><div style="height:<%= Math.max(1,s.n/mx*100) %>%" title="<%= s.day %>: <%= s.n %>"><% if (i%5===0) { %><span><%= s.day %></span><% } %></div><% }) %></div></div>
 <div class="card"><h2>Stores per plan</h2><% plansMix.forEach(p=>{ %><div class="flex" style="justify-content:space-between;padding:5px 0"><span><%= p.name %></span><b><%= p.n %></b></div><% }) %></div></div>
 <div class="row">
 <div class="card tbl"><h2>Newest stores</h2><table><% recent.forEach(t=>{ %><tr><td><a href="/superadmin/tenants/<%= t.id %>"><b><%= t.name %></b></a><div class="muted"><%= t.slug %> · <%= t.owner_phone %></div></td><td><%= t.plan %></td><td><span class="pill <%= t.status %>"><%= t.status %></span></td><td class="muted"><%= fmtDay(t.created_at) %></td></tr><% }) %></table></div>

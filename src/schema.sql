@@ -480,3 +480,158 @@ CREATE TABLE IF NOT EXISTS stock_searches (
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE banners ADD COLUMN IF NOT EXISTS is_sample BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS is_sample BOOLEAN NOT NULL DEFAULT false;
+
+-- ===================== v1.6: payments, branding, couriers, business tools =====================
+CREATE TABLE IF NOT EXISTS platform_pay_methods (
+  id SERIAL PRIMARY KEY,
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'mobile',        -- mobile | bank | other
+  action TEXT NOT NULL DEFAULT 'send_money',  -- send_money | cash_out | payment | bank_transfer | other
+  account_type TEXT,                          -- Personal | Agent | Merchant
+  number TEXT,
+  account_name TEXT,
+  bank_name TEXT,
+  branch TEXT,
+  routing TEXT,
+  fee_percent NUMERIC(6,2) NOT NULL DEFAULT 0,
+  color TEXT,
+  logo TEXT,
+  qr TEXT,
+  steps_en TEXT,
+  steps_bn TEXT,
+  note_en TEXT,
+  note_bn TEXT,
+  require_screenshot BOOLEAN NOT NULL DEFAULT false,
+  require_sender BOOLEAN NOT NULL DEFAULT true,
+  enabled BOOLEAN NOT NULL DEFAULT true,
+  sort INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS platform_coupons (
+  id SERIAL PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  type TEXT NOT NULL DEFAULT 'percent',       -- percent | fixed | days
+  value NUMERIC(12,2) NOT NULL DEFAULT 0,
+  plan_ids INT[],
+  periods TEXT[],
+  max_uses INT,
+  used INT NOT NULL DEFAULT 0,
+  per_tenant INT NOT NULL DEFAULT 1,
+  first_payment_only BOOLEAN NOT NULL DEFAULT false,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  note TEXT,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS method_id INT;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS screenshot TEXT;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS coupon_code TEXT;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS discount NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS fee NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS bonus_days INT NOT NULL DEFAULT 0;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS invoice_no TEXT;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS qty INT NOT NULL DEFAULT 1;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS ip TEXT;
+ALTER TABLE platform_payments ADD COLUMN IF NOT EXISTS admin_note TEXT;
+CREATE INDEX IF NOT EXISTS ix_platform_payments_tenant ON platform_payments(tenant_id, created_at DESC);
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS start_choice TEXT;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS tags TEXT;
+
+CREATE TABLE IF NOT EXISTS courier_cache (
+  courier TEXT NOT NULL,
+  key TEXT NOT NULL,
+  data JSONB NOT NULL DEFAULT '[]'::jsonb,
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (courier, key)
+);
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS district TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS thana TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS area TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'website';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tags TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_status TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_meta JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_charge NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cod_received BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipped_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS device_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS assigned_to INT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS call_status TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS admin_note TEXT;
+CREATE INDEX IF NOT EXISTS ix_orders_status ON orders(tenant_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_orders_phone_all ON orders(phone);
+
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS note TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS tags TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS district TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS last_order_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS blocklist (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,          -- phone | ip | device
+  value TEXT NOT NULL,
+  reason TEXT,
+  hits INT NOT NULL DEFAULT 0,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, kind, value)
+);
+
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new';
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS note TEXT;
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS address TEXT;
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS ip TEXT;
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS order_id INT;
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS contacted_at TIMESTAMPTZ;
+ALTER TABLE abandoned_carts ADD COLUMN IF NOT EXISTS attempts INT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  day DATE NOT NULL DEFAULT CURRENT_DATE,
+  category TEXT NOT NULL,
+  amount NUMERIC(12,2) NOT NULL,
+  method TEXT,
+  note TEXT,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_expenses_tenant ON expenses(tenant_id, day DESC);
+CREATE TABLE IF NOT EXISTS suppliers (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  address TEXT,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS purchases (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  supplier_id INT,
+  ref TEXT,
+  day DATE NOT NULL DEFAULT CURRENT_DATE,
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total NUMERIC(12,2) NOT NULL DEFAULT 0,
+  paid NUMERIC(12,2) NOT NULL DEFAULT 0,
+  note TEXT,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS supplier_payments (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  supplier_id INT NOT NULL,
+  amount NUMERIC(12,2) NOT NULL,
+  day DATE NOT NULL DEFAULT CURRENT_DATE,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

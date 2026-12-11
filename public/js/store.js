@@ -46,10 +46,18 @@
   if(cf&&window.KP_CHECKOUT){var K=window.KP_CHECKOUT;function upd(){var z=cf.querySelector('input[name=zone]:checked');var fee=z?parseFloat(z.dataset.fee):0;if(K.free>0&&K.subtotal-K.discount>=K.free)fee=0;$('[data-fee-show]').textContent=fee?'৳'+fmt(fee):T.free;$('[data-total]').textContent='৳'+fmt(K.subtotal-K.discount+fee);
       var pm=cf.querySelector('input[name=payment]:checked');var trx=$('[data-trx]');if(trx&&pm&&pm.value!=='cod')trx.style.display='';}
     $$('input[name=zone],input[name=payment]',cf).forEach(function(i){i.addEventListener('change',upd)});upd();
-    var ph=$('[data-capture]');if(ph)ph.addEventListener('blur',function(){if(ph.value.replace(/\D/g,'').length>=11){fetch(B+'/cart/capture',{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},body:JSON.stringify({phone:ph.value,name:cf.name.value})})}});
+    var ph=$('[data-capture]');if(ph)ph.addEventListener('blur',function(){if(ph.value.replace(/\D/g,'').length>=11){fetch(B+'/cart/capture',{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},body:JSON.stringify({phone:ph.value,name:cf.name.value,address:cf.address?cf.address.value:''})})}});
     var os=$('[data-otp-send]'),ov=$('[data-otp-verify]'),om=$('[data-otp-msg]');
     if(os){os.addEventListener('click',function(){fetch(B+'/checkout/otp',{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},body:JSON.stringify({phone:ph.value})}).then(function(r){return r.json()}).then(function(d){om.textContent=d.ok?('Code sent.'+(d.dev?' (test code '+d.dev+')':'')):(d.msg||'Could not send')})});
       ov.addEventListener('click',function(){fetch(B+'/checkout/otp',{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},body:JSON.stringify({phone:ph.value,code:$('[data-otp-code]').value})}).then(function(r){return r.json()}).then(function(d){om.textContent=d.verified?'Number verified':(d.msg||'Wrong code');om.style.color=d.verified?'#15803d':'#b91c1c'})})}
   }
   if('serviceWorker' in navigator&&B.indexOf('/preview')!==0){navigator.serviceWorker.register(B+'/sw.js',{scope:B+'/'}).catch(function(){})}
 })();
+/* district chosen at checkout -> pick inside/outside delivery automatically */
+document.addEventListener('bdloc', function (e) {
+  var z = document.querySelector('[data-auto-zone]'); if (!z || !e.detail || !e.detail.district) return;
+  var city = String(z.dataset.autoZone || 'Dhaka').toLowerCase(), d = e.detail.district.toLowerCase();
+  var inside = d === city || city.indexOf(d) >= 0;
+  var r = z.querySelector('input[value=' + (inside ? 'inside' : 'outside') + ']');
+  if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+});

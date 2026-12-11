@@ -1,0 +1,16 @@
+<%- include('_top') %>
+<%- include('../partials/range', { R, keep: query }) %>
+<div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
+<div><div class="kpis"><div class="kpi"><div class="l">Total expenses</div><div class="v" style="color:#dc2626"><%= money(total) %></div><div class="muted"><%= rows.length %> entries</div></div><% byCat.slice(0,5).forEach(c=>{ %><div class="kpi"><div class="l"><%= c.category %></div><div class="v"><%= money(c.v) %></div></div><% }) %></div>
+<div class="card tbl"><div class="flex" style="justify-content:space-between"><form class="flex"><% ['range','from','to'].forEach(k=>{ if (query[k]) { %><input type="hidden" name="<%= k %>" value="<%= query[k] %>"><% } }) %><select name="cat" data-autosubmit style="width:200px"><option value="">All categories</option><% cats.forEach(c=>{ %><option <%= query.cat===c?'selected':'' %>><%= c %></option><% }) %></select></form><a class="btn gray sm" href="?<%= new URLSearchParams({...query,export:1}) %>"><i class="ico i-download"></i> CSV</a></div>
+<table><tr><th>Date</th><th>Category</th><th>Amount</th><th>Paid by</th><th>Note</th><th></th></tr><% rows.forEach(x=>{ %><tr><td><%= fmtDay(x.day) %></td><td><%= x.category %></td><td><b><%= money(x.amount) %></b></td><td class="muted"><%= x.method||'' %></td><td class="muted"><%= x.note||'' %> <span style="font-size:11px">· <%= x.created_by||'' %></span></td><td class="right"><a class="btn gray sm" href="?<%= new URLSearchParams({...query,edit:x.id}) %>">Edit</a> <form method="post" style="display:inline" data-confirm="Delete this expense?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= x.id %>"><button class="btn gray sm" name="action" value="delete"><i class="ico i-trash-2"></i></button></form></td></tr><% }) %></table>
+<% if (!rows.length) { %><div class="empty">No expenses in this period.</div><% } %></div></div>
+<% const e = edit || {}; %>
+<form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= e.id||'' %>"><h2><%= e.id?'Edit expense':'Add expense' %></h2>
+<label>Date</label><input type="date" name="day" value="<%= e.day?new Date(e.day).toISOString().slice(0,10):R.today %>">
+<label>Category</label><select name="category"><% cats.forEach(c=>{ %><option <%= e.category===c?'selected':'' %>><%= c %></option><% }) %></select><input name="category_new" placeholder="…or type a new category" style="margin-top:6px">
+<label>Amount (৳)</label><input name="amount" inputmode="decimal" required value="<%= e.amount?Number(e.amount):'' %>">
+<label>Paid by</label><select name="method"><% ['Cash','bKash','Nagad','Rocket','Bank','Card'].forEach(m=>{ %><option <%= e.method===m?'selected':'' %>><%= m %></option><% }) %></select>
+<label>Note</label><input name="note" value="<%= e.note||'' %>" placeholder="e.g. Boost post 3 days">
+<button class="btn mt" style="width:100%;justify-content:center">Save</button><% if (e.id) { %><a class="btn gray mt" href="?" style="width:100%;justify-content:center">Cancel</a><% } %></form></div>
+<%- include('_bottom') %>

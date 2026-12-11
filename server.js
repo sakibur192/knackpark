@@ -148,11 +148,29 @@ app.use((err, req, res, next) => {
   res.status(500).send('<h3 style="font-family:sans-serif">Something went wrong. Please try again.</h3>');
 });
 
+// Renewal reminders by SMS, N days before a plan or trial ends (set in Super admin → Website → Trial, payment & reminders)
+async function reminders() {
+  const s = await platform.settings();
+  if (s.reminder_sms !== '1') return;
+  const days = String(s.reminder_days || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0);
+  const { sendSms } = require('./src/services/integrations');
+  for (const d of days) {
+    const rows = (await db.q(`SELECT id, name, owner_phone, status, expires_at FROM tenants WHERE status IN ('trial','active') AND NOT is_demo
+      AND expires_at > now() + ($1::int - 1) * interval '1 day' AND expires_at <= now() + $1::int * interval '1 day'
+      AND (reminded_at IS NULL OR reminded_at < now() - interval '20 hours')`, [d])).rows;
+    for (const t of rows) {
+      await db.q('UPDATE tenants SET reminded_at=now() WHERE id=$1', [t.id]);
+      if (t.owner_phone) sendSms(null, t.owner_phone, `${s.brand_name || config.platformName}: your ${t.status === 'trial' ? 'free trial' : 'plan'} for ${t.name} ends in ${d} day(s). Renew from your dashboard → Plan & billing to keep your store online.`).catch(() => {});
+    }
+  }
+}
+
 async function jobs() {
   try { await domains.recheckPending(); } catch (e) { console.error('[job domains]', e.message); }
   try {
     await db.q(`UPDATE tenants SET status='expired' WHERE status IN ('trial','active') AND expires_at IS NOT NULL AND expires_at < now()`);
   } catch (e) { console.error('[job expiry]', e.message); }
+  try { await reminders(); } catch (e) { console.error('[job reminders]', e.message); }
   try { await db.q(`DELETE FROM login_tokens WHERE expires_at < now()`); await db.q(`DELETE FROM otp_codes WHERE expires_at < now()`); } catch (_) {}
   try { await db.q(`DELETE FROM login_attempts WHERE created_at < now() - interval '30 days'`); } catch (_) {}
   try { await require('./src/services/analytics').prune(); } catch (_) {}

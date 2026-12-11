@@ -1,0 +1,4 @@
+<%# Bar chart. Needs: rows [{label, ...}], key (value field), fmt ('money'|'num'), and optional key2 (second value shown as a line dot). %>
+<% const _f = (v)=> (typeof fmt!=='undefined'&&fmt==='money') ? money(v) : Number(v||0).toLocaleString('en-IN'); const _mx=Math.max(1,...rows.map(d=>Number(d[key])||0)); const _every=Math.max(1,Math.ceil(rows.length/16)); %>
+<div class="chart2"><% rows.forEach((d,i)=>{ const v=Number(d[key])||0; %><div class="cb" title="<%= d.label %>: <%= _f(v) %><%= typeof key2!=='undefined'&&key2 ? ' · '+(typeof label2!=='undefined'?label2:key2)+' '+Number(d[key2]||0) : '' %>"><i style="height:<%= v? Math.max(2,v/_mx*100):0 %>%"></i><% if (i%_every===0) { %><span><%= d.label %></span><% } %></div><% }) %></div>
+<% if (!rows.some(d=>Number(d[key]))) { %><div class="muted" style="text-align:center;margin-top:-30px">No data in this period</div><% } %>

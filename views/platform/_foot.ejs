@@ -1,4 +1,6 @@
+<% const BRANDF = (ps && ps.brand_name) || config.platformName; %>
 <footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px">
-<div><b style="color:#fff"><%= config.platformName %></b> — complete e-commerce for Bangladeshi businesses.<% if (ps && ps.support_phone) { %><br>Support: <%= ps.support_phone %><% } %></div>
-<div><a href="/themes">Themes</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/login">Log in</a></div></div></footer>
+<div><b style="color:#fff"><%= BRANDF %></b> — <%= (ps && ps.footer_about) || '' %><% if (ps && ps.support_phone) { %><br>Support: <a href="tel:<%= ps.support_phone %>"><%= ps.support_phone %></a><% } %><% if (ps && ps.support_whatsapp) { %> · <a target="_blank" rel="noopener" href="https://wa.me/<%= String(ps.support_whatsapp).replace(/\D/g,'').replace(/^0/,'880') %>">WhatsApp</a><% } %><% if (ps && ps.support_email) { %> · <a href="mailto:<%= ps.support_email %>"><%= ps.support_email %></a><% } %><% if (ps && ps.company_address) { %><br><%= ps.company_address %><% } %>
+<div style="margin-top:8px"><% [['social_facebook','Facebook'],['social_youtube','YouTube'],['social_instagram','Instagram'],['social_tiktok','TikTok']].forEach(([k,l])=>{ if (ps && /^https?:\/\//.test(ps[k]||'')) { %><a target="_blank" rel="noopener" href="<%= ps[k] %>"><%= l %></a><% } }) %></div></div>
+<div><a href="/themes">Themes</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refund">Refund</a><a href="/login">Log in</a></div></div></footer>
 </body></html>

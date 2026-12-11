@@ -162,6 +162,7 @@ function superRole(...roles) {
 
 function locals(req, res, next) {
   res.locals.money = money;
+  res.locals.pctChange = require('./util').pctChange;
   res.locals.config = { platformDomain: config.platformDomain, platformName: config.platformName };
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;

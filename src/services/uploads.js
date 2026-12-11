@@ -262,9 +262,27 @@ async function editImage(srcBuf, op) {
   return sharp(buf).resize({ width, withoutEnlargement: true }).png().toBuffer();
 }
 
+// Platform-level pictures (payment screenshots, platform logo, QR codes, payment method logos).
+// Always re-encoded, so a file can never carry a script.
+async function savePlatformImage(file, dir, { maxWidth = 1400, format = 'webp', square = 0 } = {}) {
+  if (!file || !file.buffer || !magicOk(file.buffer)) throw Object.assign(new Error('Please upload a JPG, PNG or WebP picture.'), { user: true });
+  const safeDir = String(dir).replace(/[^a-z0-9-]/gi, '');
+  const folder = path.join(config.uploadsDir, 'platform', safeDir);
+  fs.mkdirSync(folder, { recursive: true });
+  const name = token(10) + '.' + (format === 'png' ? 'png' : 'webp');
+  if (!sharp) { fs.writeFileSync(path.join(folder, name), file.buffer); return `/uploads/platform/${safeDir}/${name}`; }
+  let img = sharp(file.buffer, { failOn: 'none' }).rotate();
+  img = square ? img.resize(square, square, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }) : img.resize({ width: maxWidth, withoutEnlargement: true });
+  await (format === 'png' ? img.png() : img.webp({ quality: 85 })).toFile(path.join(folder, name));
+  return `/uploads/platform/${safeDir}/${name}`;
+}
+function deletePlatformImage(url) {
+  const m = String(url || '').match(/^\/uploads\/platform\/([a-z0-9-]+)\/([a-z0-9]+\.(webp|png))$/i);
+  if (m) fs.unlink(path.join(config.uploadsDir, 'platform', m[1], m[2]), () => {});
+}
 function readUpload(tenantId, url) {
   if (!String(url).startsWith(`/uploads/${tenantId}/`)) throw new Error('Not your image');
   return fs.readFileSync(path.join(config.uploadsDir, String(tenantId), path.basename(url)));
 }
 
-module.exports = { slideshowVideo, upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, removeBackground, readUpload, srcset: srcsetCached, variants, FFMPEG };
+module.exports = { savePlatformImage, deletePlatformImage, slideshowVideo, upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, removeBackground, readUpload, srcset: srcsetCached, variants, FFMPEG };

@@ -11,6 +11,8 @@ const domains = require('../services/domains');
 const { THEMES, THEME_MAP, CATEGORIES } = require('../themes');
 const U = require('../util');
 const { ssoUrl, storeBase } = require('./platform');
+const { sendSms } = require('../services/integrations');
+const { upload, savePlatformImage, deletePlatformImage } = require('../services/uploads');
 
 const r = express.Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: 20, standardHeaders: true, legacyHeaders: false });
@@ -68,7 +70,7 @@ r.use('/superadmin', mw.superAuth, async (req, res, next) => {
 r.get('/superadmin', async (req, res, next) => {
   try {
     const [counts, revenue, signups, recent, expiring, storage, orders, plansMix] = await Promise.all([
-      db.q(`SELECT count(*)::int total, count(*) FILTER (WHERE status='active')::int active, count(*) FILTER (WHERE status='trial')::int trial,
+      db.q(`SELECT count(*)::int total, count(*) FILTER (WHERE status='active')::int active, count(*) FILTER (WHERE status='trial')::int trial, count(*) FILTER (WHERE status='unpaid')::int unpaid,
         count(*) FILTER (WHERE status='expired')::int expired, count(*) FILTER (WHERE status='suspended')::int suspended FROM tenants`),
       db.q(`SELECT COALESCE(sum(amount) FILTER (WHERE reviewed_at >= date_trunc('month', now())),0)::float AS month,
         COALESCE(sum(amount) FILTER (WHERE reviewed_at >= date_trunc('year', now())),0)::float AS year, COALESCE(sum(amount),0)::float total FROM platform_payments WHERE status='approved'`),
@@ -84,7 +86,22 @@ r.get('/superadmin', async (req, res, next) => {
     const traffic = (await db.sq(`SELECT COALESCE(sum(views) FILTER (WHERE day = (now() AT TIME ZONE 'Asia/Dhaka')::date),0)::int today_views, COALESCE(sum(visitors) FILTER (WHERE day = (now() AT TIME ZONE 'Asia/Dhaka')::date),0)::int today_visitors,
       COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7),0)::int week_visitors, COALESCE(sum(views) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_views FROM analytics_daily`)).rows[0];
     const topTraffic = (await db.sq(`SELECT t.id, t.name, t.slug, sum(a.visitors)::int visitors, sum(a.orders)::int orders FROM analytics_daily a JOIN tenants t ON t.id=a.tenant_id WHERE a.day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7 GROUP BY t.id ORDER BY visitors DESC LIMIT 6`)).rows;
-    res.render('super/dashboard', { title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
+    const R = U.dateRange(req, '30d');
+    const pp = []; const rp = U.rangeSql('reviewed_at', R, pp);
+    const pq = []; const prq = U.rangeSql('created_at', R, pq);
+    const sup = { q: (sql, params) => db.sq(sql, params) };
+    const [revSeries, signSeries, gmvSeries, period] = await Promise.all([
+      U.series(db, { table: 'platform_payments', col: 'reviewed_at', where: "status='approved'", values: { total: 'sum(amount)', n: 'count(*)' }, r: R }),
+      U.series(db, { table: 'tenants', values: { n: 'count(*)', paid: "count(*) FILTER (WHERE status='active')" }, r: R }),
+      U.series(sup, { table: 'orders', values: { gmv: "sum(total) FILTER (WHERE status NOT IN ('cancelled','returned'))", n: 'count(*)' }, r: R }),
+      (async () => ({
+        revenue: (await db.q(`SELECT COALESCE(sum(amount),0)::float v, count(*)::int n FROM platform_payments WHERE status='approved' AND ${rp}`, pp)).rows[0],
+        signups: (await db.q(`SELECT count(*)::int n, count(*) FILTER (WHERE start_choice='pay')::int paynow FROM tenants WHERE ${prq}`, pq)).rows[0],
+        orders: (await db.sq(`SELECT count(*)::int n, COALESCE(sum(total) FILTER (WHERE status NOT IN ('cancelled','returned')),0)::float gmv FROM orders WHERE ${prq}`, pq)).rows[0],
+        visitors: (await db.sq(`SELECT COALESCE(sum(visitors),0)::int v, COALESCE(sum(views),0)::int views FROM analytics_daily WHERE day BETWEEN $1 AND $2`, [R.from, R.to])).rows[0]
+      }))()
+    ]);
+    res.render('super/dashboard', { R, revSeries, signSeries, gmvSeries, period, query: req.query, title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
       storageMb: Math.round(Number(storage.rows[0].b) / 1048576), dbMb: Math.round(Number(dbSize) / 1048576), orders: orders.rows[0], plansMix: plansMix.rows, traffic, topTraffic });
   } catch (e) { next(e); }
 });
@@ -99,7 +116,8 @@ r.get('/superadmin/tenants', async (req, res, next) => {
     if (req.query.plan) { params.push(U.int(req.query.plan)); where.push(`t.plan_id=$${params.length}`); }
     const total = (await db.q(`SELECT count(*)::int n FROM tenants t WHERE ${where.join(' AND ')}`, params)).rows[0].n;
     params.push(limit, offset);
-    const rows = (await db.q(`SELECT t.*, p.name AS plan, (SELECT string_agg(domain, ', ') FROM tenant_domains d WHERE d.tenant_id=t.id AND d.status IN ('verified','active')) AS domains
+    const rows = (await db.q(`SELECT t.*, p.name AS plan, (SELECT string_agg(domain, ', ') FROM tenant_domains d WHERE d.tenant_id=t.id AND d.status IN ('verified','active')) AS domains,
+      EXISTS (SELECT 1 FROM platform_payments x WHERE x.tenant_id=t.id AND x.status='pending') AS pending_pay
       FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
     const plans = (await db.q('SELECT id, name FROM plans ORDER BY sort')).rows;
     res.render('super/tenants', { title: 'Stores', rows, total, page, pages: Math.ceil(total / limit), query: req.query, plans });
@@ -158,7 +176,7 @@ r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
         [String(b.name).slice(0, 80), slug, b.owner_name, U.normPhone(b.owner_phone), String(b.owner_email || '').toLowerCase(), String(b.notes || '').slice(0, 4000), THEME_MAP[b.theme_key] ? b.theme_key : t.theme_key, id]);
     }
     if (b.section === 'plan') {
-      const status = ['trial', 'active', 'suspended', 'expired'].includes(b.status) ? b.status : t.status;
+      const status = ['trial', 'unpaid', 'active', 'suspended', 'expired'].includes(b.status) ? b.status : t.status;
       let expires = b.expires_at ? new Date(b.expires_at + 'T23:59:59+06:00') : t.expires_at;
       if (b.extend_days) expires = new Date(Math.max(Date.now(), new Date(t.expires_at || Date.now()).getTime()) + U.int(b.extend_days) * 86400000);
       await db.q('UPDATE tenants SET plan_id=$1, status=$2, expires_at=$3 WHERE id=$4', [U.int(b.plan_id) || t.plan_id, status, expires, id]);
@@ -325,10 +343,29 @@ r.post('/superadmin/domains-sync', async (req, res, next) => {
 // ---------------- payments ----------------
 r.get('/superadmin/payments', async (req, res, next) => {
   try {
-    const status = req.query.status || 'pending';
-    const rows = (await db.q(`SELECT p.*, t.name AS store, t.slug, t.expires_at, pl.name AS plan_name, pl.period_days FROM platform_payments p JOIN tenants t ON t.id=p.tenant_id
-      LEFT JOIN plans pl ON pl.id=p.plan_id WHERE ($1='all' OR p.status=$1) ORDER BY p.id DESC LIMIT 300`, [status])).rows;
-    res.render('super/payments', { title: 'Payments', rows, status, tenants: (await db.q('SELECT id, name, slug FROM tenants ORDER BY name')).rows, plans: (await db.q('SELECT * FROM plans ORDER BY sort')).rows });
+    const status = ['pending', 'approved', 'rejected', 'all'].includes(req.query.status) ? req.query.status : 'pending';
+    const R = U.dateRange(req, 'all');
+    const params = []; const where = ['1=1'];
+    if (status !== 'all') { params.push(status); where.push(`p.status=$${params.length}`); }
+    if (req.query.method) { params.push(req.query.method); where.push(`p.method=$${params.length}`); }
+    if (req.query.q) { params.push('%' + req.query.q + '%'); where.push(`(p.trx_id ILIKE $${params.length} OR p.sender ILIKE $${params.length} OR t.name ILIKE $${params.length} OR t.slug ILIKE $${params.length} OR p.invoice_no ILIKE $${params.length})`); }
+    where.push(U.rangeSql('p.created_at', R, params));
+    const W = where.join(' AND ');
+    const rows = (await db.q(`SELECT p.*, t.name AS store, t.slug, t.status AS tstatus, t.expires_at, pl.name AS plan_name, m.name AS method_name,
+        (SELECT count(*) FROM platform_payments x WHERE x.trx_id=p.trx_id AND x.id<>p.id)::int dup
+      FROM platform_payments p JOIN tenants t ON t.id=p.tenant_id LEFT JOIN plans pl ON pl.id=p.plan_id LEFT JOIN platform_pay_methods m ON m.id=p.method_id
+      WHERE ${W} ORDER BY p.id DESC LIMIT 500`, params)).rows;
+    const sum = (await db.q(`SELECT count(*)::int n, COALESCE(sum(p.amount),0)::float total, COALESCE(sum(p.amount) FILTER (WHERE p.status='approved'),0)::float approved,
+        COALESCE(sum(p.amount) FILTER (WHERE p.status='pending'),0)::float pending, COALESCE(sum(p.discount),0)::float discounts
+      FROM platform_payments p JOIN tenants t ON t.id=p.tenant_id WHERE ${W}`, params)).rows[0];
+    const byMethod = (await db.q(`SELECT p.method, count(*)::int n, COALESCE(sum(p.amount),0)::float total FROM platform_payments p JOIN tenants t ON t.id=p.tenant_id WHERE ${W} AND p.status='approved' GROUP BY 1 ORDER BY 3 DESC`, params)).rows;
+    if (req.query.export) {
+      const head = 'id,date,store,plan,period,qty,amount,discount,fee,method,sender,trx_id,status,invoice';
+      const lines = rows.map((x) => [x.id, new Date(x.created_at).toISOString(), x.store, x.plan_name, x.period, x.qty, x.amount, x.discount, x.fee, x.method, x.sender || '', x.trx_id || '', x.status, x.invoice_no || ''].map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','));
+      return res.type('text/csv').attachment('payments.csv').send('﻿' + [head, ...lines].join('\n'));
+    }
+    res.render('super/payments', { title: 'Payments', rows, status, R, sum, byMethod, query: req.query, methods: await platform.payMethods(true),
+      tenants: (await db.q('SELECT id, name, slug FROM tenants ORDER BY name')).rows, plans: (await db.q('SELECT * FROM plans ORDER BY sort')).rows });
   } catch (e) { next(e); }
 });
 async function approvePayment(req, p) {
@@ -337,47 +374,204 @@ async function approvePayment(req, p) {
   let days;
   const per = platform.PERIODS[p.period];
   if (per) {
-    const qty = Math.max(1, parseInt(String(p.note || '').match(/^(\d+)x/) ? String(p.note).match(/^(\d+)x/)[1] : '1', 10));
+    const qty = Math.max(1, Number(p.qty) || parseInt((String(p.note || '').match(/^(\d+)x/) || [0, '1'])[1], 10));
     days = per.days * qty;
   } else {
     days = Math.max(1, Math.round(Number(p.amount) / Math.max(1, Number(plan.price)))) * 30;
   }
+  days += Number(p.bonus_days || 0);
   const cur = t.plan_id ? (await db.q('SELECT * FROM plans WHERE id=$1', [t.plan_id])).rows[0] : null;
   const qd = platform.changeQuote(t, cur, plan, days, 1);
   const expires = qd.expires;
-  await db.q(`UPDATE tenants SET plan_id=$1, status='active', expires_at=$2 WHERE id=$3`, [plan.id, expires, t.id]);
+  await db.q(`UPDATE tenants SET plan_id=$1, status='active', expires_at=$2, reminded_at=NULL WHERE id=$3`, [plan.id, expires, t.id]);
   if (cur && cur.id !== plan.id) {
     await log(req, 'tenant.plan_change', `${cur.code} -> ${plan.code} (${qd.kind}): ${qd.remainDays} unused days worth ৳${qd.credit} became ${qd.creditDays} days`, t.id);
   }
-  await db.q(`UPDATE platform_payments SET status='approved', reviewed_by=$1, reviewed_at=now() WHERE id=$2`, [req.sadmin.id, p.id]);
+  const ps = await platform.settings();
+  const inv = `${(ps.invoice_prefix || 'KP').replace(/[^A-Za-z0-9-]/g, '')}-${new Date().getFullYear()}-${String(p.id).padStart(5, '0')}`;
+  await db.q(`UPDATE platform_payments SET status='approved', reviewed_by=$1, reviewed_at=now(), invoice_no=COALESCE(invoice_no,$3) WHERE id=$2`, [req.sadmin.id, p.id, inv]);
+  if (p.coupon_code) await db.q('UPDATE platform_coupons SET used=used+1 WHERE upper(code)=upper($1)', [p.coupon_code]);
   mw.bust(t.id);
   await log(req, 'payment.approve', `${p.trx_id || ''} ৳${p.amount} -> ${plan.code} +${days}d until ${expires.toISOString().slice(0, 10)}`, t.id);
+  if (ps.sms_on_approve === '1' && t.owner_phone) {
+    sendSms(null, t.owner_phone, `${ps.brand_name || config.platformName}: payment ${U.money(p.amount)} received. ${t.name} is active until ${expires.toISOString().slice(0, 10)}. Invoice ${inv}. Thank you!`).catch(() => {});
+  }
 }
 r.post('/superadmin/payments/:id(\\d+)', mw.superRole('billing'), async (req, res, next) => {
   try {
     const p = (await db.q('SELECT * FROM platform_payments WHERE id=$1', [req.params.id])).rows[0];
     if (p && p.status === 'pending') {
-      if (req.body.action === 'approve') await approvePayment(req, p);
+      if (req.body.action === 'approve') { await approvePayment(req, p); req.flash('ok', 'Payment approved and the store extended.'); }
       if (req.body.action === 'reject') {
-        await db.q(`UPDATE platform_payments SET status='rejected', note=$1, reviewed_by=$2, reviewed_at=now() WHERE id=$3`, [String(req.body.note || '').slice(0, 200), req.sadmin.id, p.id]);
-        await log(req, 'payment.reject', p.trx_id, p.tenant_id);
+        const why = String(req.body.note || '').slice(0, 200) || 'Payment not found';
+        await db.q(`UPDATE platform_payments SET status='rejected', admin_note=$1, reviewed_by=$2, reviewed_at=now() WHERE id=$3`, [why, req.sadmin.id, p.id]);
+        await log(req, 'payment.reject', `${p.trx_id}: ${why}`, p.tenant_id);
+        const t = (await db.q('SELECT name, owner_phone FROM tenants WHERE id=$1', [p.tenant_id])).rows[0];
+        const ps = await platform.settings();
+        if (t && t.owner_phone && ps.sms_on_approve === '1') sendSms(null, t.owner_phone, `${ps.brand_name || config.platformName}: we could not verify your payment (TrxID ${p.trx_id}). Reason: ${why}. Please check and submit again.`).catch(() => {});
+        req.flash('ok', 'Payment rejected. The store owner was told why.');
       }
     }
-    res.redirect('/superadmin/payments');
+    if (p && req.body.action === 'note') { await db.q('UPDATE platform_payments SET admin_note=$1 WHERE id=$2', [String(req.body.note || '').slice(0, 300), p.id]); req.flash('ok', 'Note saved.'); }
+    res.redirect('/superadmin/payments' + (req.body.back ? '?' + String(req.body.back).replace(/[^\w=&%.-]/g, '') : ''));
   } catch (e) { next(e); }
 });
 r.post('/superadmin/payments/manual', mw.superRole('billing'), async (req, res, next) => {
   try {
     const b = req.body;
     const plan = (await db.q('SELECT * FROM plans WHERE id=$1', [U.int(b.plan_id)])).rows[0];
+    if (!plan || !U.int(b.tenant_id)) { req.flash('err', 'Choose a store and a plan.'); return res.redirect('/superadmin/payments'); }
     const period = platform.PERIODS[b.period] ? b.period : 'monthly';
     const qty = Math.min(24, Math.max(1, U.int(b.qty, 1)));
     const amount = b.amount !== '' && b.amount != null ? U.num(b.amount) : (Number(plan[platform.PERIODS[period].col] || 0) * qty);
-    const p = (await db.q(`INSERT INTO platform_payments(tenant_id,plan_id,amount,method,sender,trx_id,note,period) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [U.int(b.tenant_id), plan.id, amount, b.method || 'cash', U.normPhone(b.sender) || null, String(b.trx_id || '').trim() || null, `${qty}x ${period} (added by super admin)`, period])).rows[0];
+    const p = (await db.q(`INSERT INTO platform_payments(tenant_id,plan_id,amount,method,sender,trx_id,note,period,qty,admin_note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [U.int(b.tenant_id), plan.id, amount, b.method || 'cash', U.normPhone(b.sender) || null, String(b.trx_id || '').trim() || null, `${qty}x ${period}`, period, qty, 'Added by super admin'])).rows[0];
     await approvePayment(req, p);
     req.flash('ok', 'Payment recorded and store extended.');
     res.redirect('/superadmin/payments?status=approved');
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/payments/:id(\\d+)/invoice', async (req, res, next) => {
+  try {
+    const p = (await db.q(`SELECT p.*, pl.name AS plan_name, m.name AS method_name FROM platform_payments p LEFT JOIN plans pl ON pl.id=p.plan_id LEFT JOIN platform_pay_methods m ON m.id=p.method_id WHERE p.id=$1`, [U.int(req.params.id)])).rows[0];
+    if (!p) return res.redirect('/superadmin/payments');
+    const t = (await db.q('SELECT * FROM tenants WHERE id=$1', [p.tenant_id])).rows[0];
+    res.render('shared/invoice', { p, t, ps: await platform.settings(), brand: config.platformName });
+  } catch (e) { next(e); }
+});
+
+// ---------------- website: branding, landing page, legal pages, billing rules ----------------
+r.get('/superadmin/site', mw.superRole(), async (req, res, next) => {
+  try {
+    const ps = await platform.settings();
+    res.render('super/site', { title: 'Website & branding', tab: ['brand', 'landing', 'legal', 'billing'].includes(req.query.tab) ? req.query.tab : 'brand', s: ps, L: platform.landing(ps), LD: platform.LANDING_DEFAULT, icons: SITE_ICONS });
+  } catch (e) { next(e); }
+});
+const SITE_ICONS = ['shield', 'truck', 'trending-up', 'shopping-cart', 'wallet', 'palette', 'globe', 'tag', 'users', 'zap', 'smartphone', 'chart-line', 'gift', 'headset', 'lock', 'package', 'receipt', 'sparkles', 'store', 'whatsapp', 'bell', 'languages', 'credit-card', 'star'];
+r.post('/superadmin/site', mw.superRole(), upload.fields([{ name: 'brand_logo', maxCount: 1 }, { name: 'brand_favicon', maxCount: 1 }, { name: 'og_image', maxCount: 1 }, { name: 'hero_image', maxCount: 1 }]), mw.csrfCheck, async (req, res, next) => {
+  try {
+    const b = req.body, tab = b.tab, ps = await platform.settings(), out = {};
+    const str = (k, n = 300) => { out[k] = String(b[k] || '').trim().slice(0, n); };
+    const img = async (field, dir, opts) => {
+      if (b['remove_' + field]) { deletePlatformImage(ps[field]); out[field] = ''; }
+      if (req.files && req.files[field]) { const u = await savePlatformImage(req.files[field][0], dir, opts); deletePlatformImage(ps[field]); out[field] = u; }
+    };
+    try {
+      if (tab === 'brand') {
+        ['brand_name', 'seo_title', 'social_facebook', 'social_youtube', 'social_instagram', 'social_tiktok', 'topbar_link', 'support_phone', 'support_whatsapp', 'support_email'].forEach((k) => str(k, 200));
+        ['seo_description', 'footer_about', 'company_address', 'topbar_text'].forEach((k) => str(k, 500));
+        ['brand_color', 'brand_color2'].forEach((k) => { out[k] = /^#[0-9a-f]{6}$/i.test(b[k] || '') ? b[k] : ps[k]; });
+        await img('brand_logo', 'brand', { maxWidth: 500, format: 'png' });
+        await img('brand_favicon', 'brand', { square: 128, format: 'png' });
+        await img('og_image', 'brand', { maxWidth: 1200 });
+      }
+      if (tab === 'landing') {
+        const L = platform.landing(ps);
+        const list = (k) => [].concat(b[k] || []);
+        L.hero = { ...L.hero };
+        ['badge', 'title', 'title2', 'title_bn', 'title2_bn', 'subtitle', 'cta', 'cta2'].forEach((k) => { L.hero[k] = String(b['hero_' + k] || '').trim().slice(0, 400); });
+        if (b.remove_hero_image) { deletePlatformImage(L.hero.image); L.hero.image = ''; }
+        if (req.files && req.files.hero_image) { const u = await savePlatformImage(req.files.hero_image[0], 'brand', { maxWidth: 1400 }); deletePlatformImage(L.hero.image); L.hero.image = u; }
+        const zip = (keys, map) => { const cols = keys.map(list); return cols[0].map((_, i) => map(...cols.map((c) => String(c[i] || '').trim()))); };
+        L.stats = zip(['stat_v', 'stat_l'], (v, l) => ({ v: v.slice(0, 20), l: l.slice(0, 60) })).filter((x) => x.v);
+        L.steps = zip(['step_t', 'step_d'], (t, d) => ({ t: t.slice(0, 80), d: d.slice(0, 300) })).filter((x) => x.t);
+        L.features = zip(['feat_i', 'feat_t', 'feat_d'], (i, t, d) => ({ i: SITE_ICONS.includes(i) ? i : 'sparkles', t: t.slice(0, 80), d: d.slice(0, 300) })).filter((x) => x.t);
+        L.testimonials = zip(['tm_name', 'tm_role', 'tm_text'], (n, r2, t) => ({ name: n.slice(0, 60), role: r2.slice(0, 80), text: t.slice(0, 500) })).filter((x) => x.name && x.text);
+        L.faq = zip(['faq_q', 'faq_a'], (q, a) => ({ q: q.slice(0, 200), a: a.slice(0, 1000) })).filter((x) => x.q && x.a);
+        L.cta = { title: String(b.cta_title || '').slice(0, 120), text: String(b.cta_text || '').slice(0, 300), button: String(b.cta_button || '').slice(0, 40) };
+        const sec = new Set([].concat(b.sections || []));
+        L.sections = Object.fromEntries(Object.keys(platform.LANDING_DEFAULT.sections).map((k) => [k, sec.has(k)]));
+        out.landing_json = JSON.stringify(L);
+        if (b.reset) out.landing_json = '';
+      }
+      if (tab === 'legal') ['terms_text', 'privacy_text', 'refund_text'].forEach((k) => { out[k] = String(b[k] || '').slice(0, 20000); });
+      if (tab === 'billing') {
+        ['pay_note_en', 'pay_note_bn', 'invoice_prefix', 'invoice_footer', 'reminder_days'].forEach((k) => str(k, 300));
+        out.reminder_days = String(out.reminder_days || '').split(/[,\s]+/).map((x) => parseInt(x, 10)).filter((x) => x > 0 && x < 60).join(',');
+        ['allow_trial', 'allow_pay_now', 'reminder_sms', 'sms_on_approve', 'network_check'].forEach((k) => { out[k] = b[k] ? '1' : '0'; });
+        if (out.allow_trial === '0' && out.allow_pay_now === '0') out.allow_pay_now = '1';
+        out.trial_days = String(Math.max(0, Math.min(90, U.int(b.trial_days, 7))));
+      }
+    } catch (e) { req.flash('err', e.message || 'Upload failed'); return res.redirect('/superadmin/site?tab=' + encodeURIComponent(tab || 'brand')); }
+    await platform.setSettings(out);
+    await log(req, 'site.' + tab);
+    req.flash('ok', 'Saved. The website is updated.');
+    res.redirect('/superadmin/site?tab=' + encodeURIComponent(tab || 'brand'));
+  } catch (e) { next(e); }
+});
+
+// ---------------- payment methods (how stores pay the platform) ----------------
+r.get('/superadmin/pay-methods', mw.superRole('billing'), async (req, res, next) => {
+  try {
+    const rows = await platform.payMethods(true);
+    res.render('super/pay-methods', { title: 'Payment methods', rows, edit: rows.find((x) => String(x.id) === req.query.edit) || (req.query.new ? {} : null), ACTIONS: platform.PAY_ACTIONS, STEPS: platform.STEPS });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/pay-methods', mw.superRole('billing'), upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'qr', maxCount: 1 }]), mw.csrfCheck, async (req, res, next) => {
+  try {
+    const b = req.body, id = U.int(b.id);
+    const str = (k, n = 200) => String(b[k] || '').trim().slice(0, n) || null;
+    const cur = id ? (await db.q('SELECT * FROM platform_pay_methods WHERE id=$1', [id])).rows[0] : null;
+    if (b.action === 'delete' && cur) {
+      await db.q('DELETE FROM platform_pay_methods WHERE id=$1', [id]);
+      deletePlatformImage(cur.logo); deletePlatformImage(cur.qr);
+      await log(req, 'paymethod.delete', cur.name);
+      req.flash('ok', 'Payment method deleted.');
+      return res.redirect('/superadmin/pay-methods');
+    }
+    if (b.action === 'toggle' && cur) { await db.q('UPDATE platform_pay_methods SET enabled=NOT enabled WHERE id=$1', [id]); return res.redirect('/superadmin/pay-methods'); }
+    const name = str('name', 60);
+    if (!name) { req.flash('err', 'Enter a name.'); return res.redirect('/superadmin/pay-methods?new=1'); }
+    let logo = cur ? cur.logo : null, qr = cur ? cur.qr : null;
+    try {
+      if (req.files && req.files.logo) { const u = await savePlatformImage(req.files.logo[0], 'pay', { maxWidth: 300, format: 'png' }); deletePlatformImage(logo); logo = u; }
+      if (req.files && req.files.qr) { const u = await savePlatformImage(req.files.qr[0], 'pay', { maxWidth: 600, format: 'png' }); deletePlatformImage(qr); qr = u; }
+    } catch (e) { req.flash('err', e.message); return res.redirect('/superadmin/pay-methods?edit=' + (id || '')); }
+    if (b.remove_logo) { deletePlatformImage(logo); logo = null; }
+    if (b.remove_qr) { deletePlatformImage(qr); qr = null; }
+    const vals = [String(b.code || U.slugify(name)).replace(/[^a-z0-9_-]/gi, '').toLowerCase().slice(0, 30) || 'method', name, ['mobile', 'bank', 'other'].includes(b.kind) ? b.kind : 'mobile',
+      platform.PAY_ACTIONS[b.action_type] ? b.action_type : 'send_money', str('account_type', 30), str('number', 40), str('account_name', 100), str('bank_name', 100), str('branch', 100), str('routing', 30),
+      Math.max(0, Math.min(10, U.num(b.fee_percent))), /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#475569', logo, qr,
+      str('steps_en', 3000), str('steps_bn', 3000), str('note_en', 500), str('note_bn', 500), !!b.require_screenshot, !!b.require_sender, !!b.enabled, U.int(b.sort)];
+    if (cur) {
+      await db.q(`UPDATE platform_pay_methods SET code=$1,name=$2,kind=$3,action=$4,account_type=$5,number=$6,account_name=$7,bank_name=$8,branch=$9,routing=$10,fee_percent=$11,color=$12,logo=$13,qr=$14,
+        steps_en=$15,steps_bn=$16,note_en=$17,note_bn=$18,require_screenshot=$19,require_sender=$20,enabled=$21,sort=$22 WHERE id=$23`, [...vals, id]);
+    } else {
+      await db.q(`INSERT INTO platform_pay_methods(code,name,kind,action,account_type,number,account_name,bank_name,branch,routing,fee_percent,color,logo,qr,steps_en,steps_bn,note_en,note_bn,require_screenshot,require_sender,enabled,sort)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`, vals);
+    }
+    await log(req, 'paymethod.save', name);
+    req.flash('ok', 'Payment method saved.');
+    res.redirect('/superadmin/pay-methods');
+  } catch (e) { next(e); }
+});
+
+// ---------------- coupons for plan payments ----------------
+r.get('/superadmin/coupons', mw.superRole('billing'), async (req, res, next) => {
+  try {
+    const rows = (await db.q('SELECT * FROM platform_coupons ORDER BY id DESC')).rows;
+    res.render('super/coupons', { title: 'Plan coupons', rows, plans: (await db.q('SELECT id,name FROM plans ORDER BY sort')).rows, edit: rows.find((x) => String(x.id) === req.query.edit) || null, PERIODS: platform.PERIODS });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/coupons', mw.superRole('billing'), async (req, res, next) => {
+  try {
+    const b = req.body, id = U.int(b.id);
+    if (b.action === 'delete' && id) { await db.q('DELETE FROM platform_coupons WHERE id=$1', [id]); req.flash('ok', 'Coupon deleted.'); return res.redirect('/superadmin/coupons'); }
+    if (b.action === 'toggle' && id) { await db.q('UPDATE platform_coupons SET active=NOT active WHERE id=$1', [id]); return res.redirect('/superadmin/coupons'); }
+    const code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
+    if (code.length < 3) { req.flash('err', 'Coupon code must be at least 3 letters or numbers.'); return res.redirect('/superadmin/coupons'); }
+    const planIds = [].concat(b.plan_ids || []).map((x) => U.int(x)).filter(Boolean);
+    const periods = [].concat(b.periods || []).filter((x) => platform.PERIODS[x]);
+    const d = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v + 'T00:00:00+06:00' : null);
+    const vals = [code, ['percent', 'fixed', 'days'].includes(b.type) ? b.type : 'percent', U.num(b.value), planIds.length ? planIds : null, periods.length ? periods : null,
+      U.int(b.max_uses) || null, Math.max(1, U.int(b.per_tenant, 1)), !!b.first_payment_only, d(b.starts_at), b.expires_at ? String(b.expires_at) + 'T23:59:59+06:00' : null, String(b.note || '').slice(0, 200) || null, !!b.active];
+    try {
+      if (id) await db.q(`UPDATE platform_coupons SET code=$1,type=$2,value=$3,plan_ids=$4,periods=$5,max_uses=$6,per_tenant=$7,first_payment_only=$8,starts_at=$9,expires_at=$10,note=$11,active=$12 WHERE id=$13`, [...vals, id]);
+      else await db.q(`INSERT INTO platform_coupons(code,type,value,plan_ids,periods,max_uses,per_tenant,first_payment_only,starts_at,expires_at,note,active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, vals);
+    } catch (e) { req.flash('err', 'That coupon code already exists.'); return res.redirect('/superadmin/coupons'); }
+    await log(req, 'coupon.save', code);
+    req.flash('ok', 'Coupon saved.');
+    res.redirect('/superadmin/coupons');
   } catch (e) { next(e); }
 });
 

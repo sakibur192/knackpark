@@ -19,11 +19,11 @@ function storeBase(req, slug) {
   if (!config.useSubdomains || !onMainDomain) return `${req.protocol}://${req.get('host')}/s/${slug}`;
   return `https://${slug}.${config.platformDomain}`;
 }
-async function ssoUrl(req, tenant, userId, impersonatedBy = null) {
+async function ssoUrl(req, tenant, userId, impersonatedBy = null, next = '') {
   const t = token(32);
   await db.q('INSERT INTO login_tokens(token,user_id,tenant_id,impersonated_by,expires_at) VALUES ($1,$2,$3,$4, now() + interval \'2 minutes\')',
     [t, userId, tenant.id, impersonatedBy]);
-  return `${storeBase(req, tenant.slug)}/admin/sso?token=${t}`;
+  return `${storeBase(req, tenant.slug)}/admin/sso?token=${t}${next ? '&next=' + encodeURIComponent(next) : ''}`;
 }
 r.storeBase = storeBase;
 r.ssoUrl = ssoUrl;
@@ -40,7 +40,8 @@ r.use((req, res, next) => { res.locals.designs = require('../middleware').LANDIN
 r.get('/', (req, res) => {
   const pick = ['saree', 'korean', 'handbag', 'earbuds', 'cake', 'sofa', 'kidsfashion', 'watch'];
   const enabled = pick.map((k) => THEMES.find((t) => t.key === k)).filter(Boolean);
-  res.render('platform/home', { title: `${config.platformName} — Your complete online store in 5 minutes`, featured: enabled, categories: CATEGORIES, themeCount: THEMES.length });
+  const ps = res.locals.ps;
+  res.render('platform/home', { title: ps.seo_title || `${ps.brand_name || config.platformName} — Your complete online store in 5 minutes`, featured: enabled, categories: CATEGORIES, themeCount: THEMES.length, L: platform.landing(ps) });
 });
 r.get('/demo', async (req, res, next) => {
   try {
@@ -91,7 +92,8 @@ r.post('/signup', authLimiter, async (req, res, next) => {
       password: String(req.body.password || ''),
       plan: req.body.plan, theme: req.body.theme,
       langMode: ['en', 'bn', 'both'].includes(req.body.langMode) ? req.body.langMode : 'en',
-      landing: require('../middleware').LANDING_DESIGNS[req.body.landing] ? req.body.landing : 'bold'
+      landing: require('../middleware').LANDING_DESIGNS[req.body.landing] ? req.body.landing : 'bold',
+      start: req.body.start === 'pay' ? 'pay' : 'trial'
     };
     const fail = (error) => res.status(400).render('platform/signup', { title: 'Create your store', themes: THEMES, categories: CATEGORIES, form: f, error });
     if (ps.signup_open !== '1') return fail('New signups are paused right now. Please contact support.');
@@ -102,8 +104,11 @@ r.post('/signup', authLimiter, async (req, res, next) => {
     if (!validEmail(f.email)) return fail('Enter a valid email address.');
     if (f.password.length < 8 || !/\d/.test(f.password) || !/[a-zA-Z]/.test(f.password)) return fail('Password must be at least 8 characters with letters and numbers.');
     if (!THEME_MAP[f.theme]) return fail('Choose a theme for your store.');
-    const plan = (await db.q('SELECT code FROM plans WHERE code=$1 AND is_public=true', [f.plan])).rows[0];
+    const plan = (await db.q('SELECT * FROM plans WHERE code=$1 AND is_public=true', [f.plan])).rows[0];
     if (!plan) return fail('Choose a plan.');
+    const trialDays = ps.allow_trial === '0' ? 0 : (plan.trial_days != null ? Number(plan.trial_days) : Number(ps.trial_days || 0));
+    if (f.start === 'trial' && trialDays <= 0) f.start = 'pay';
+    if (f.start === 'pay' && ps.allow_pay_now === '0' && trialDays > 0) f.start = 'trial';
 
     if (ps.require_otp === '1' && (config.sms.enabled || config.devMode)) {
       const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -145,10 +150,10 @@ r.post('/signup/verify', authLimiter, async (req, res, next) => {
 async function finishSignup(req, res, f) {
   const { tenant, ownerId } = await provision.createStore({
     storeName: f.storeName, slug: f.slug, ownerName: f.ownerName, email: f.email, phone: f.phone,
-    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode, landing: f.landing
+    password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode, landing: f.landing, startChoice: f.start
   });
-  await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme}` });
-  res.redirect(await ssoUrl(req, tenant, ownerId));
+  await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme} start=${f.start}` });
+  res.redirect(await ssoUrl(req, tenant, ownerId, null, tenant.status === 'unpaid' ? '/admin/billing?first=1' : '/admin?welcome=1'));
 }
 
 // ---------------- Login ----------------
@@ -223,5 +228,6 @@ r.post('/forgot', authLimiter, async (req, res, next) => {
 
 r.get('/terms', (req, res) => res.render('platform/page', { title: 'Terms of service', body: 'terms' }));
 r.get('/privacy', (req, res) => res.render('platform/page', { title: 'Privacy policy', body: 'privacy' }));
+r.get('/refund', (req, res) => res.render('platform/page', { title: 'Refund policy', body: 'refund' }));
 
 module.exports = r;

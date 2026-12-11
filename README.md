@@ -115,6 +115,31 @@ Activation depends on `domains.mode`:
 - Theme gallery and previews show the real photos straight from the Pexels CDN.
 - Stores made with an older theme name are moved to the matching new theme on start (e.g. `cosmetics` → `makeup`).
 
+## 6e. Version 1.6 — payments, full super admin control, couriers and business tools
+
+**Signup and billing**
+- At signup, owners choose **Start free trial** or **Pay now**. Pay now creates the store as `unpaid`: the owner can set it up, the storefront stays locked until the payment is approved.
+- Plan & billing shows the payment methods as cards with number, account type, Copy button, QR code and step-by-step guides in English and বাংলা, plus coupon codes, method charges, screenshot upload and printable invoices.
+
+**Super admin**
+- **Payment methods**: bKash, Nagad, Rocket, Upay, bank (add more), with logo, QR, account type, Send Money / Cash Out / Payment / Bank, extra charge %, steps with `{number}` `{amount}` `{action}` `{reference}`.
+- **Plan coupons**: percent, fixed or extra days; plan/period limits, total and per-store uses, dates, first payment only.
+- **Payments**: proof screenshots, duplicate TrxID warning, date ranges, method filter, totals per method, CSV, invoices, SMS on approve/reject, reject reasons.
+- **Website & branding**: brand name, logo, favicon, colours, SEO and share picture, top announcement bar, contact and social links, full landing page editor (sections on/off, hero, numbers, steps, features, reviews, FAQ), custom terms/privacy/refund pages, trial and "Pay now" switches, renewal reminder SMS days.
+- **Open admin** button on every store; overview with any date range (revenue, new stores, orders, GMV, visitors).
+- **Courier success check across all stores** (counts only).
+
+**Store owners**
+- Date bar everywhere: today, yesterday, this/last week, this/last month, 7/30/90 days, this year, all time, custom; grouped by hour/day/week/month, with comparison to the previous period.
+- 14 Bangladeshi couriers: Steadfast, Pathao, RedX, CarryBee (API), Paperfly and eCourier (API, beta), Delivery Tiger, Sundarban, SA Paribahan, Janani, Karatoa, AJR, own rider, other (manual). Area dropdowns like the couriers' own panels (Pathao/CarryBee city→zone→area, RedX district→area, built-in Bangladesh district→thana→post office list for the rest), bulk send, status sync, COD received tracking, invoice/slip/sticker printing in bulk.
+- Orders: call/WhatsApp/SMS buttons, WhatsApp templates, call result, source, assignee, tags, private notes, duplicate warning, many filters, CSV.
+- Fake orders: block by phone, IP or device; duplicate-order stop; max orders per IP; adjustable risk threshold; auto-block after N returns; district/thana at checkout.
+- Abandoned carts: follow-up status, notes, call counts, "Make order" from a cart, recovery stats.
+- Customers: segments (repeat, VIP, risky, sleeping), tags, notes, devices and IPs.
+- Expenses, suppliers & purchases (stock in, supplier dues), net profit and courier reports.
+
+The Bangladesh location list (`src/data/bd_locations.json`) comes from the MIT-licensed `@bangladeshi/bangladesh-address` package.
+
 ## 7. Security built in
 
 - Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 21 tenant tables, plus app-level filters

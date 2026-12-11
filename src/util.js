@@ -73,7 +73,7 @@ function paginate(req, perPage = 25) {
   return { page, limit: perPage, offset: (page - 1) * perPage };
 }
 
-const LIST_FIELDS = new Set(['parts', 'ids', 'perms', 'paths', 'clear', 'pid', 'qty', 'v_id', 'v_name', 'v_price', 'v_stock']);
+const LIST_FIELDS = new Set(['parts', 'ids', 'perms', 'paths', 'clear', 'pid', 'qty', 'v_id', 'v_name', 'v_price', 'v_stock', 'cost', 'plan_ids', 'periods', 'faq_q', 'faq_a', 'faq_q_bn', 'faq_a_bn', 'feat_t', 'feat_d', 'feat_i', 'feat_t_bn', 'feat_d_bn', 'tm_name', 'tm_role', 'tm_text', 'stat_v', 'stat_l', 'step_t', 'step_d', 'sections', 'tags', 'tpl_name', 'tpl_text', 'ids']);
 function sanitizeInput(obj, isQuery) {
   if (!obj || typeof obj !== 'object') return;
   for (const k of Object.keys(obj)) {
@@ -107,4 +107,65 @@ const totp = {
 // Only same-site paths: "/x" but never "//evil", "/\\evil", or anything with control characters
 const safePath = (v, fallback = '/') => { const s = String(v || ''); return /^\/(?![\/\\])[^\s\\]*$/.test(s) && s.length < 500 ? s : fallback; };
 
-module.exports = { safePath, totp, sanitizeInput, encrypt, decrypt, token, slugify, normPhone, validPhone, validEmail, money, num, int, audit, tooManyFailures, logAttempt, sanitizeHtml, paginate };
+
+// ---------- Date ranges (Bangladesh time): today, yesterday, this week, month, custom ... ----------
+const DHAKA_MS = 6 * 3600000;
+const dhakaToday = () => new Date(Date.now() + DHAKA_MS).toISOString().slice(0, 10);
+const shiftDay = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
+const RANGE_PRESETS = [
+  ['today', 'Today'], ['yesterday', 'Yesterday'], ['7d', 'Last 7 days'], ['week', 'This week'], ['lastweek', 'Last week'],
+  ['30d', 'Last 30 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['90d', 'Last 90 days'], ['year', 'This year'], ['all', 'All time']
+];
+function dateRange(req, def = '30d') {
+  const q = req.query || {};
+  const today = dhakaToday();
+  const dow = (new Date(today + 'T00:00:00Z').getUTCDay() + 1) % 7; // week starts Saturday (Bangladesh)
+  const m0 = today.slice(0, 8) + '01';
+  const lm0 = shiftDay(m0, -1).slice(0, 8) + '01';
+  const P = {
+    today: [today, today], yesterday: [shiftDay(today, -1), shiftDay(today, -1)], '7d': [shiftDay(today, -6), today],
+    week: [shiftDay(today, -dow), today], lastweek: [shiftDay(today, -dow - 7), shiftDay(today, -dow - 1)],
+    '30d': [shiftDay(today, -29), today], month: [m0, today], lastmonth: [lm0, shiftDay(m0, -1)], '90d': [shiftDay(today, -89), today],
+    year: [today.slice(0, 4) + '-01-01', today], all: ['2020-01-01', today]
+  };
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !isNaN(Date.parse(d));
+  let key = q.range || '', from, to;
+  if (P[key]) [from, to] = P[key];
+  else if (ok(q.from) || ok(q.to)) { key = 'custom'; from = ok(q.from) ? q.from : (ok(q.to) ? q.to : today); to = ok(q.to) ? q.to : today; }
+  else { key = def; [from, to] = P[def] || P['30d']; }
+  if (from > to) [from, to] = [to, from];
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  let gran = ['hour', 'day', 'week', 'month'].includes(q.g) ? q.g : days <= 1 ? 'hour' : days <= 62 ? 'day' : days <= 220 ? 'week' : 'month';
+  if (gran === 'hour' && days > 3) gran = 'day';
+  const label = key === 'custom' ? (from === to ? from : `${from} → ${to}`) : (RANGE_PRESETS.find((x) => x[0] === key) || [0, key])[1];
+  // previous period of the same length (for "vs before" numbers)
+  const prev = [shiftDay(from, -days), shiftDay(from, -1)];
+  return { key, from, to, days, gran, gOverride: ['hour', 'day', 'week', 'month'].includes(q.g) ? q.g : '', label, prev, presets: RANGE_PRESETS, today };
+}
+// SQL piece: "<col> inside the range" using Bangladesh days. Pushes params and returns the condition.
+function rangeSql(col, r, params) {
+  params.push(r.from, r.to);
+  const a = params.length - 1, b = params.length;
+  return `${col} >= ($${a}::date::timestamp AT TIME ZONE 'Asia/Dhaka') AND ${col} < (($${b}::date + 1)::timestamp AT TIME ZONE 'Asia/Dhaka')`;
+}
+// Buckets for a chart over the range (hour / day / week / month), in Bangladesh time.
+const GRAN_FMT = { hour: 'HH24:00', day: 'DD Mon', week: '"W" IW, DD Mon', month: 'Mon YYYY' };
+async function series(dbh, { table, col = 'created_at', where = 'TRUE', params = [], values, r }) {
+  const p = params.slice();
+  p.push(r.from, r.to);
+  const a = p.length - 1, b = p.length;
+  const g = r.gran;
+  const vals = Object.entries(values).map(([k, expr]) => `${expr} AS ${k}`).join(', ');
+  const outer = Object.keys(values).map((k) => `COALESCE(x.${k},0)::float AS ${k}`).join(', ');
+  const start = `date_trunc('${g}', $${a}::date::timestamp)`;
+  const end = g === 'hour' ? `($${b}::date::timestamp + interval '23 hours')` : `date_trunc('${g}', $${b}::date::timestamp)`;
+  const sql = `SELECT to_char(bk, '${GRAN_FMT[g]}') AS label, to_char(bk,'YYYY-MM-DD"T"HH24:MI') AS at, ${outer}
+    FROM generate_series(${start}, ${end}, interval '1 ${g}') bk
+    LEFT JOIN (SELECT date_trunc('${g}', ${col} AT TIME ZONE 'Asia/Dhaka') AS k, ${vals} FROM ${table}
+      WHERE ${where} AND ${col} >= ($${a}::date::timestamp AT TIME ZONE 'Asia/Dhaka') AND ${col} < (($${b}::date + 1)::timestamp AT TIME ZONE 'Asia/Dhaka') GROUP BY 1) x ON x.k = bk
+    ORDER BY bk`;
+  return (await dbh.q(sql, p)).rows;
+}
+const pctChange = (now, before) => (Number(before) ? Math.round((Number(now) - Number(before)) / Math.abs(Number(before)) * 100) : (Number(now) ? 100 : 0));
+
+module.exports = { dateRange, rangeSql, series, pctChange, dhakaToday, shiftDay, RANGE_PRESETS, safePath, totp, sanitizeInput, encrypt, decrypt, token, slugify, normPhone, validPhone, validEmail, money, num, int, audit, tooManyFailures, logAttempt, sanitizeHtml, paginate };

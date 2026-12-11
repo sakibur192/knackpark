@@ -165,19 +165,21 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
   return stat;
 }
 
-async function createStore({ storeName, slug, ownerName, email, phone, password, passwordHash, planCode, themeKey, status, langMode, landing, photosNow }) {
+async function createStore({ storeName, slug, ownerName, email, phone, password, passwordHash, planCode, themeKey, status, langMode, landing, photosNow, startChoice }) {
   const LM = ['en', 'bn', 'both'].includes(langMode) ? langMode : 'en';
   const s = await platform.settings();
   const plan = (await db.q('SELECT * FROM plans WHERE code=$1', [planCode])).rows[0];
   if (!plan) throw new Error('Plan not found');
   const theme = THEME_MAP[themeKey] ? THEME_MAP[themeKey].key : 'saree'; // old theme names map to the current ones
-  const trialDays = plan.trial_days != null ? Number(plan.trial_days) : Number(s.trial_days || 0);
+  let trialDays = plan.trial_days != null ? Number(plan.trial_days) : Number(s.trial_days || 0);
+  if (startChoice === 'pay' || s.allow_trial === '0') trialDays = 0;
+  if (startChoice === 'pay' && !status) status = 'unpaid';
   const expires = new Date(Date.now() + (trialDays > 0 ? trialDays : 0) * 86400000);
   const hash = passwordHash || await bcrypt.hash(password, 12);
 
-  const t = (await db.q(`INSERT INTO tenants(slug,name,owner_name,owner_phone,owner_email,plan_id,theme_key,niche,status,expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9) RETURNING *`,
-  [slug, storeName, ownerName, phone, email.toLowerCase(), plan.id, theme, status || (trialDays > 0 ? 'trial' : 'expired'), expires])).rows[0];
+  const t = (await db.q(`INSERT INTO tenants(slug,name,owner_name,owner_phone,owner_email,plan_id,theme_key,niche,status,expires_at,start_choice)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10) RETURNING *`,
+  [slug, storeName, ownerName, phone, email.toLowerCase(), plan.id, theme, status || (trialDays > 0 ? 'trial' : 'unpaid'), expires, startChoice || (trialDays > 0 ? 'trial' : 'pay')])).rows[0];
 
   const tdb = db.forTenant(t.id);
   const owner = (await tdb.q(`INSERT INTO tenant_users(tenant_id,name,email,phone,password_hash,role,permissions)

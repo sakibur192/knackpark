@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Print <%= orders.length %> <%= type %>(s)</title><link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>">
+<style>body{background:#fff;margin:0;padding:16px;font-family:Inter,'Hind Siliguri',sans-serif}.pg{max-width:800px;margin:0 auto 24px;page-break-after:always}.pg:last-child{page-break-after:auto}
+.head{display:flex;justify-content:space-between;align-items:start;border-bottom:3px solid <%= theme.colors.primary %>;padding-bottom:10px}
+.stickers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.st{border:2px dashed #111;border-radius:10px;padding:12px;page-break-inside:avoid;font-size:14px}.st h3{margin:0 0 4px;font-size:16px}.st .cod{font-size:20px;font-weight:800;margin-top:6px}
+@media print{body{padding:0}.noprint{display:none}}</style></head><body data-autoprint="1">
+<p class="noprint muted"><%= orders.length %> order(s). The print window opens automatically.</p>
+<% const itemsOf=(o)=>items.filter(i=>i.order_id===o.id); const due=(o)=>o.payment_status==='paid'?0:Math.max(0,o.total-o.advance_paid); %>
+<% if (type==='sticker') { %><div class="stickers"><% orders.forEach(o=>{ %><div class="st"><div class="flex" style="justify-content:space-between"><b><%= store.store_name %></b><span>#<%= o.order_no %></span></div>
+<h3><%= o.name %></h3><div><b><%= o.phone %></b></div><div><%= o.address %><%= o.thana?', '+o.thana:'' %><%= o.district?', '+o.district:'' %></div>
+<div class="muted" style="margin-top:4px"><%= itemsOf(o).map(i=>i.name+(i.variant_name?' ('+i.variant_name+')':'')+' ×'+i.qty).join(', ') %></div>
+<div class="flex" style="justify-content:space-between;align-items:end"><div class="cod">COD <%= money(due(o)) %></div><div class="muted"><%= o.courier?((COURIERS[o.courier]||{}).name||o.courier):'' %> <%= o.tracking_code||'' %></div></div>
+<div class="muted" style="font-size:11px">From: <%= store.phone||'' %></div></div><% }) %></div>
+<% } else { orders.forEach(o=>{ const its=itemsOf(o), slip=type==='slip'; %><div class="pg">
+<div class="head"><div><% if (theme.logo) { %><img src="<%= theme.logo %>" style="height:46px" alt=""><% } else { %><h2 style="color:<%= theme.colors.primary %>;margin:0"><%= store.store_name %></h2><% } %><div class="muted"><%= store.address||'' %><br><%= store.phone||'' %></div></div>
+<div class="right"><h2 style="margin:0"><%= slip?'PACKING SLIP':'INVOICE' %></h2><div>#<%= o.order_no %></div><div class="muted"><%= fmtDate(o.created_at) %></div></div></div>
+<div class="row mt"><div><b>Deliver to</b><div><%= o.name %><br><%= o.phone %><br><%= o.address %><%= o.thana?', '+o.thana:'' %><%= o.district?', '+o.district:'' %></div></div><div class="right"><b>Payment</b><div><%= o.payment_method==='cod'?'Cash on delivery':o.payment_method.toUpperCase() %> · <%= o.payment_status %></div><% if (o.tracking_code) { %><div><%= (COURIERS[o.courier]||{name:o.courier}).name %>: <%= o.tracking_code %></div><% } %></div></div>
+<table class="mt"><tr><th>Item</th><th>Qty</th><% if (!slip) { %><th class="right">Price</th><th class="right">Total</th><% } %></tr>
+<% its.forEach(i=>{ %><tr><td><%= i.name %> <%= i.variant_name?'('+i.variant_name+')':'' %></td><td><%= i.qty %></td><% if (!slip) { %><td class="right"><%= money(i.price) %></td><td class="right"><%= money(i.price*i.qty) %></td><% } %></tr><% }) %>
+<% if (!slip) { %><tr><td colspan="3" class="right">Subtotal</td><td class="right"><%= money(o.subtotal) %></td></tr><% if (Number(o.discount)) { %><tr><td colspan="3" class="right">Discount</td><td class="right">−<%= money(o.discount) %></td></tr><% } %><tr><td colspan="3" class="right">Delivery</td><td class="right"><%= money(o.delivery_charge) %></td></tr><tr><td colspan="3" class="right"><b>Total</b></td><td class="right"><b><%= money(o.total) %></b></td></tr><% } %></table>
+<h3 style="text-align:right">Collect: <%= money(due(o)) %></h3></div><% }) } %>
+<script src="/public/js/admin.js?v=<%= assetV %>" defer></script></body></html>

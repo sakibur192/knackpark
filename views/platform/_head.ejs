@@ -1,9 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><%= title %> | <%= config.platformName %></title>
-<meta name="description" content="Create your own e-commerce website in Bangladesh in 5 minutes. 56 themes, courier, bKash/Nagad, Meta Pixel, fake-order protection.">
+<% const BRAND = (ps && ps.brand_name) || config.platformName; const C1=(ps&&ps.brand_color)||'#7c3aed', C2=(ps&&ps.brand_color2)||'#f97316'; %><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title %> | <%= BRAND %></title>
+<meta name="description" content="<%= (ps && ps.seo_description) || '' %>">
+<meta property="og:title" content="<%= (ps && ps.seo_title) || title %>"><meta property="og:description" content="<%= (ps && ps.seo_description) || '' %>"><meta property="og:type" content="website">
+<% if (ps && ps.og_image) { %><meta property="og:image" content="<%= ps.og_image %>"><% } %>
 <link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
 <link rel="stylesheet" href="/public/css/platform.css?v=<%= assetV %>">
-<link rel="icon" href="/ph/kp.svg?t=K&c=7c3aed&c2=f97316">
+<style>:root{--p:<%= C1 %>;--p2:<%= C2 %>}.brand i{background:linear-gradient(135deg,<%= C1 %>,<%= C2 %>)}.brand img{height:38px;width:auto}.topbar{background:<%= C1 %>;color:#fff;text-align:center;font-size:14px;padding:8px 12px}.topbar a{color:#fff;text-decoration:underline}</style>
+<link rel="icon" href="<%= (ps && ps.brand_favicon) || ('/ph/kp.svg?t=' + encodeURIComponent(BRAND.slice(0,1)) + '&c=' + C1.slice(1) + '&c2=' + C2.slice(1)) %>">
 </head><body>
-<div class="wrap nav"><a class="brand" href="/"><i>K</i><span><%= config.platformName %></span></a>
+<% if (ps && ps.topbar_text) { %><div class="topbar"><% if (ps.topbar_link) { %><a href="<%= /^(https?:\/\/|\/)/.test(ps.topbar_link)?ps.topbar_link:'#' %>"><%= ps.topbar_text %></a><% } else { %><%= ps.topbar_text %><% } %></div><% } %>
+<div class="wrap nav"><a class="brand" href="/"><% if (ps && ps.brand_logo) { %><img src="<%= ps.brand_logo %>" alt="<%= BRAND %>"><% } else { %><i><%= BRAND.slice(0,1) %></i><span><%= BRAND %></span><% } %></a>
 <div class="links"><a class="hide" href="/themes">Themes</a><a class="hide" href="/demo">Demo</a><a class="hide" href="/pricing">Pricing</a><a href="/login">Log in</a><a class="btn" href="/signup">Create store</a></div></div>

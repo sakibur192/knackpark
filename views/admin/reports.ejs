@@ -1,22 +1,34 @@
 <%- include('_top') %>
-<form class="flex noprint" style="margin-bottom:14px"><label style="margin:0">From</label><input type="date" name="from" value="<%= from %>" style="width:160px"><label style="margin:0">To</label><input type="date" name="to" value="<%= to %>" style="width:160px"><button class="btn gray">Show</button><button type="button" class="btn gray" data-act="print"><i class="ico i-printer"></i> Print</button></form>
-<div class="stats">
-<div class="stat"><div class="l">Sales</div><div class="v"><%= money(sum.sales) %></div><div class="s"><%= sum.orders %> orders · avg <%= money(sum.aov) %></div></div>
-<div class="stat"><div class="l">Gross profit</div><div class="v" style="color:#16a34a"><%= money(sum.gross_profit) %></div><div class="s">sales − delivery − product cost</div></div>
-<div class="stat"><div class="l">Delivered sales</div><div class="v"><%= money(sum.delivered_sales) %></div></div>
-<div class="stat"><div class="l">Discounts given</div><div class="v"><%= money(sum.discounts) %></div></div>
-<div class="stat"><div class="l">Delivery charges</div><div class="v"><%= money(sum.delivery) %></div></div>
-<div class="stat"><div class="l">Returned / cancelled</div><div class="v" style="color:#dc2626"><%= sum.returned %> / <%= sum.cancelled %></div><div class="s">return rate <%= sum.orders?Math.round((sum.returned+sum.cancelled)/sum.orders*100):0 %>%</div></div>
+<%- include('../partials/range', { R, keep: query }) %>
+<div class="flex noprint" style="justify-content:flex-end;gap:8px;margin:-6px 0 10px"><a class="btn gray sm" href="?<%= new URLSearchParams({...query,export:1}) %>"><i class="ico i-download"></i> CSV</a><button class="btn gray sm" data-act="print"><i class="ico i-printer"></i> Print</button></div>
+<% const net = sum.gross_profit - expenses - sum.courier_cost; %>
+<div class="kpis">
+<div class="kpi"><div class="l">Sales</div><div class="v"><%= money(sum.sales) %></div><div class="muted"><%= sum.orders %> orders · avg <%= money(sum.aov) %></div></div>
+<div class="kpi"><div class="l">Product cost</div><div class="v"><%= money(sum.cost) %></div></div>
+<div class="kpi"><div class="l">Gross profit</div><div class="v" style="color:#16a34a"><%= money(sum.gross_profit) %></div><div class="muted">sales − delivery − product cost</div></div>
+<% if (feat.expenses) { %><div class="kpi"><div class="l">Expenses</div><div class="v" style="color:#dc2626"><%= money(expenses) %></div><a class="muted" href="<%= base %>/admin/expenses?range=<%= R.key %>&from=<%= R.from %>&to=<%= R.to %>" style="text-decoration:underline">details →</a></div>
+<div class="kpi"><div class="l">Net profit</div><div class="v" style="color:<%= net>=0?'#16a34a':'#dc2626' %>"><%= money(net) %></div><div class="muted">gross − expenses − courier charges</div></div><% } %>
+<div class="kpi"><div class="l">Delivered sales</div><div class="v"><%= money(sum.delivered_sales) %></div><div class="muted"><%= sum.delivered %> parcels</div></div>
+<div class="kpi"><div class="l">COD not received</div><div class="v" style="color:#d97706"><%= money(sum.cod_pending) %></div><a class="muted" href="<%= base %>/admin/orders?cod=pending" style="text-decoration:underline">check →</a></div>
+<div class="kpi"><div class="l">In transit</div><div class="v"><%= money(sum.in_transit) %></div></div>
+<div class="kpi"><div class="l">Discounts</div><div class="v"><%= money(sum.discounts) %></div></div>
+<div class="kpi"><div class="l">Returned / cancelled</div><div class="v" style="color:#dc2626"><%= sum.returned %> / <%= sum.cancelled %></div><div class="muted">return rate <%= sum.orders?Math.round((sum.returned+sum.cancelled)/sum.orders*100):0 %>%</div></div>
+<% if (feat.expenses && purchases.v) { %><div class="kpi"><div class="l">Stock bought</div><div class="v"><%= money(purchases.v) %></div><div class="muted">paid <%= money(purchases.paid) %></div></div><% } %>
 </div>
-<div class="card"><h2>Sales by day</h2><% const mx=Math.max(1,...byDay.map(d=>d.total)); %><div class="chart" style="margin-bottom:24px"><% byDay.forEach(d=>{ %><div style="height:<%= Math.max(1,d.total/mx*100) %>%" title="<%= d.day %>: <%= money(d.total) %> (<%= d.n %>)"><span><%= d.day.slice(8) %></span></div><% }) %></div><% if (!byDay.length) { %><div class="empty">No sales in this period.</div><% } %></div>
+<div class="row"><div class="card"><h2>Sales — <%= {hour:'hourly',day:'daily',week:'weekly',month:'monthly'}[R.gran] %></h2><%- include('../partials/chart', { rows: series, key: 'total', fmt: 'money', key2: 'n', label2: 'orders' }) %></div>
+<div class="card"><h2>Gross profit</h2><%- include('../partials/chart', { rows: series, key: 'profit', fmt: 'money' }) %></div></div>
+<div class="card tbl"><h2>Couriers</h2><table><tr><th>Courier</th><th>Parcels</th><th>Delivered</th><th>Returned</th><th>On the way</th><th>Success</th><th>Avg days</th><th>Charges</th></tr><% byCourier.forEach(c=>{ const done=c.delivered+c.returned; %><tr><td><b><%= (COURIERS[c.c]||{name:c.c}).name %></b></td><td><%= c.n %></td><td><%= c.delivered %></td><td><%= c.returned %></td><td><%= c.transit %></td><td><%= done?Math.round(c.delivered/done*100)+'%':'—' %></td><td><%= c.days?c.days.toFixed(1):'—' %></td><td><%= money(c.charge) %></td></tr><% }) %></table></div>
 <div class="row">
 <div class="card tbl"><h2>Top products</h2><table><tr><th>Product</th><th>Qty</th><th>Revenue</th><th>Profit</th></tr><% top.forEach(t=>{ %><tr><td><%= t.name %></td><td><%= t.qty %></td><td><%= money(t.revenue) %></td><td><%= money(t.profit) %></td></tr><% }) %></table></div>
 <div class="card tbl"><h2>Top customers</h2><table><tr><th>Customer</th><th>Orders</th><th>Total</th></tr><% topCust.forEach(c=>{ %><tr><td><%= c.name %><div class="muted"><%= c.phone %></div></td><td><%= c.n %></td><td><%= money(c.total) %></td></tr><% }) %></table></div>
 </div>
 <div class="row">
-<div class="card"><h2>By status</h2><% byStatus.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span class="pill <%= s.status %>"><%= s.status %></span><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %></div>
+<div class="card"><h2>By status</h2><% byStatus.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span class="pill <%= s.status %>"><%= s.status %></span><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %>
+<h2 class="mt">By source</h2><% bySource.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b style="text-transform:capitalize"><%= s.s %></b><span><%= s.n %> (<%= s.delivered %> delivered) · <%= money(s.total) %></span></div><% }) %></div>
 <div class="card"><h2>By payment</h2><% byPay.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b><%= s.m.toUpperCase() %></b><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %>
-<h2 class="mt">By area</h2><% byZone.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b><%= s.zone %></b><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %></div>
-<div class="card"><h2>By category</h2><% cats.forEach(c=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span><%= c.cat %></span><span><%= c.qty %> · <%= money(c.revenue) %></span></div><% }) %></div>
+<h2 class="mt">By area</h2><% byZone.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><b><%= s.zone %></b><span><%= s.n %> · <%= money(s.total) %></span></div><% }) %>
+<h2 class="mt">By district</h2><% byDistrict.forEach(s=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span><%= s.d %></span><span><%= s.n %><%= s.returned?' ('+s.returned+' returned)':'' %> · <%= money(s.total) %></span></div><% }) %></div>
+<div class="card"><h2>By category</h2><% cats.forEach(c=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span><%= c.cat %></span><span><%= c.qty %> · <%= money(c.revenue) %></span></div><% }) %>
+<% if (expCats.length) { %><h2 class="mt">Expenses</h2><% expCats.forEach(c=>{ %><div class="flex" style="justify-content:space-between;padding:4px 0"><span><%= c.category %></span><b><%= money(c.v) %></b></div><% }) %><% } %></div>
 </div>
 <%- include('_bottom') %>

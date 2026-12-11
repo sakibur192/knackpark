@@ -1,33 +1,68 @@
 <%- include('_top') %>
+<% const plogo = (m)=> m.logo ? '<span class="plogo" style="background:none;padding:0"><img src="'+m.logo+'" alt="'+m.name.replace(/"/g,'')+'"></span>' : '<span class="plogo" style="background:'+(m.color||'#475569')+'">'+m.name.replace(/[<>&"]/g,'')+'</span>'; %>
+<% if (tenant.status==='unpaid' || first) { %><div class="card" style="background:linear-gradient(120deg,var(--brand),#0f172a);color:#fff"><h2 style="color:#fff"><i class="ico i-credit-card"></i> Complete your payment to publish your store</h2>
+<p style="margin:0">Your store is ready and you can already add products and set it up. Visitors will see it as soon as we verify your payment.</p>
+<div class="steps" style="margin:12px 0 0"><span class="on">1. Choose plan</span><span class="on">2. Pay by bKash, Nagad, Rocket, Upay or bank</span><span class="on">3. Enter the TrxID</span><span>4. We verify and your store goes live</span></div></div><% } %>
+<% if (pending) { %><div class="flash ok"><i class="ico i-clock"></i> We are verifying your payment of <b><%= money(pending.amount) %></b> (<%= pending.method %>, TrxID <%= pending.trx_id %>) sent on <%= fmtDate(pending.created_at) %>. <%= ps.pay_note_en %></div><% } %>
 <div class="row" style="align-items:start">
-<div class="card"><h2>Current plan</h2><p style="font-size:20px"><b><%= ctx.plan?ctx.plan.name:'—' %></b> <span class="pill <%= tenant.status %>"><%= tenant.status %></span></p>
-<p>Valid until <b><%= fmtDay(tenant.expires_at) %></b><%= daysLeft!==null ? ' ('+(daysLeft<0?'expired':daysLeft+' days left')+')' : '' %></p>
-<% Object.entries(QUOTA_KEYS).forEach(([k,l])=>{ const Q=ctx.quotas[k], U=usage[k], pct=Q?Math.min(100,Math.round(U/Q*100)):0; %><div style="margin-bottom:10px"><div class="flex" style="justify-content:space-between"><span><%= l %></span><span class="muted"><%= U %> / <%= Q %></span></div><div class="bar <%= pct>90?'bad':pct>70?'warn':'' %>"><i style="width:<%= pct %>%"></i></div></div><% }) %></div>
-<form class="card" method="post" action="<%= base %>/admin/billing/pay"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2>Renew or upgrade</h2>
-<ol class="muted" style="padding-left:18px"><li>Send the amount by bKash/Nagad (Send Money) to: <% if (ps.bkash_number) { %><b>bKash <%= ps.bkash_number %></b><% } %> <% if (ps.nagad_number) { %><b>Nagad <%= ps.nagad_number %></b><% } %></li><li>Enter the transaction ID below.</li><li>We verify and activate your plan, usually within a few hours.</li></ol>
+<div class="card"><h2>Current plan</h2><p style="font-size:20px"><b><%= ctx.plan?ctx.plan.name:'—' %></b> <span class="pill <%= tenant.status %>"><%= tenant.status==='unpaid'?'waiting for payment':tenant.status %></span></p>
+<% if (tenant.status!=='unpaid') { %><p>Valid until <b><%= fmtDay(tenant.expires_at) %></b><%= daysLeft!==null ? ' ('+(daysLeft<0?'expired':daysLeft+' days left')+')' : '' %></p><% } %>
+<% Object.entries(QUOTA_KEYS).forEach(([k,l])=>{ const Q=ctx.quotas[k], Us=usage[k], pct=Q?Math.min(100,Math.round(Us/Q*100)):0; %><div style="margin-bottom:10px"><div class="flex" style="justify-content:space-between"><span><%= l %></span><span class="muted"><%= Us %> / <%= Q %></span></div><div class="bar <%= pct>90?'bad':pct>70?'warn':'' %>"><i style="width:<%= pct %>%"></i></div></div><% }) %>
+<% if (ps.support_phone || ps.support_whatsapp) { %><p class="muted">Need help paying? <% if (ps.support_phone) { %><a href="tel:<%= ps.support_phone %>" style="text-decoration:underline"><%= ps.support_phone %></a><% } %> <% if (ps.support_whatsapp) { %>· <a target="_blank" href="https://wa.me/<%= String(ps.support_whatsapp).replace(/\D/g,'').replace(/^0/,'880') %>" style="text-decoration:underline">WhatsApp</a><% } %></p><% } %>
+</div>
+<form class="card" method="post" action="<%= base %>/admin/billing/pay" enctype="multipart/form-data" id="payForm"><input type="hidden" name="_csrf" value="<%= csrf %>"><h2><%= tenant.status==='unpaid'?'Pay and go live':'Renew or upgrade' %></h2>
 <label>Plan</label><select name="plan_id" id="planSel"><% plans.forEach(p=>{ %><option value="<%= p.id %>" <%= ctx.plan&&ctx.plan.id===p.id?'selected':'' %>><%= p.name %></option><% }) %></select>
-<label>Billing period</label><select name="period" id="perSel"></select>
-<label>How many periods</label><select name="qty" id="qtySel"><% [1,2,3,4,6,12].forEach(n=>{ %><option><%= n %></option><% }) %></select>
-<div class="card" style="background:#f9fafb;margin-top:10px">Amount to send: <b id="amt" style="font-size:20px"></b></div>
+<div class="row" style="grid-template-columns:2fr 1fr"><div><label>Billing period</label><select name="period" id="perSel"></select></div><div><label>How many</label><select name="qty" id="qtySel"><% [1,2,3,4,6,12].forEach(n=>{ %><option><%= n %></option><% }) %></select></div></div>
+<label>Coupon code <span class="muted" style="font-weight:400">(optional)</span></label><div class="flex"><input name="coupon" id="coupon" style="text-transform:uppercase" autocomplete="off"><button type="button" class="btn gray sm" id="applyCoupon">Apply</button></div><div id="couponMsg" class="muted" style="font-size:13px"></div>
 <div id="quote" class="card" style="background:#f5f3ff;margin-top:10px;display:none"></div>
-<script nonce="<%= nonce %>">var PL=<%- js(plans.map(p=>({id:p.id,name:p.name,price:Number(p.price),single:!!p.single_product,periods:p.periods,q:Object.fromEntries(Object.keys(QUOTA_KEYS).map(k=>[k,Number(p[k]||0)]))}))) %>;
+<label style="margin-top:14px">How will you pay?</label>
+<% if (!methods.length) { %><div class="flash err">No payment method is set up yet. Please contact support.</div><% } %>
+<div class="paym"><% methods.forEach((m,i)=>{ %><label><input type="radio" name="method_id" value="<%= m.id %>" data-i="<%= i %>" <%= i===0?'checked':'' %>> <%- plogo(m) %></label><% }) %></div>
+<div class="pguide" id="guide"></div>
+<div class="row"><div id="senderBox"><label>Your sending number</label><input name="sender" inputmode="tel" placeholder="01XXXXXXXXX"></div><div><label>Transaction ID (TrxID)</label><input name="trx_id" required autocomplete="off" style="text-transform:uppercase" placeholder="e.g. 9K7A3BX2QP"></div></div>
+<label>Screenshot of the payment <span class="muted" id="shotReq" style="font-weight:400">(optional)</span></label><input type="file" name="screenshot" accept="image/*">
+<div class="card" style="background:#f9fafb;margin-top:12px">Amount to send: <b id="amt" style="font-size:22px"></b></div>
+<button class="btn mt" style="width:100%;justify-content:center" <%= methods.length?'':'disabled' %>>Submit payment for verification</button>
+<p class="muted" style="font-size:12px"><%= ps.pay_note_en %> · <%= ps.pay_note_bn %></p></form></div>
+<div class="card tbl"><h2>Payment history</h2><table><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Status</th><th></th></tr><% payments.forEach(p=>{ %><tr><td><%= fmtDate(p.created_at) %></td><td><%= p.plan_name %><div class="muted"><%= p.note||'' %></div></td><td><%= money(p.amount) %><% if (Number(p.discount)) { %><div class="muted">coupon −<%= money(p.discount) %></div><% } %></td><td><%= p.method_name||p.method %></td><td><%= p.trx_id %></td><td><span class="pill <%= p.status %>"><%= p.status %></span><%= p.status==='rejected'&&p.admin_note?' — '+p.admin_note:'' %></td><td class="right"><% if (p.status==='approved') { %><a class="btn gray sm" target="_blank" href="<%= base %>/admin/billing/invoice/<%= p.id %>"><i class="ico i-printer"></i> Invoice</a><% } %></td></tr><% }) %></table><% if (!payments.length) { %><div class="empty">No payments yet.</div><% } %></div>
+<script nonce="<%= nonce %>">(function(){
+var PL=<%- js(plans.map(p=>({id:p.id,name:p.name,price:Number(p.price),single:!!p.single_product,periods:p.periods,q:Object.fromEntries(Object.keys(QUOTA_KEYS).map(k=>[k,Number(p[k]||0)]))}))) %>;
 var CUR=<%- js({id:ctx.plan?ctx.plan.id:null,name:ctx.plan?ctx.plan.name:'',price:ctx.plan?Number(ctx.plan.price):0,single:!!(ctx.plan&&ctx.plan.single_product),status:tenant.status,exp:tenant.expires_at,usage:usage,labels:QUOTA_KEYS}) %>;
-function fill(){var p=PL.find(function(x){return String(x.id)===document.getElementById('planSel').value});var s=document.getElementById('perSel');s.innerHTML=p.periods.map(function(x){return '<option value="'+x.key+'" data-price="'+x.price+'">'+x.label+' — ৳'+x.price.toLocaleString('en-IN')+'</option>'}).join('');amt()}
-function amt(){var o=document.getElementById('perSel').selectedOptions[0];document.getElementById('amt').textContent=o?'৳'+(o.dataset.price*document.getElementById('qtySel').value).toLocaleString('en-IN'):'—';quote()}
-function quote(){var box=document.getElementById('quote'),p=PL.find(function(x){return String(x.id)===document.getElementById('planSel').value}),o=document.getElementById('perSel').selectedOptions[0];if(!p||!o){box.style.display='none';return}
-var per={monthly:30,quarterly:90,yearly:365}[o.value]||30,qty=+document.getElementById('qtySel').value,now=Date.now(),exp=CUR.exp?new Date(CUR.exp).getTime():now,remain=Math.max(0,(exp-now)/864e5),paid=CUR.status==='active'&&remain>0,start=now,msg=[];
+var M=<%- js(methods.map(m=>({id:m.id,name:m.name,kind:m.kind,action:ACTIONS[m.action]||m.action,type:m.account_type,number:m.number,acc:m.account_name,bank:m.bank_name,branch:m.branch,routing:m.routing,fee:Number(m.fee_percent),qr:m.qr,en:m.steps_en,bn:m.steps_bn,note:m.note_en,note_bn:m.note_bn,shot:m.require_screenshot,sender:m.require_sender}))) %>;
+var REF=<%- js(tenant.slug) %>, BASE=<%- js(base) %>;
+var $=function(i){return document.getElementById(i)}, fmt=function(n){return '৳'+Number(n||0).toLocaleString('en-IN')}, esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var last={total:0};
+function plan(){return PL.find(function(x){return String(x.id)===$('planSel').value})}
+function method(){var c=document.querySelector('input[name=method_id]:checked');return c?M[+c.dataset.i]:null}
+function fill(){var p=plan();$('perSel').innerHTML=p.periods.map(function(x){return '<option value="'+x.key+'">'+x.label+' — '+fmt(x.price)+'</option>'}).join('');refresh()}
+function steps(txt,vars){return String(txt||'').split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean).map(function(s){return '<li>'+esc(s).replace(/\{(\w+)\}/g,function(m,k){return vars[k]!=null?'<b>'+esc(vars[k])+'</b>':m})+'</li>'}).join('')}
+function guide(){var m=method(),g=$('guide');if(!m){g.style.display='none';return}g.style.display='';
+var vars={number:m.number||'',amount:fmt(last.total),action:m.action,reference:REF};
+var h='<div class="flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div><div class="muted">'+esc(m.action)+(m.type?' · '+esc(m.type)+' account':'')+'</div>';
+if(m.number)h+='<div class="pnum">'+esc(m.number)+' <button type="button" class="btn gray sm" data-act="copy" data-copy="'+esc(m.number)+'"><i class="ico i-copy"></i> Copy</button></div>';
+if(m.acc)h+='<div>Account name: <b>'+esc(m.acc)+'</b></div>';if(m.bank)h+='<div>Bank: <b>'+esc(m.bank)+'</b>'+(m.branch?', '+esc(m.branch):'')+(m.routing?' · Routing '+esc(m.routing):'')+'</div>';
+h+='<div>Amount: <b style="font-size:18px">'+fmt(last.total)+'</b> <button type="button" class="btn gray sm" data-act="copy" data-copy="'+last.total+'"><i class="ico i-copy"></i></button>'+(m.fee?' <span class="muted">(includes '+m.fee+'% '+esc(m.action)+' charge)</span>':'')+'</div></div>';
+if(m.qr)h+='<img src="'+esc(m.qr)+'" alt="QR" style="width:120px;height:120px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #eee">';
+h+='</div><div class="tabs" style="margin:10px 0 0"><a href="#" data-lang="en" class="on">English</a><a href="#" data-lang="bn">বাংলা</a></div><ol data-l="en">'+steps(m.en,vars)+'</ol><ol data-l="bn" style="display:none">'+steps(m.bn,vars)+'</ol>';
+if(m.note||m.note_bn)h+='<p class="muted" data-l="en" style="margin:6px 0 0">'+esc(m.note||'')+'</p><p class="muted" data-l="bn" style="display:none;margin:6px 0 0">'+esc(m.note_bn||'')+'</p>';
+g.innerHTML=h;$('senderBox').style.display=m.kind==='mobile'?'':'none';$('shotReq').textContent=m.shot?'(required)':'(optional)';}
+document.addEventListener('click',function(e){var a=e.target.closest('[data-lang]');if(!a)return;e.preventDefault();var g=$('guide');g.querySelectorAll('[data-lang]').forEach(function(x){x.classList.toggle('on',x===a)});g.querySelectorAll('[data-l]').forEach(function(x){x.style.display=x.dataset.l===a.dataset.lang?'':'none'})});
+var tm;function refresh(){clearTimeout(tm);tm=setTimeout(load,150)}
+function load(){var p=plan(),m=method(),qs=new URLSearchParams({plan_id:p.id,period:$('perSel').value,qty:$('qtySel').value,coupon:$('coupon').value.trim(),method_id:m?m.id:''});
+fetch(BASE+'/admin/billing/quote?'+qs,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){if(!d.ok){$('amt').textContent='—';return}last=d;$('amt').textContent=fmt(d.total);
+var cm=$('couponMsg');if($('coupon').value.trim()){cm.textContent=d.couponError?d.couponError:(d.discount?'Coupon applied: −'+fmt(d.discount):d.bonusDays?'Coupon applied: +'+d.bonusDays+' free days':'Coupon applied')+(d.couponNote?' — '+d.couponNote:'');cm.style.color=d.couponError?'#dc2626':'#16a34a'}else cm.textContent='';
+quote(d);guide()})}
+function quote(d){var box=$('quote'),p=plan(),per=$('perSel').value,qty=+$('qtySel').value,days=d.days+(d.bonusDays||0),now=Date.now(),exp=CUR.exp?new Date(CUR.exp).getTime():now,remain=Math.max(0,(exp-now)/864e5),paid=CUR.status==='active'&&remain>0,start=now,msg=[];
 var dp=function(x){return Math.max(0,x)/30};
+msg.push('Price: '+fmt(d.base)+(d.discount?' − coupon '+fmt(d.discount):'')+(d.fee?' + charge '+fmt(d.fee):'')+' = <b>'+fmt(d.total)+'</b>');
 if(paid&&CUR.id===p.id){start=exp;msg.push('Renewal: the new time is added after your current end date.')}
-else if(paid&&CUR.id){var credit=remain*dp(CUR.price),cd=dp(p.price)>0?credit/dp(p.price):remain;start=now+cd*864e5;msg.push('Plan change from <b>'+CUR.name+'</b>: your '+Math.floor(remain)+' unused days (worth ৳'+Math.round(credit).toLocaleString('en-IN')+') become <b>'+Math.floor(cd)+' days</b> of '+p.name+', added to what you pay for now.')}
+else if(paid&&CUR.id){var credit=remain*dp(CUR.price),cd=dp(p.price)>0?credit/dp(p.price):remain;start=now+cd*864e5;msg.push('Plan change from <b>'+esc(CUR.name)+'</b>: your '+Math.floor(remain)+' unused days (worth '+fmt(Math.round(credit))+') become <b>'+Math.floor(cd)+' days</b> of '+esc(p.name)+', added to what you pay for now.')}
 else if(CUR.status==='trial'){msg.push('Your paid time starts the day we approve the payment (the free trial ends then).')}
-var end=new Date(start+per*qty*864e5);msg.push('New end date after approval: <b>'+end.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'</b>.');
+var end=new Date(start+days*864e5);msg.push('New end date after approval: <b>'+end.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'</b>'+(d.bonusDays?' (includes '+d.bonusDays+' bonus days)':'')+'.');
 if(CUR.id&&p.id!==CUR.id&&CUR.single&&!p.single)msg.push('Your one-product landing page becomes a <b>full store</b> with home page, categories and cart. Your product, orders, customers and settings stay.');
 if(CUR.id&&p.id!==CUR.id&&!CUR.single&&p.single)msg.push('Your store becomes a <b>one-product landing page</b> showing your main (best picks) product. Other products stay saved and come back if you upgrade again.');
-Object.keys(CUR.labels).forEach(function(k){if(p.q[k]&&CUR.usage[k]>p.q[k])msg.push('<span style="color:#b91c1c">'+CUR.labels[k]+': you use '+CUR.usage[k]+', '+p.name+' allows '+p.q[k]+'. Extra items stay saved, but you cannot add more until you are under the limit.</span>')});
+Object.keys(CUR.labels).forEach(function(k){if(p.q[k]&&CUR.usage[k]>p.q[k])msg.push('<span style="color:#b91c1c">'+esc(CUR.labels[k])+': you use '+CUR.usage[k]+', '+esc(p.name)+' allows '+p.q[k]+'. Extra items stay saved, but you cannot add more until you are under the limit.</span>')});
 box.innerHTML=msg.map(function(m){return '<div style="margin:4px 0">'+m+'</div>'}).join('');box.style.display='block'}
-document.getElementById('planSel').onchange=fill;document.getElementById('perSel').onchange=amt;document.getElementById('qtySel').onchange=amt;fill();</script>
-<label>Method</label><select name="method"><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option><option value="bank">Bank</option></select>
-<label>Your sending number</label><input name="sender" inputmode="tel"><label>Transaction ID</label><input name="trx_id" required>
-<button class="btn mt">Submit payment</button></form></div>
-<div class="card tbl"><h2>Payment history</h2><table><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Status</th></tr><% payments.forEach(p=>{ %><tr><td><%= fmtDate(p.created_at) %></td><td><%= p.plan_name %><div class="muted"><%= p.note||'' %></div></td><td><%= money(p.amount) %></td><td><%= p.method %></td><td><%= p.trx_id %></td><td><span class="pill <%= p.status %>"><%= p.status %></span><%= p.status==='rejected'&&p.note?' — '+p.note:'' %></td></tr><% }) %></table><% if (!payments.length) { %><div class="empty">No payments yet.</div><% } %></div>
+$('planSel').onchange=fill;$('perSel').onchange=refresh;$('qtySel').onchange=refresh;$('applyCoupon').onclick=refresh;$('coupon').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();refresh()}});
+document.querySelectorAll('input[name=method_id]').forEach(function(r){r.addEventListener('change',refresh)});fill();})();</script>
 <%- include('_bottom') %>

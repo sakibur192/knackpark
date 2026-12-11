@@ -14,8 +14,10 @@
         <div class="muted" data-otp-msg style="font-size:13px;margin-top:6px"><%= t('otp_hint') %></div>
       <% } %>
       <label><%= t('full_address') %> *</label><textarea name="address" rows="3" required placeholder="<%= t('address_ph') %>"><%= form.address||'' %></textarea>
+      <% if (S.ask_district) { %><div data-bdloc data-lang="<%= lang %>" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label><%= lang==='bn'?'জেলা':'District' %><%= S.require_district?' *':'' %></label><select name="district" data-lv="district" data-cur="<%= form.district||'' %>" <%= S.require_district?'required':'' %>><option value="">—</option></select></div><div><label><%= lang==='bn'?'থানা / উপজেলা':'Thana / upazila' %><%= S.require_district?' *':'' %></label><select name="thana" data-lv="thana" data-cur="<%= form.thana||'' %>" <%= S.require_district?'required':'' %>><option value="">—</option></select></div></div>
+      <script src="/public/js/bdloc.js?v=<%= assetV %>" defer></script><% } %>
       <label><%= t('delivery_area') %> *</label>
-      <div class="zone paybox">
+      <div class="zone paybox" <%= S.ask_district?'data-auto-zone="'+String(S.inside_city||'Dhaka')+'"':'' %>>
         <label><input type="radio" name="zone" value="inside" <%= form.zone!=='outside'?'checked':'' %> data-fee="<%= deliveryIn %>"> <%= t('inside_city',{c:CITY}) %> (<%= money(deliveryIn) %>)</label>
         <label><input type="radio" name="zone" value="outside" <%= form.zone==='outside'?'checked':'' %> data-fee="<%= deliveryOut %>"> <%= t('outside_city',{c:CITY}) %> (<%= money(deliveryOut) %>)</label>
       </div>

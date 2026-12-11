@@ -96,6 +96,21 @@ r.use(async (req, res, next) => {
       res.on('finish', () => { if (res.statusCode === 200) analytics.pageView(req, res.locals._an || {}); });
     }
     if (lang === 'bn') res.locals.money = (n) => '৳' + i18n.toBn(Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }));
+    // device id (first-party cookie) used for blocking devices; order source from ad links
+    {
+      const m = String(req.get('cookie') || '').match(/(?:^|;\s*)kpd=(kp[a-f0-9]{16})/);
+      req.deviceId = m ? m[1] : null;
+      if (!req.deviceId && req.method === 'GET' && !req.path.startsWith('/admin')) {
+        req.deviceId = 'kp' + token(8);
+        res.append('Set-Cookie', `kpd=${req.deviceId}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${req.secure ? '; Secure' : ''}`);
+      }
+    }
+    if (req.method === 'GET' && req.session && (req.query.utm_source || req.query.fbclid || req.query.src || req.query.ttclid)) {
+      const raw = String(req.query.src || req.query.utm_source || (req.query.fbclid ? 'facebook' : req.query.ttclid ? 'tiktok' : '')).toLowerCase();
+      const map = [['insta', 'instagram'], ['ig', 'instagram'], ['messenger', 'messenger'], ['whatsapp', 'whatsapp'], ['wa', 'whatsapp'], ['face', 'facebook'], ['fb', 'facebook'], ['meta', 'facebook'], ['tiktok', 'tiktok'], ['google', 'google'], ['youtube', 'youtube']];
+      const k = (map.find(([needle]) => raw.includes(needle)) || [0, 'other'])[1];
+      req.session.src = req.session.src || {}; req.session.src[req.tenant.id] = k;
+    }
     const cart = cartOf(req);
     res.locals.cartCount = cart.reduce((a, b) => a + b.qty, 0);
     res.locals.customer = (req.session.customers || {})[req.tenant.id] || null;
@@ -339,10 +354,10 @@ r.post('/cart/capture', formLimiter, async (req, res) => {
     const d = await cartDetails(req);
     if (!d.items.length) return res.json({ ok: false });
     req.session.cartKey = req.session.cartKey || token(10);
-    await req.tdb.q(`INSERT INTO abandoned_carts(tenant_id,session_key,name,phone,items,total,updated_at) VALUES ($1,$2,$3,$4,$5,$6,now())
-      ON CONFLICT (tenant_id, session_key) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, items=EXCLUDED.items, total=EXCLUDED.total, updated_at=now()`,
+    await req.tdb.q(`INSERT INTO abandoned_carts(tenant_id,session_key,name,phone,items,total,address,ip,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now())
+      ON CONFLICT (tenant_id, session_key) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, items=EXCLUDED.items, total=EXCLUDED.total, address=COALESCE(NULLIF(EXCLUDED.address,''),abandoned_carts.address), ip=EXCLUDED.ip, updated_at=now()`,
     [req.tenant.id, req.session.cartKey, String(req.body.name || '').slice(0, 80), phone,
-      JSON.stringify(d.items.map((i) => ({ name: i.product.name, variant: i.variant ? i.variant.name : null, qty: i.qty, price: i.price }))), d.subtotal]);
+      JSON.stringify(d.items.map((i) => ({ name: i.product.name, variant: i.variant ? i.variant.name : null, qty: i.qty, price: i.price }))), d.subtotal, String(req.body.address || '').slice(0, 300), req.ip]);
     res.json({ ok: true });
   } catch (e) { res.json({ ok: false }); }
 });
@@ -373,8 +388,13 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
     name: String(req.body.name || '').trim().slice(0, 80), phone: normPhone(req.body.phone), email: String(req.body.email || '').trim().slice(0, 120),
     address: String(req.body.address || '').trim().slice(0, 400), zone: req.body.zone === 'outside' ? 'outside' : 'inside',
     note: String(req.body.note || '').trim().slice(0, 500), payment: String(req.body.payment || 'cod'), trx: String(req.body.trx || '').trim().slice(0, 40),
-    coupon: String(req.body.coupon || req.session.coupon || '').trim(), ref: String(req.body.ref || '').trim().slice(0, 20)
+    coupon: String(req.body.coupon || req.session.coupon || '').trim(), ref: String(req.body.ref || '').trim().slice(0, 20),
+    district: String(req.body.district || '').trim().slice(0, 60), thana: String(req.body.thana || '').trim().slice(0, 60)
   };
+  if (S.ask_district && form.district) { // delivery zone follows the district (inside city = the store's city)
+    const city = String(S.inside_city || 'Dhaka').toLowerCase();
+    form.zone = form.district.toLowerCase() === city || city.includes(form.district.toLowerCase()) ? 'inside' : 'outside';
+  }
   let d;
   const fail = async (error) => {
     error = i18n.msg(storeLang(req).lang, error);
@@ -387,6 +407,7 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
     if (form.name.length < 2) return fail('Please enter your name.');
     if (!validPhone(form.phone)) return fail('Please enter a valid mobile number (01XXXXXXXXX).');
     if (form.address.length < 8) return fail('Please enter your full delivery address.');
+    if (S.ask_district && S.require_district && (!form.district || !form.thana)) return fail('Please choose your district and thana.');
     const methods = ['cod'];
     if (S.bkash) methods.push('bkash');
     if (S.nagad) methods.push('nagad');
@@ -406,7 +427,27 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
     let risk = 0; const notes = [];
     const cust = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, form.phone]);
     if (req.ctx.features.fake_order) {
+      const bl = await req.tdb.one(`SELECT id FROM blocklist WHERE tenant_id=$1 AND ((kind='phone' AND value=$2) OR (kind='ip' AND value=$3) OR (kind='device' AND value=$4)) LIMIT 1`, [tid, form.phone, req.ip || '-', req.deviceId || '-']);
+      if (bl) { await req.tdb.q('UPDATE blocklist SET hits=hits+1 WHERE tenant_id=$1 AND id=$2', [tid, bl.id]); return fail('We could not place this order. Please call us to order.'); }
       if (cust && cust.blacklisted) return fail('We could not place this order. Please call us to order.');
+      // same number ordering the same thing again within a few minutes = duplicate
+      const dupMin = int(S.dup_minutes, 30);
+      if (dupMin > 0) {
+        const pids = d.items.map((i) => i.pid);
+        const dup = await req.tdb.one(`SELECT o.order_no FROM orders o WHERE o.tenant_id=$1 AND o.phone=$2 AND o.created_at > now() - ($3::int * interval '1 minute')
+          AND EXISTS (SELECT 1 FROM order_items i WHERE i.tenant_id=o.tenant_id AND i.order_id=o.id AND i.product_id = ANY($4)) ORDER BY o.id DESC LIMIT 1`, [tid, form.phone, dupMin, pids]);
+        if (dup) {
+          if (S.block_duplicates) return fail('You already placed this order a few minutes ago. We will call you to confirm it.');
+          risk += 20; notes.push('possible duplicate of #' + dup.order_no);
+        }
+      }
+      // courier success across all stores of the platform (counts only)
+      const ps = await platform.settings();
+      if (ps.network_check === '1' && req.ctx.features.network_check) {
+        const nx = (await db.sq(`SELECT count(*) FILTER (WHERE status='delivered')::int good, count(*) FILTER (WHERE status='returned')::int bad FROM orders WHERE phone=$1 AND tenant_id<>$2`, [form.phone, tid])).rows[0];
+        if (nx.bad >= 2 && nx.bad >= nx.good) { risk += Math.min(40, nx.bad * 10); notes.push(`returned ${nx.bad} parcel(s) on other stores`); }
+        else if (nx.good >= 3 && nx.bad === 0) { risk -= 10; notes.push(`${nx.good} delivered on other stores`); }
+      }
       const hist = await req.tdb.one(`SELECT count(*) FILTER (WHERE status IN ('returned','cancelled'))::int bad,
           count(*) FILTER (WHERE status='delivered')::int good,
           count(*) FILTER (WHERE created_at > now() - interval '24 hours')::int today
@@ -419,7 +460,13 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
       if (!cust && d.subtotal > 10000) { risk += 15; notes.push('new customer, high value'); }
       if (/(.)\1{5,}/.test(form.phone)) { risk += 30; notes.push('suspicious number pattern'); }
       risk = Math.max(0, Math.min(100, risk));
-      if (S.block_high_risk && risk >= 60) return fail('We need to confirm this order by phone. Please call us to order.');
+      const limit = int(S.risk_block_at, 60) || 60;
+      if (S.block_high_risk && risk >= limit) return fail('We need to confirm this order by phone. Please call us to order.');
+      const ipMax = int(S.max_orders_per_ip_day, 0);
+      if (ipMax > 0 && req.ip) {
+        const ipn = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND ip=$2 AND created_at > now() - interval '24 hours'`, [tid, req.ip]);
+        if (ipn.n >= ipMax) return fail('Too many orders from this connection today. Please call us to order.');
+      }
     }
 
     // Monthly order quota of the store's plan
@@ -458,8 +505,8 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
       const ex = (await c.query('SELECT id FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, form.phone])).rows[0];
       if (ex) {
         customerId = ex.id;
-        await c.query('UPDATE customers SET name=$1, address=$2, email=COALESCE(NULLIF($3,\'\'),email), order_count=order_count+1, total_spent=total_spent+$4 WHERE id=$5 AND tenant_id=$6',
-          [form.name, form.address, form.email, total, customerId, tid]);
+        await c.query('UPDATE customers SET name=$1, address=$2, email=COALESCE(NULLIF($3,\'\'),email), order_count=order_count+1, total_spent=total_spent+$4, district=COALESCE(NULLIF($7,\'\'),district), last_order_at=now() WHERE id=$5 AND tenant_id=$6',
+          [form.name, form.address, form.email, total, customerId, tid, form.district]);
       } else {
         let referredBy = null;
         if (form.ref && req.ctx.features.loyalty) {
@@ -471,10 +518,11 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
       }
       const advance = needAdvance ? delivery : (form.payment !== 'cod' ? 0 : 0);
       const o = (await c.query(`INSERT INTO orders(tenant_id,order_no,customer_id,name,phone,email,address,zone,note,subtotal,discount,delivery_charge,total,cost_total,
-          coupon_code,cashback,payment_method,payment_status,payment_trx,advance_paid,risk_score,risk_notes,ip,user_agent)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING *`,
+          coupon_code,cashback,payment_method,payment_status,payment_trx,advance_paid,risk_score,risk_notes,ip,user_agent,device_id,source,district,thana)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28) RETURNING *`,
       [tid, orderNo, customerId, form.name, form.phone, form.email || null, form.address, form.zone, form.note || null, d.subtotal, cv.discount || 0, delivery, total, costTotal,
-        cv.coupon ? cv.coupon.code : null, cv.cashback || 0, form.payment, 'unpaid', form.trx || null, advance, risk, notes.join('; ') || null, req.ip, String(req.get('user-agent') || '').slice(0, 250)])).rows[0];
+        cv.coupon ? cv.coupon.code : null, cv.cashback || 0, form.payment, 'unpaid', form.trx || null, advance, risk, notes.join('; ') || null, req.ip, String(req.get('user-agent') || '').slice(0, 250),
+        req.deviceId || null, ((req.session.src || {})[tid]) || 'website', form.district || null, form.thana || null])).rows[0];
       for (const it of d.items) {
         await c.query('INSERT INTO order_items(tenant_id,order_id,product_id,variant_id,name,variant_name,price,cost,qty) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
           [tid, o.id, it.pid, it.vid, it.product.name, it.variant ? it.variant.name : null, it.price, it.cost || 0, it.qty]);
