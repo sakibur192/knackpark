@@ -15,6 +15,13 @@
 <h2 class="mt">Contact & social</h2>
 <div class="row"><div><label>Support phone</label><input name="support_phone" value="<%= s.support_phone %>"></div><div><label>WhatsApp</label><input name="support_whatsapp" value="<%= s.support_whatsapp %>"></div><div><label>Email</label><input name="support_email" value="<%= s.support_email %>"></div></div>
 <div class="row"><div><label>Facebook page</label><input name="social_facebook" value="<%= s.social_facebook %>"></div><div><label>YouTube</label><input name="social_youtube" value="<%= s.social_youtube %>"></div><div><label>Instagram</label><input name="social_instagram" value="<%= s.social_instagram %>"></div><div><label>TikTok</label><input name="social_tiktok" value="<%= s.social_tiktok %>"></div></div>
+<h2 class="mt">WhatsApp chat button on the website</h2>
+<p class="muted">A round WhatsApp button at the bottom corner of knackpark.com. Visitors tap it and WhatsApp opens with your message ready.</p>
+<label class="check"><input type="checkbox" name="chat_on" value="1" <%= s.chat_on!=='0'?'checked':'' %>> Show the chat button</label>
+<div class="row"><div><label>WhatsApp number (empty = support WhatsApp above)</label><input name="chat_whatsapp" value="<%= s.chat_whatsapp %>" placeholder="<%= s.support_whatsapp||'01XXXXXXXXX' %>"></div><div><label>Small text next to the button (empty = none)</label><input name="chat_label" value="<%= s.chat_label %>"></div></div>
+<label>Message that is typed in for the visitor</label><input name="chat_message" value="<%= s.chat_message %>">
+<div class="row"><div><label>Position</label><select name="chat_position"><option value="right">Bottom right</option><option value="left" <%= s.chat_position==='left'?'selected':'' %>>Bottom left</option></select></div><div><label>Show on</label><select name="chat_pages"><option value="all">Every page</option><option value="home" <%= s.chat_pages==='home'?'selected':'' %>>Home page only</option></select></div><div><label>Messenger page (optional)</label><input name="chat_messenger" value="<%= s.chat_messenger %>" placeholder="knackpark or https://m.me/knackpark"></div></div>
+<label class="check"><input type="checkbox" name="chat_call" value="1" <%= s.chat_call==='1'?'checked':'' %>> Also show a call button (support phone)</label>
 <label>Footer text</label><input name="footer_about" value="<%= s.footer_about %>"><label>Company address (on invoices and footer)</label><input name="company_address" value="<%= s.company_address %>">
 <% } else if (tab==='landing') { const H=L.hero; %>
 <p class="muted">Everything on the home page of the website. Use <code>{themes}</code> to show the number of themes. Leave a field empty to hide it.</p>

@@ -460,6 +460,9 @@ r.post('/superadmin/site', mw.superRole(), upload.fields([{ name: 'brand_logo', 
       if (tab === 'brand') {
         ['brand_name', 'seo_title', 'social_facebook', 'social_youtube', 'social_instagram', 'social_tiktok', 'topbar_link', 'support_phone', 'support_whatsapp', 'support_email'].forEach((k) => str(k, 200));
         ['seo_description', 'footer_about', 'company_address', 'topbar_text'].forEach((k) => str(k, 500));
+        ['chat_whatsapp', 'chat_messenger'].forEach((k) => str(k, 120)); ['chat_message', 'chat_label'].forEach((k) => str(k, 300));
+        out.chat_on = b.chat_on ? '1' : '0'; out.chat_call = b.chat_call ? '1' : '0';
+        out.chat_position = b.chat_position === 'left' ? 'left' : 'right'; out.chat_pages = b.chat_pages === 'home' ? 'home' : 'all';
         ['brand_color', 'brand_color2'].forEach((k) => { out[k] = /^#[0-9a-f]{6}$/i.test(b[k] || '') ? b[k] : ps[k]; });
         await img('brand_logo', 'brand', { maxWidth: 500, format: 'png' });
         await img('brand_favicon', 'brand', { square: 128, format: 'png' });

@@ -1,0 +1,17 @@
+<%# Floating chat buttons. Needs: CB = { wa, msg, label, pos, call, messenger, color } %>
+<% const _n=(v)=>{ let d=String(v||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('880')) return d; if(d.startsWith('0')) return '88'+d; return d; };
+   const _wa=_n(CB.wa), _call=String(CB.call||'').replace(/[^\d+]/g,''), _ms=/^https?:\/\//.test(CB.messenger||'')?CB.messenger:(CB.messenger?'https://m.me/'+String(CB.messenger).replace(/^@/,'').replace(/[^\w.-]/g,''):''); %>
+<% if (_wa || _call || _ms) { %>
+<style>.kpchat{position:fixed;bottom:18px;<%= CB.pos==='left'?'left':'right' %>:18px;z-index:70;display:flex;flex-direction:column;align-items:<%= CB.pos==='left'?'flex-start':'flex-end' %>;gap:10px;font-family:inherit}
+.kpchat a.b{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.25);transition:transform .15s}.kpchat a.b:hover{transform:scale(1.07)}
+.kpchat .wa{background:#25d366}.kpchat .cl{background:#2563eb;width:46px!important;height:46px!important}.kpchat .ms{background:linear-gradient(135deg,#0099ff,#a033ff);width:46px!important;height:46px!important}
+.kpchat .lb{background:#fff;color:#111827;padding:8px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.15);font-size:14px;font-weight:600;max-width:220px;animation:kpin .4s ease}
+.kpchat .ico{width:28px;height:28px;color:#fff}.kpchat .cl .ico,.kpchat .ms .ico{width:22px;height:22px}
+@keyframes kpin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:760px){.kpchat{bottom:<%= CB.mobileBottom||18 %>px}}@media print{.kpchat{display:none}}</style>
+<div class="kpchat" role="complementary" aria-label="Contact">
+  <% if (CB.label && _wa) { %><div class="lb"><%= CB.label %></div><% } %>
+  <% if (_ms) { %><a class="b ms" href="<%= _ms %>" target="_blank" rel="noopener" aria-label="Messenger" title="Messenger"><i class="ico i-message-circle"></i></a><% } %>
+  <% if (_call) { %><a class="b cl" href="tel:<%= _call %>" aria-label="Call" title="Call <%= _call %>"><i class="ico i-phone"></i></a><% } %>
+  <% if (_wa) { %><a class="b wa" href="https://wa.me/<%= _wa %><%= CB.msg?'?text='+encodeURIComponent(CB.msg):'' %>" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i class="ico i-whatsapp"></i></a><% } %>
+</div><% } %>

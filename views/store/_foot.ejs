@@ -18,9 +18,10 @@
   </div>
   <div class="bottom">© <%= num(new Date().getFullYear()) %> <%= L(S2,'store_name') %>. <%= t('rights') %><% if (!F2.remove_branding) { %> · <% if (lang==='bn') { %><a href="https://<%= config.platformDomain %>" style="display:inline;color:#cfd3da"><%= config.platformName %></a> দ্বারা চালিত<% } else { %>Powered by <a href="https://<%= config.platformDomain %>" style="display:inline;color:#cfd3da"><%= config.platformName %></a><% } %><% } %><% if (locals.stockCredit) { %> · <a href="https://www.pexels.com" target="_blank" rel="noopener" style="display:inline;color:inherit;text-decoration:underline">Photos: Pexels</a><% } %></div>
 </footer>
-<% const wa = (S2.whatsapp||'').replace(/\D/g,''); if (wa) { %>
-<a class="wa-float" href="https://wa.me/88<%= wa.replace(/^88/,'') %>?text=<%= encodeURIComponent(lang==='bn' ? 'হ্যালো '+L(S2,'store_name')+', আমি অর্ডার করতে চাই' : 'Hello '+S2.store_name+', I want to order') %>" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="ico i-whatsapp" style="width:30px;height:30px;color:#fff"></i></a>
-<% } %>
+<% if (S2.wa_float!==false || S2.float_call || S2.float_messenger) { const bn2=lang==='bn'; %><%- include('../partials/chatbtn', { CB: {
+  wa: S2.wa_float!==false ? S2.whatsapp : '', pos: S2.float_position, call: S2.float_call ? S2.phone : '', messenger: S2.float_messenger ? S2.messenger : '', mobileBottom: 84,
+  label: bn2 ? (S2.wa_label_bn || S2.wa_label || '') : (S2.wa_label || ''),
+  msg: bn2 ? (S2.wa_message_bn || ('হ্যালো '+L(S2,'store_name')+', আমি অর্ডার করতে চাই')) : (S2.wa_message || ('Hello '+S2.store_name+', I want to order')) } }) %><% } %>
 <nav class="mobile-bar"><a href="<%= B2 %>/"><div><i class="ico i-house"></i></div><%= t('home') %></a><a href="<%= B2 %>/shop"><div><i class="ico i-shopping-bag"></i></div><%= t('shop') %></a><a href="<%= B2 %>/cart"><div><i class="ico i-shopping-cart"></i></div><%= t('cart') %> (<span data-cart-count><%= num(cartCount||0) %></span>)</a><a href="<%= B2 %>/account"><div><i class="ico i-user"></i></div><%= t('account') %></a></nav>
 <script nonce="<%= nonce %>">window.KP_T={added:<%- js(t('added')) %>,copied:<%- js(t('copied')) %>,free:<%- js(t('free')) %>,bn:<%= lang==='bn' %>};</script>
 <script nonce="<%= nonce %>" src="/public/js/store.js?v=<%= assetV %>" defer></script>

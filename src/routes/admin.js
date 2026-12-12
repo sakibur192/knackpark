@@ -1260,6 +1260,10 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
     const s = st.data || {};
     const sec = U.decrypt(st.secrets);
     const str = (k, n = 200) => { s[k] = String(b[k] || '').trim().slice(0, n); };
+    if (tab === 'store') {
+      s.wa_float = !!b.wa_float; s.float_call = !!b.float_call; s.float_messenger = !!b.float_messenger; s.float_position = b.float_position === 'left' ? 'left' : 'right';
+      ['wa_message', 'wa_message_bn', 'wa_label', 'wa_label_bn'].forEach((k) => str(k, 300));
+    }
     if (tab === 'store') { ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'youtube', 'tiktok', 'messenger', 'announcement', 'footer_text', 'showroom', 'emi_info'].forEach((k) => str(k, 400)); if (s.store_name) await db.q('UPDATE tenants SET name=$1 WHERE id=$2', [s.store_name, T(req)]); }
     if (tab === 'store' || tab === 'language') ['store_name_bn', 'tagline_bn', 'address_bn', 'announcement_bn', 'footer_text_bn', 'showroom_bn', 'emi_info_bn'].forEach((k) => { if (b[k] !== undefined) str(k, 400); });
     if (tab === 'language') { s.lang_mode = ['en', 'bn', 'both'].includes(b.lang_mode) ? b.lang_mode : 'en'; s.default_lang = b.default_lang === 'bn' ? 'bn' : 'en'; delete s.lang; }

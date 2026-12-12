@@ -17,7 +17,13 @@
     <li>Prices and numbers show in Bangla digits (৳১,২৫০) in Bangla.</li></ul></div>
 <% } else if (tab==='store') { %>
   <h2>Store information</h2><div class="row"><div><label>Store name</label><input name="store_name" value="<%= s.store_name||'' %>"></div><div><label>Tagline</label><input name="tagline" value="<%= s.tagline||'' %>"></div></div>
-  <div class="row"><div><label>Phone</label><input name="phone" value="<%= s.phone||'' %>"></div><div><label>WhatsApp number (shows floating button)</label><input name="whatsapp" value="<%= s.whatsapp||'' %>"></div><div><label>Email</label><input name="email" value="<%= s.email||'' %>"></div></div>
+  <div class="row"><div><label>Phone</label><input name="phone" value="<%= s.phone||'' %>"></div><div><label>WhatsApp number</label><input name="whatsapp" value="<%= s.whatsapp||'' %>"></div><div><label>Email</label><input name="email" value="<%= s.email||'' %>"></div></div>
+  <div class="card" style="background:#f0fdf4;margin-top:12px"><h3 style="margin-top:0"><i class="ico i-whatsapp"></i> Chat button on your website</h3>
+  <label class="inline"><input type="checkbox" name="wa_float" value="1" <%= s.wa_float!==false?'checked':'' %>> Show the WhatsApp button (needs the WhatsApp number above)</label>
+  <div class="row"><div><label>Message typed in for the customer</label><input name="wa_message" value="<%= s.wa_message||'' %>" placeholder="Hello <%= s.store_name||'' %>, I want to order"></div><div><label>বাংলা message</label><input name="wa_message_bn" value="<%= s.wa_message_bn||'' %>" placeholder="হ্যালো, আমি অর্ডার করতে চাই"></div></div>
+  <div class="row"><div><label>Small text next to the button (optional)</label><input name="wa_label" value="<%= s.wa_label||'' %>" placeholder="Order on WhatsApp"></div><div><label>বাংলা text</label><input name="wa_label_bn" value="<%= s.wa_label_bn||'' %>" placeholder="হোয়াটসঅ্যাপে অর্ডার করুন"></div><div><label>Position</label><select name="float_position"><option value="right">Bottom right</option><option value="left" <%= s.float_position==='left'?'selected':'' %>>Bottom left</option></select></div></div>
+  <label class="inline"><input type="checkbox" name="float_call" value="1" <%= s.float_call?'checked':'' %>> Also show a call button (store phone)</label>
+  <label class="inline"><input type="checkbox" name="float_messenger" value="1" <%= s.float_messenger?'checked':'' %>> Also show a Messenger button (Messenger link below)</label></div>
   <label>Address</label><input name="address" value="<%= s.address||'' %>"><label>Showroom / outlet location</label><input name="showroom" value="<%= s.showroom||'' %>">
   <label>Announcement bar (top of every page)</label><input name="announcement" value="<%= s.announcement||'' %>">
   <label>Footer text</label><input name="footer_text" value="<%= s.footer_text||'' %>">

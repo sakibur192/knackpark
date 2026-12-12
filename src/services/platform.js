@@ -51,7 +51,16 @@ const DEFAULT_SETTINGS = {
   reminder_sms: '1',
   sms_on_approve: '1',
   auto_unlock_on_payment: '1',
-  network_check: '1'
+  network_check: '1',
+  // floating chat buttons on knackpark.com
+  chat_on: '1',
+  chat_whatsapp: '',
+  chat_message: 'Hello, I want to open an online store on KnackPark.',
+  chat_label: 'Need help? Chat with us',
+  chat_position: 'right',
+  chat_call: '0',
+  chat_messenger: '',
+  chat_pages: 'all'
 };
 
 // ---------- landing page (editable by super admin) ----------
