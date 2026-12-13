@@ -635,3 +635,42 @@ CREATE TABLE IF NOT EXISTS supplier_payments (
   note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ===================== v1.7: platform marketing & self analytics (knackpark.com only) =====================
+CREATE TABLE IF NOT EXISTS pa_hits (
+  id BIGSERIAL PRIMARY KEY,
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  vid TEXT NOT NULL,
+  sid TEXT,
+  kind TEXT NOT NULL DEFAULT 'pageview',   -- pageview | lead | signup | trial | checkout | purchase | click
+  path TEXT,
+  title TEXT,
+  ref_host TEXT,
+  source TEXT,
+  medium TEXT,
+  campaign TEXT,
+  content TEXT,
+  term TEXT,
+  device TEXT,
+  browser TEXT,
+  os TEXT,
+  country TEXT,
+  is_new BOOLEAN NOT NULL DEFAULT false,
+  value NUMERIC(12,2) NOT NULL DEFAULT 0,
+  tenant_id INT
+);
+CREATE INDEX IF NOT EXISTS ix_pa_hits_at ON pa_hits(at);
+CREATE INDEX IF NOT EXISTS ix_pa_hits_vid ON pa_hits(vid, at);
+CREATE INDEX IF NOT EXISTS ix_pa_hits_kind ON pa_hits(kind, at);
+CREATE TABLE IF NOT EXISTS pa_event_log (
+  id BIGSERIAL PRIMARY KEY,
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  channel TEXT NOT NULL,     -- meta | tiktok | pinterest | ga4
+  event TEXT NOT NULL,
+  ok BOOLEAN NOT NULL,
+  status INT,
+  message TEXT,
+  tenant_id INT
+);
+CREATE INDEX IF NOT EXISTS ix_pa_event_log_at ON pa_event_log(at DESC);
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS attribution JSONB NOT NULL DEFAULT '{}'::jsonb;

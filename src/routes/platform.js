@@ -35,6 +35,26 @@ async function common(req, res, next) {
   next();
 }
 r.use(common);
+const marketing = require('../services/marketing');
+r.use(marketing.middleware);
+const SEO_PATH = { '/': 'home', '/pricing': 'pricing', '/themes': 'themes', '/demo': 'demo', '/signup': 'signup', '/login': 'login' };
+r.use(async (req, res, next) => {
+  try {
+    res.locals.mk = await marketing.viewConfig(req, res);
+    res.locals.mk.events = [];
+    const ps = res.locals.ps; const k = SEO_PATH[req.path];
+    res.locals.seo = { key: k || null, title: k ? ps['mk_seo_' + k + '_title'] || '' : '', desc: k ? ps['mk_seo_' + k + '_desc'] || '' : '', canonical: `https://${config.platformDomain}${req.path === '/' ? '/' : req.path}`, noindex: /^\/(signup\/verify|forgot|login\/choose)/.test(req.path) };
+    if (/^\/(pricing|themes|demo)/.test(req.path)) res.locals.mk.events.push({ name: 'ViewContent', id: res.locals.mkEventId, page: true });
+    next();
+  } catch (e) { next(e); }
+});
+// robots.txt + sitemap.xml for the platform website
+r.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /superadmin\nDisallow: /signup/verify\nDisallow: /forgot\nDisallow: /api/\nSitemap: https://${config.platformDomain}/sitemap.xml\n`));
+r.get('/sitemap.xml', (req, res) => {
+  const base = `https://${config.platformDomain}`;
+  const urls = ['/', '/pricing', '/themes', '/demo', '/signup', '/terms', '/privacy', '/refund'].map((u, i) => `<url><loc>${base}${u}</loc><changefreq>${i < 4 ? 'weekly' : 'monthly'}</changefreq><priority>${i === 0 ? '1.0' : i < 4 ? '0.8' : '0.4'}</priority></url>`);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
+});
 
 r.use((req, res, next) => { res.locals.designs = require('../middleware').LANDING_DESIGNS; next(); });
 r.get('/', (req, res) => {
@@ -118,6 +138,8 @@ r.post('/signup', authLimiter, async (req, res, next) => {
       const { password, ...rest } = f;
       req.session.pendingSignup = { ...rest, passwordHash: await bcrypt.hash(password, 12) };
       req.session.devOtp = config.devMode && !config.sms.enabled ? code : null;
+      req.session.leadEvent = 'e' + require('crypto').randomBytes(8).toString('hex');
+      marketing.track(req, 'Lead', { eventId: req.session.leadEvent, phone: f.phone, email: f.email }).catch(() => {});
       return res.redirect('/signup/verify');
     }
     return finishSignup(req, res, f);
@@ -126,6 +148,7 @@ r.post('/signup', authLimiter, async (req, res, next) => {
 
 r.get('/signup/verify', (req, res) => {
   if (!req.session.pendingSignup) return res.redirect('/signup');
+  if (req.session.leadEvent) { res.locals.mk.events.push({ name: 'Lead', id: req.session.leadEvent }); delete req.session.leadEvent; }
   res.render('platform/otp', { title: 'Verify your phone', phone: req.session.pendingSignup.phone, devOtp: req.session.devOtp, error: null, action: '/signup/verify' });
 });
 r.post('/signup/verify', authLimiter, async (req, res, next) => {
@@ -153,6 +176,10 @@ async function finishSignup(req, res, f) {
     password: f.password, passwordHash: f.passwordHash, planCode: f.plan, themeKey: f.theme, langMode: f.langMode, landing: f.landing, startChoice: f.start
   });
   await audit(req, { tenantId: tenant.id, actorType: 'tenant', actorId: ownerId, actorName: f.ownerName, action: 'store.created', detail: `${f.slug} plan=${f.plan} theme=${f.theme} start=${f.start}` });
+  const att = marketing.captureAttribution(req);
+  await db.q('UPDATE tenants SET attribution=$1 WHERE id=$2', [JSON.stringify(att), tenant.id]);
+  const who = { phone: f.phone, email: f.email, externalId: 't' + tenant.id, tenantId: tenant.id, att };
+  marketing.track(req, 'CompleteRegistration', who).then(() => (tenant.status === 'trial' ? marketing.track(req, 'StartTrial', who) : null)).catch(() => {});
   res.redirect(await ssoUrl(req, tenant, ownerId, null, tenant.status === 'unpaid' ? '/admin/billing?first=1' : '/admin?welcome=1'));
 }
 

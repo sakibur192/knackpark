@@ -31,14 +31,14 @@ app.use(helmet({
     useDefaults: true,
     directives: {
       'default-src': ["'self'"],
-      'script-src': ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`, 'https://connect.facebook.net', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com', 'https://www.google-analytics.com'],
+      'script-src': ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`, 'https://connect.facebook.net', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com', 'https://www.google-analytics.com', 'https://s.pinimg.com', 'https://www.clarity.ms', 'https://*.clarity.ms', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net'],
       'script-src-attr': ["'none'"],
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'media-src': ["'self'", 'blob:'],
       'style-src': ["'self'", "'unsafe-inline'"],
       'font-src': ["'self'", 'data:'],
-      'connect-src': ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com'],
-      'frame-src': ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://www.google.com', 'https://www.facebook.com'],
+      'connect-src': ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com', 'https://analytics.tiktok.com', 'https://*.tiktok.com', 'https://ct.pinterest.com', 'https://*.clarity.ms', 'https://www.google.com', 'https://googleads.g.doubleclick.net', 'https://*.doubleclick.net'],
+      'frame-src': ["'self'", 'https://www.googletagmanager.com', 'https://td.doubleclick.net', 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://www.google.com', 'https://www.facebook.com'],
       'frame-ancestors': ["'self'"],
       'object-src': ["'none'"],
       'base-uri': ["'self'"],
@@ -171,6 +171,11 @@ async function jobs() {
     await db.q(`UPDATE tenants SET status='expired' WHERE status IN ('trial','active') AND expires_at IS NOT NULL AND expires_at < now()`);
   } catch (e) { console.error('[job expiry]', e.message); }
   try { await reminders(); } catch (e) { console.error('[job reminders]', e.message); }
+  try {
+    const keep = Math.max(30, parseInt((await platform.settings()).mk_retention_days || '400', 10) || 400);
+    await db.q(`DELETE FROM pa_hits WHERE at < now() - ($1::int * interval '1 day')`, [keep]);
+    await db.q(`DELETE FROM pa_event_log WHERE at < now() - interval '60 days'`);
+  } catch (e) { console.error('[job marketing]', e.message); }
   try { await db.q(`DELETE FROM login_tokens WHERE expires_at < now()`); await db.q(`DELETE FROM otp_codes WHERE expires_at < now()`); } catch (_) {}
   try { await db.q(`DELETE FROM login_attempts WHERE created_at < now() - interval '30 days'`); } catch (_) {}
   try { await require('./src/services/analytics').prune(); } catch (_) {}

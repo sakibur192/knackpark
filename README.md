@@ -140,6 +140,15 @@ Activation depends on `domains.mode`:
 
 The Bangladesh location list (`src/data/bd_locations.json`) comes from the MIT-licensed `@bangladeshi/bangladesh-address` package.
 
+## 6f. Version 1.7 — marketing & analytics for knackpark.com
+
+Super admin → **Marketing & analytics** (only for the platform website; stores keep their own tracking):
+- **Pixels & tracking:** Meta Pixel + Conversion API, GA4 (+ Measurement Protocol), Google Ads, Google Tag Manager, TikTok Pixel + Events API, Pinterest Tag + Conversions API, Microsoft Clarity. Tokens are encrypted. Browser and server share event IDs.
+- **Events:** PageView, ViewContent, Lead, CompleteRegistration, StartTrial, InitiateCheckout, Purchase (with amount, sent when a payment is approved, matched to the ad that brought the store).
+- **Own analytics:** visitors, visits, funnel, sources, campaigns (UTM), landing/top pages, devices, browsers, systems, referrers, live visitors, visitor journeys, revenue by source. Tables `pa_hits` and `pa_event_log`; history kept 400 days (adjustable).
+- **SEO:** per-page titles and descriptions, verification codes (Google, Bing, Facebook, Pinterest, Yandex), structured data, `/sitemap.xml`, `/robots.txt`, canonical links.
+- **Ad link builder** and a **server events log** with a "Send test event" button.
+
 ## 7. Security built in
 
 - Tenant isolation: `tenant_id` on every row, with PostgreSQL Row-Level Security (FORCE) on all 21 tenant tables, plus app-level filters

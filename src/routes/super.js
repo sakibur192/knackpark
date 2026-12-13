@@ -12,6 +12,7 @@ const { THEMES, THEME_MAP, CATEGORIES } = require('../themes');
 const U = require('../util');
 const { ssoUrl, storeBase } = require('./platform');
 const { sendSms } = require('../services/integrations');
+const marketing = require('../services/marketing');
 const { upload, savePlatformImage, deletePlatformImage } = require('../services/uploads');
 
 const r = express.Router();
@@ -391,6 +392,7 @@ async function approvePayment(req, p) {
   const inv = `${(ps.invoice_prefix || 'KP').replace(/[^A-Za-z0-9-]/g, '')}-${new Date().getFullYear()}-${String(p.id).padStart(5, '0')}`;
   await db.q(`UPDATE platform_payments SET status='approved', reviewed_by=$1, reviewed_at=now(), invoice_no=COALESCE(invoice_no,$3) WHERE id=$2`, [req.sadmin.id, p.id, inv]);
   if (p.coupon_code) await db.q('UPDATE platform_coupons SET used=used+1 WHERE upper(code)=upper($1)', [p.coupon_code]);
+  marketing.track(null, 'Purchase', { value: Number(p.amount), transactionId: inv, phone: t.owner_phone, email: t.owner_email, externalId: 't' + t.id, tenantId: t.id, att: t.attribution || {}, contentIds: [plan.code] }).catch(() => {});
   mw.bust(t.id);
   await log(req, 'payment.approve', `${p.trx_id || ''} ৳${p.amount} -> ${plan.code} +${days}d until ${expires.toISOString().slice(0, 10)}`, t.id);
   if (ps.sms_on_approve === '1' && t.owner_phone) {
@@ -439,6 +441,135 @@ r.get('/superadmin/payments/:id(\\d+)/invoice', async (req, res, next) => {
     res.render('shared/invoice', { p, t, ps: await platform.settings(), brand: config.platformName });
   } catch (e) { next(e); }
 });
+
+// ---------------- marketing & self analytics for the platform itself ----------------
+const MKW = (R, params, col = 'at') => U.rangeSql(col, R, params);
+r.get('/superadmin/marketing', mw.superRole(), async (req, res, next) => {
+  try {
+    const R = U.dateRange(req, '7d');
+    const one = async (from, to) => {
+      const p = []; const w = MKW({ from, to }, p);
+      return (await db.q(`SELECT count(DISTINCT vid) FILTER (WHERE kind='pageview')::int visitors, count(DISTINCT vid) FILTER (WHERE kind='pageview' AND is_new)::int new_visitors,
+          count(DISTINCT sid) FILTER (WHERE kind='pageview')::int sessions, count(*) FILTER (WHERE kind='pageview')::int views,
+          count(*) FILTER (WHERE kind='lead')::int leads, count(*) FILTER (WHERE kind='signup')::int signups, count(*) FILTER (WHERE kind='trial')::int trials,
+          count(*) FILTER (WHERE kind='checkout')::int checkouts, count(*) FILTER (WHERE kind='purchase')::int purchases, COALESCE(sum(value) FILTER (WHERE kind='purchase'),0)::float revenue
+        FROM pa_hits WHERE ${w}`, p)).rows[0];
+    };
+    const [cur, prev] = await Promise.all([one(R.from, R.to), one(R.prev[0], R.prev[1])]);
+    const series = await U.series(db, { table: 'pa_hits', col: 'at', values: { visitors: "count(DISTINCT vid) FILTER (WHERE kind='pageview')", views: "count(*) FILTER (WHERE kind='pageview')", signups: "count(*) FILTER (WHERE kind='signup')", revenue: "sum(value) FILTER (WHERE kind='purchase')" }, r: R });
+    const p = []; const w = MKW(R, p);
+    const q = async (sql) => (await db.q(sql, p)).rows;
+    const [funnel] = await q(`SELECT count(DISTINCT vid) FILTER (WHERE kind='pageview')::int visitors, count(DISTINCT vid) FILTER (WHERE kind='pageview' AND path IN ('/pricing','/themes','/demo'))::int interested,
+        count(DISTINCT vid) FILTER (WHERE kind='pageview' AND path='/signup')::int signup_page, count(*) FILTER (WHERE kind='lead')::int leads, count(*) FILTER (WHERE kind='signup')::int signups,
+        count(DISTINCT tenant_id) FILTER (WHERE kind='checkout')::int checkouts, count(DISTINCT tenant_id) FILTER (WHERE kind='purchase')::int paid FROM pa_hits WHERE ${w}`);
+    const firsts = `SELECT DISTINCT ON (vid) vid, COALESCE(source,'(direct)') s, COALESCE(medium,'') m, COALESCE(campaign,'') c, path, device, browser, os, country FROM pa_hits WHERE kind='pageview' AND source IS NOT NULL AND ${w} ORDER BY vid, at`;
+    const srcV = await q(`SELECT s, m, count(*)::int visitors FROM (${firsts}) f GROUP BY 1,2`);
+    const srcC = await q(`SELECT COALESCE(source,'(direct)') s, COALESCE(medium,'') m, count(*) FILTER (WHERE kind='lead')::int leads, count(*) FILTER (WHERE kind='signup')::int signups,
+        count(*) FILTER (WHERE kind='purchase')::int purchases, COALESCE(sum(value) FILTER (WHERE kind='purchase'),0)::float revenue FROM pa_hits WHERE kind<>'pageview' AND ${w} GROUP BY 1,2`);
+    const merge = (A, B, keyf) => { const m = new Map(); A.forEach((x) => m.set(keyf(x), { ...x, leads: 0, signups: 0, purchases: 0, revenue: 0 })); B.forEach((x) => { const k = keyf(x); m.set(k, { visitors: 0, ...(m.get(k) || {}), ...x, visitors: (m.get(k) || {}).visitors || 0 }); }); return [...m.values()].sort((a, b) => b.visitors - a.visitors || b.signups - a.signups); };
+    const sources = merge(srcV, srcC, (x) => x.s + '|' + x.m);
+    const campV = await q(`SELECT s, m, c, count(*)::int visitors FROM (${firsts}) f WHERE c<>'' GROUP BY 1,2,3`);
+    const campC = await q(`SELECT COALESCE(source,'(direct)') s, COALESCE(medium,'') m, campaign c, count(*) FILTER (WHERE kind='lead')::int leads, count(*) FILTER (WHERE kind='signup')::int signups,
+        count(*) FILTER (WHERE kind='purchase')::int purchases, COALESCE(sum(value) FILTER (WHERE kind='purchase'),0)::float revenue FROM pa_hits WHERE kind<>'pageview' AND campaign IS NOT NULL AND campaign<>'' AND ${w} GROUP BY 1,2,3`);
+    const campaigns = merge(campV, campC, (x) => x.s + '|' + x.m + '|' + x.c);
+    const landing = await q(`SELECT path, count(*)::int n FROM (SELECT DISTINCT ON (sid) sid, path FROM pa_hits WHERE kind='pageview' AND ${w} ORDER BY sid, at) x GROUP BY 1 ORDER BY 2 DESC LIMIT 12`);
+    const pages = await q(`SELECT path, count(*)::int views, count(DISTINCT vid)::int visitors FROM pa_hits WHERE kind='pageview' AND ${w} GROUP BY 1 ORDER BY 2 DESC LIMIT 15`);
+    const dim = async (col) => q(`SELECT COALESCE(${col},'—') k, count(DISTINCT vid)::int n FROM pa_hits WHERE kind='pageview' AND ${w} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`);
+    const [devices, browsers, oses, countries, refs] = await Promise.all([dim('device'), dim('browser'), dim('os'), dim('country'),
+      q(`SELECT ref_host k, count(DISTINCT vid)::int n FROM pa_hits WHERE kind='pageview' AND ref_host IS NOT NULL AND ${w} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`)]);
+    const recent = (await db.q(`SELECT h.at, h.kind, h.source, h.medium, h.campaign, h.value, h.vid, t.id tid, t.name, t.slug, t.status FROM pa_hits h LEFT JOIN tenants t ON t.id=h.tenant_id
+      WHERE h.kind IN ('signup','purchase','checkout') ORDER BY h.at DESC LIMIT 15`)).rows;
+    const allTime = (await db.q(`SELECT COALESCE(NULLIF(t.attribution->>'s',''),'(unknown)') s, COALESCE(t.attribution->>'m','') m, count(*)::int stores, count(*) FILTER (WHERE t.status='active')::int active,
+        COALESCE(sum((SELECT sum(amount) FROM platform_payments x WHERE x.tenant_id=t.id AND x.status='approved')),0)::float paid FROM tenants t WHERE NOT t.is_demo GROUP BY 1,2 ORDER BY 5 DESC, 3 DESC LIMIT 20`)).rows;
+    const live = (await db.q(`SELECT count(DISTINCT vid)::int n FROM pa_hits WHERE kind='pageview' AND at > now() - interval '5 minutes'`)).rows[0].n;
+    const { ps, sec } = await marketing.settings();
+    const channels = { meta: !!(ps.mk_meta_pixel), meta_api: !!(ps.mk_meta_pixel && sec.mk_meta_token), ga4: !!ps.mk_ga4_id, tiktok: !!ps.mk_tiktok_pixel, pinterest: !!ps.mk_pinterest_tag, gads: !!ps.mk_gads_id, gtm: !!ps.mk_gtm_id, clarity: !!ps.mk_clarity_id };
+    res.render('super/marketing', { title: 'Marketing & analytics', tab: 'overview', R, query: req.query, cur, prev, series, funnel, sources, campaigns, landing, pages, devices, browsers, oses, countries, refs, recent, allTime, live, channels });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/live', mw.superRole(), async (req, res, next) => {
+  try {
+    const rows = (await db.q(`SELECT h.*, t.name tname, t.id tid FROM pa_hits h LEFT JOIN tenants t ON t.id=h.tenant_id ORDER BY h.at DESC LIMIT 80`)).rows;
+    const active = (await db.q(`SELECT DISTINCT ON (vid) vid, path, source, device, browser, at FROM pa_hits WHERE kind='pageview' AND at > now() - interval '5 minutes' ORDER BY vid, at DESC`)).rows;
+    if (req.query.json) return res.json({ active: active.length, pages: Object.entries(active.reduce((a, x) => { a[x.path] = (a[x.path] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8), rows: rows.slice(0, 40).map((x) => ({ at: x.at, kind: x.kind, path: x.path, source: x.source, campaign: x.campaign, device: x.device, browser: x.browser, vid: x.vid, value: Number(x.value), tname: x.tname, tid: x.tid })) });
+    res.render('super/marketing', { title: 'Marketing & analytics', tab: 'live', rows, active });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/visitor/:vid', mw.superRole(), async (req, res, next) => {
+  try {
+    const vid = String(req.params.vid).replace(/[^a-z0-9]/gi, '').slice(0, 30);
+    const rows = (await db.q(`SELECT h.*, t.name tname, t.slug FROM pa_hits h LEFT JOIN tenants t ON t.id=h.tenant_id WHERE h.vid=$1 ORDER BY h.at LIMIT 500`, [vid])).rows;
+    const stores = (await db.q(`SELECT id, name, slug, status, created_at FROM tenants WHERE attribution->>'vid'=$1`, [vid])).rows;
+    res.render('super/marketing', { title: 'Visitor journey', tab: 'visitor', vid, rows, stores });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/setup', mw.superRole(), async (req, res, next) => {
+  try {
+    const { ps, sec } = await marketing.settings();
+    const has = Object.fromEntries(marketing.SECRET_KEYS.map((k) => [k, !!sec[k]]));
+    const sum = (await db.q(`SELECT channel, count(*) FILTER (WHERE ok)::int ok, count(*) FILTER (WHERE NOT ok)::int bad, max(at) FILTER (WHERE ok) last_ok FROM pa_event_log WHERE at > now() - interval '7 days' GROUP BY 1`)).rows;
+    res.render('super/marketing', { title: 'Pixels & tracking setup', tab: 'setup', s: ps, has, sum: Object.fromEntries(sum.map((x) => [x.channel, x])), domain: config.platformDomain });
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/marketing/setup', mw.superRole(), async (req, res, next) => {
+  try {
+    const b = req.body, out = {};
+    const clean = (k, re, n = 120) => { const v = String(b[k] || '').trim().slice(0, n); out[k] = !v || re.test(v) ? v : ''; if (v && !re.test(v)) throw Object.assign(new Error(`"${v}" does not look right for this field.`), { user: true }); };
+    try {
+      clean('mk_meta_pixel', /^\d{8,20}$/); clean('mk_meta_test_code', /^[A-Z0-9]{3,20}$/i, 20);
+      clean('mk_ga4_id', /^G-[A-Z0-9]{4,15}$/i); clean('mk_gads_id', /^AW-\d{6,15}$/i); clean('mk_gads_signup_label', /^[A-Za-z0-9_-]{4,40}$/); clean('mk_gads_purchase_label', /^[A-Za-z0-9_-]{4,40}$/);
+      clean('mk_gtm_id', /^GTM-[A-Z0-9]{4,12}$/i); clean('mk_tiktok_pixel', /^[A-Z0-9]{10,30}$/i); clean('mk_pinterest_tag', /^\d{8,20}$/); clean('mk_pinterest_account', /^\d{6,25}$/);
+      clean('mk_clarity_id', /^[a-z0-9]{6,15}$/i);
+    } catch (e) { req.flash('err', e.message); return res.redirect('/superadmin/marketing/setup'); }
+    ['mk_ga4_id', 'mk_gads_id', 'mk_gtm_id'].forEach((k) => { out[k] = out[k].toUpperCase(); });
+    out.mk_track_staff = b.mk_track_staff ? '1' : '0';
+    out.mk_retention_days = String(Math.max(30, Math.min(1500, U.int(b.mk_retention_days, 400))));
+    const { sec } = await marketing.settings();
+    marketing.SECRET_KEYS.forEach((k) => { if (b[k]) sec[k] = String(b[k]).trim().slice(0, 600); });
+    [].concat(b.clear || []).forEach((k) => { if (marketing.SECRET_KEYS.includes(k)) delete sec[k]; });
+    out.mk_secrets = U.encrypt(sec);
+    await platform.setSettings(out);
+    await log(req, 'marketing.setup');
+    req.flash('ok', 'Tracking settings saved. They are live on the website now.');
+    res.redirect('/superadmin/marketing/setup');
+  } catch (e) { next(e); }
+});
+r.post('/superadmin/marketing/test', mw.superRole(), async (req, res, next) => {
+  try {
+    const before = (await db.q('SELECT COALESCE(max(id),0)::bigint m FROM pa_event_log')).rows[0].m;
+    await marketing.serverEvent(req, 'Lead', { att: { ip: req.ip, ua: String(req.get('user-agent') || ''), url: `https://${config.platformDomain}/signup` }, email: 'test@example.com', externalId: 'test' });
+    const rows = (await db.q('SELECT * FROM pa_event_log WHERE id > $1 ORDER BY id', [before])).rows;
+    if (!rows.length) req.flash('err', 'Nothing was sent: add a pixel ID together with its access token / API secret first.');
+    else req.flash(rows.every((x) => x.ok) ? 'ok' : 'err', rows.map((x) => `${x.channel}: ${x.ok ? 'received ✓' : 'failed (' + (x.status || 'no answer') + ') ' + String(x.message || '').slice(0, 120)}`).join(' · '));
+    res.redirect('/superadmin/marketing/setup');
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/seo', mw.superRole(), async (req, res, next) => {
+  try { res.render('super/marketing', { title: 'SEO', tab: 'seo', s: await platform.settings(), PAGES: marketing.PAGE_SEO, domain: config.platformDomain }); } catch (e) { next(e); }
+});
+r.post('/superadmin/marketing/seo', mw.superRole(), async (req, res, next) => {
+  try {
+    const b = req.body, out = {};
+    marketing.PAGE_SEO.forEach((k) => { out[`mk_seo_${k}_title`] = String(b[`mk_seo_${k}_title`] || '').trim().slice(0, 90); out[`mk_seo_${k}_desc`] = String(b[`mk_seo_${k}_desc`] || '').trim().slice(0, 300); });
+    ['mk_verify_google', 'mk_verify_bing', 'mk_verify_facebook', 'mk_verify_pinterest', 'mk_verify_yandex'].forEach((k) => {
+      let v = String(b[k] || '').trim(); const m = v.match(/content=["']([^"']+)["']/); if (m) v = m[1];
+      out[k] = v.replace(/[^A-Za-z0-9_\-=.]/g, '').slice(0, 120);
+    });
+    out.mk_seo_jsonld = b.mk_seo_jsonld ? '1' : '0';
+    await platform.setSettings(out);
+    await log(req, 'marketing.seo');
+    req.flash('ok', 'SEO settings saved.');
+    res.redirect('/superadmin/marketing/seo');
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/log', mw.superRole(), async (req, res, next) => {
+  try {
+    const ch = ['meta', 'tiktok', 'pinterest', 'ga4'].includes(req.query.ch) ? req.query.ch : null;
+    const rows = (await db.q(`SELECT l.*, t.name tname FROM pa_event_log l LEFT JOIN tenants t ON t.id=l.tenant_id ${ch ? 'WHERE channel=$1' : ''} ORDER BY l.id DESC LIMIT 300`, ch ? [ch] : [])).rows;
+    res.render('super/marketing', { title: 'Server events log', tab: 'log', rows, ch });
+  } catch (e) { next(e); }
+});
+r.get('/superadmin/marketing/links', mw.superRole(), (req, res) => res.render('super/marketing', { title: 'Ad link builder', tab: 'links', domain: config.platformDomain }));
 
 // ---------------- website: branding, landing page, legal pages, billing rules ----------------
 r.get('/superadmin/site', mw.superRole(), async (req, res, next) => {

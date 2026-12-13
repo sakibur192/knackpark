@@ -1477,6 +1477,8 @@ r.post('/billing/pay', ownerOnly, ...up(upload.single('screenshot')), async (req
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [T(req), plan.id, qv.total, method.code, method.id, sender || null, trx, `${qty}x ${qv.per.key}`, qv.per.key, qty, shot, qv.coupon ? qv.coupon.code : null, qv.discount, qv.fee, qv.bonusDays, req.ip]);
     } catch (e) { if (shot) deletePlatformImage(shot); return back('This transaction ID was already submitted.'); }
+    const tt = (await db.q('SELECT owner_phone, owner_email, attribution FROM tenants WHERE id=$1', [T(req)])).rows[0] || {};
+    require('../services/marketing').track(null, 'InitiateCheckout', { value: qv.total, phone: tt.owner_phone, email: tt.owner_email, externalId: 't' + T(req), tenantId: T(req), att: tt.attribution || {} }).catch(() => {});
     await log(req, 'billing.payment_submitted', `${plan.code} ${qty}x ${qv.per.key} ${method.code} ${trx} ${U.money(qv.total)}`);
     req.flash('ok', `Payment of ${U.money(qv.total)} submitted. We will verify it and activate your plan, usually within a few hours. You will get an SMS.`);
     res.go('/admin/billing');
