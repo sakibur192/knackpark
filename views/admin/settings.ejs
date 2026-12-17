@@ -1,8 +1,51 @@
 <%- include('_top') %>
-<% const T=[['language','Language'],['store','Store info'],['delivery','Delivery'],['payments','Payments'],['checkout','Checkout & protection'],['marketing','Pixel & tracking'],['courier','Courier'],['messages','WhatsApp messages'],['seo','SEO']]; const chk=(k)=>s[k]?'checked':''; %>
+<% const BZS=biz||{shop:true}; const T=[['business','Business & bookings'],['language','Language'],['store','Store info']].concat(BZS.shop?[['delivery','Delivery']]:[]).concat([['payments','Payments'],['checkout','Checkout & protection'],['marketing','Pixel & tracking']]).concat(BZS.shop&&BZS.courier?[['courier','Courier']]:[]).concat([['messages','WhatsApp messages'],['seo','SEO']]); const chk=(k)=>s[k]?'checked':''; %>
 <div class="tabs"><% T.forEach(([k,l])=>{ %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><%= l %></a><% }) %></div>
 <form class="card" method="post" action="<%= base %>/admin/settings/<%= tab %>" style="max-width:860px"><input type="hidden" name="_csrf" value="<%= csrf %>">
-<% if (tab==='language') { %>
+<% if (tab==='business') { const bc=biz.cfg; const own=s.booking||{}; const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; %>
+  <h2>What does your business sell?</h2>
+  <div class="bizpick">
+    <label><input type="radio" name="biz_type" value="shop" <%= biz.type==='shop'?'checked':'' %>> <b>Products</b><small>Cart, checkout, cash on delivery and courier booking.</small></label>
+    <label><input type="radio" name="biz_type" value="service" <%= biz.type==='service'?'checked':'' %>> <b>Services & bookings</b><small>Customers book a date, time, batch or stay. No cart, no courier.</small></label>
+    <label><input type="radio" name="biz_type" value="both" <%= biz.type==='both'?'checked':'' %>> <b>Both</b><small>Sell products and take bookings on the same website.</small></label>
+  </div>
+  <label class="inline mt"><input type="checkbox" name="courier_enabled" value="1" <%= biz.courier?'checked':'' %>> I deliver products by courier (shows courier booking, delivery charges and parcel tools)</label>
+  <p class="muted" style="font-size:13px">Meta Pixel, Conversions API, Google Analytics and TikTok Pixel work for every business type: product orders send <b>Purchase</b>, bookings send <b>Schedule</b>, course sign-ups send <b>SubmitApplication</b> and quote requests send <b>Lead</b>. Set them in <a href="?tab=marketing" style="text-decoration:underline">Pixel & tracking</a>.</p>
+
+  <h2 class="mt">Booking settings</h2>
+  <label>Default booking style (each service can use its own)</label>
+  <select name="bk_mode"><% Object.entries(MODES).forEach(([k,m])=>{ %><option value="<%= k %>" <%= bc.mode===k?'selected':'' %>><%= m.label %></option><% }) %></select>
+  <h3 class="mt">Opening days & hours</h3>
+  <div class="flex"><% DAYS.forEach((d,i)=>{ %><label class="inline" style="margin-right:12px"><input type="checkbox" name="bk_days" value="<%= i %>" <%= (bc.days||[]).includes(i)?'checked':'' %>> <%= d %></label><% }) %></div>
+  <div class="row"><div><label>Opens at</label><input type="time" name="bk_open" value="<%= bc.open %>"></div><div><label>Closes at</label><input type="time" name="bk_close" value="<%= bc.close %>"></div>
+    <div><label>Appointment length (minutes)</label><input name="bk_slot_minutes" value="<%= bc.slot_minutes %>" inputmode="numeric"></div><div><label>Customers at the same time (staff / chairs)</label><input name="bk_per_slot" value="<%= bc.per_slot %>" inputmode="numeric"></div></div>
+  <div class="row"><div><label>Bookings per day (packages & events)</label><input name="bk_per_day" value="<%= bc.per_day %>" inputmode="numeric"></div><div><label>Book at least … hours ahead</label><input name="bk_min_notice_hours" value="<%= bc.min_notice_hours %>" inputmode="numeric"></div><div><label>Book up to … days ahead</label><input name="bk_max_days" value="<%= bc.max_days %>" inputmode="numeric"></div></div>
+  <label>Closed on these dates (holidays — e.g. 2027-03-26, 2027-04-14)</label><input name="bk_closed_dates" value="<%= (bc.closed_dates||[]).join(', ') %>">
+  <div class="row"><div><label>Time / shift choices for packages & stays (one per line)</label><textarea name="bk_time_options" rows="3" placeholder="Day shift (10 AM – 4 PM)&#10;Night shift (6 PM – 11 PM)"><%= (bc.time_options||[]).join('\n') %></textarea></div>
+    <div><label>Same choices in বাংলা</label><textarea name="bk_time_options_bn" rows="3"><%= (bc.time_options_bn||[]).join('\n') %></textarea></div></div>
+  <label class="inline"><input type="checkbox" name="bk_time_required" value="1" <%= bc.time_required?'checked':'' %>> Customer must choose one of these times</label>
+  <div class="row"><div><label>Check-in time (stays)</label><input name="bk_checkin" value="<%= bc.checkin||'' %>" placeholder="2:00 PM"></div><div><label>Check-out time (stays)</label><input name="bk_checkout" value="<%= bc.checkout||'' %>" placeholder="12:00 PM"></div></div>
+  <h3 class="mt">Advance payment</h3>
+  <div class="row"><div><label>Ask for an advance</label><select name="bk_advance_type"><option value="percent" <%= bc.advance_type!=='fixed'?'selected':'' %>>Percent of the total</option><option value="fixed" <%= bc.advance_type==='fixed'?'selected':'' %>>Fixed amount (৳)</option></select></div>
+    <div><label>Advance (0 = no advance)</label><input name="bk_advance_value" value="<%= bc.advance_value||0 %>" inputmode="numeric"></div></div>
+  <label class="inline"><input type="checkbox" name="bk_pay_later" value="1" <%= bc.pay_later!==false?'checked':'' %>> Customers may also book now and pay later</label>
+  <p class="muted" style="font-size:13px">Advance is paid by bKash / Nagad to the numbers in <a href="?tab=payments" style="text-decoration:underline">Payments</a>. The customer enters the TrxID; you check it and mark the payment on the booking.</p>
+  <h3 class="mt">Booking form</h3>
+  <label class="inline"><input type="checkbox" name="bk_ask_address" value="1" <%= bc.ask_address?'checked':'' %>> Ask for the venue / address</label>
+  <label class="inline"><input type="checkbox" name="bk_at_home" value="1" <%= bc.at_home?'checked':'' %>> We go to the customer (home service)</label>
+  <label class="inline"><input type="checkbox" name="bk_ask_email" value="1" <%= bc.ask_email?'checked':'' %>> Ask for email</label>
+  <div class="row"><div><label>Date label</label><input name="bk_date_label" value="<%= own.date_label||bc.date_label||'' %>" placeholder="Event date"></div><div><label>Date label (বাংলা)</label><input name="bk_date_label_bn" value="<%= own.date_label_bn||bc.date_label_bn||'' %>" placeholder="অনুষ্ঠানের তারিখ"></div>
+    <div><label>Quantity label</label><input name="bk_qty_label" value="<%= own.qty_label||bc.qty_label||'' %>" placeholder="Number of guests"></div><div><label>Quantity label (বাংলা)</label><input name="bk_qty_label_bn" value="<%= own.qty_label_bn||bc.qty_label_bn||'' %>" placeholder="অতিথির সংখ্যা"></div></div>
+  <label>Extra questions on the booking form</label>
+  <div id="bkFields" class="repeat"><% (bc.fields||[]).forEach(f=>{ %><div data-row class="row" style="grid-template-columns:2fr 2fr 1fr 2fr auto auto;align-items:center"><input name="fl_label" value="<%= f.label %>" placeholder="Question"><input name="fl_label_bn" value="<%= f.label_bn||'' %>" placeholder="প্রশ্ন (বাংলা)"><select name="fl_type"><% ['text','textarea','number','date','select'].forEach(t=>{ %><option <%= f.type===t?'selected':'' %>><%= t %></option><% }) %></select><input name="fl_options" value="<%= f.options||'' %>" placeholder="Choices, comma separated"><select name="fl_req"><option value="0">Optional</option><option value="1" <%= f.required?'selected':'' %>>Required</option></select><button type="button" class="btn red sm" data-act="remove-row"><i class="ico i-x"></i></button></div><% }) %></div>
+  <template id="tplField"><div data-row class="row" style="grid-template-columns:2fr 2fr 1fr 2fr auto auto;align-items:center"><input name="fl_label" placeholder="Question (e.g. Bride's name)"><input name="fl_label_bn" placeholder="প্রশ্ন (বাংলা)"><select name="fl_type"><option>text</option><option>textarea</option><option>number</option><option>date</option><option>select</option></select><input name="fl_options" placeholder="Choices, comma separated"><select name="fl_req"><option value="0">Optional</option><option value="1">Required</option></select><button type="button" class="btn red sm" data-act="remove-row"><i class="ico i-x"></i></button></div></template>
+  <button type="button" class="btn gray sm" data-act="addrow" data-tpl="tplField" data-target="bkFields">+ Add a question</button>
+  <h3 class="mt">After booking</h3>
+  <div class="row"><div><label>Message shown after booking</label><textarea name="bk_confirm_msg" rows="3" placeholder="Thank you! Our team will call you within 2 hours."><%= bc.confirm_msg||'' %></textarea></div><div><label>Message (বাংলা)</label><textarea name="bk_confirm_msg_bn" rows="3"><%= bc.confirm_msg_bn||'' %></textarea></div></div>
+  <div class="row"><div><label>Booking terms (shown under the button)</label><textarea name="bk_terms" rows="3" placeholder="Advance is refundable up to 7 days before the date."><%= bc.terms||'' %></textarea></div><div><label>Terms (বাংলা)</label><textarea name="bk_terms_bn" rows="3"><%= bc.terms_bn||'' %></textarea></div></div>
+  <label class="inline"><input type="checkbox" name="bk_auto_confirm" value="1" <%= bc.auto_confirm?'checked':'' %>> Confirm bookings automatically (when no advance is waiting to be checked)</label>
+  <label class="inline"><input type="checkbox" name="bk_sms" value="1" <%= bc.sms_on_booking?'checked':'' %>> Send the customer an SMS when they book (uses SMS credits)</label>
+<% } else if (tab==='language') { %>
   <h2>Store language</h2>
   <p class="muted">Choose the language your customers see on your store: all buttons, menus, checkout, order tracking and messages.</p>
   <div class="row" style="grid-template-columns:repeat(3,1fr)">

@@ -19,10 +19,11 @@
 </section>
 <% } %>
 <% } %>
+<% const SVCB = typeof biz!=='undefined' && biz && biz.service && !biz.shop; %>
 <% if (__k==='categories') { %>
 <% if (sec.categories && categories.length) { %>
 <section class="block"><div class="wrap">
-  <div class="sec-head"><h2><%= t('shop_by_category') %></h2><a href="<%= base %>/shop"><%= t('view_all') %></a></div>
+  <div class="sec-head"><h2><%= SVCB ? t('our_services') : t('shop_by_category') %></h2><a href="<%= base %>/shop"><%= t('view_all') %></a></div>
   <div class="cat-grid">
     <% categories.filter(c=>!c.parent_id).forEach(c => { %>
       <a class="cat-tile" href="<%= base %>/category/<%= c.slug %>"><div class="ic"><img src="<%= catimg(c) %>" alt="" loading="lazy"></div><%= L(c,'name') %></a>
@@ -42,8 +43,8 @@
 <% if (__k==='featured') { %>
 <% if (sec.featured && (featured||[]).length) { %>
 <section class="block" style="padding-top:0"><div class="wrap">
-  <div class="sec-head"><h2><%= t('best_picks') %></h2><a href="<%= base %>/shop?sort=popular"><%= t('see_more') %></a></div>
-  <div class="grid"><% featured.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+  <div class="sec-head"><h2><%= SVCB ? t('popular_services') : t('best_picks') %></h2><a href="<%= base %>/shop?sort=popular"><%= t('see_more') %></a></div>
+  <div class="grid <%= SVCB ? 'svc-grid' : '' %>"><% featured.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
 </div></section>
 <% } %>
 <% } %>
@@ -70,8 +71,36 @@
 </div></section>
 <% } %>
 <% } %>
+<% if (__k==='steps') { %>
+<% if (sec.steps) { const MI=(biz&&biz.M&&biz.M.icon)||'i-calendar-check'; %>
+<section class="block svc-steps-wrap"><div class="wrap">
+  <div class="sec-head"><h2><%= t('how_it_works') %></h2></div>
+  <ol class="svc-steps">
+    <li><span class="n">01</span><i class="ico i-list-checks"></i><b><%= t('step1') %></b><p><%= t('step1_d') %></p></li>
+    <li><span class="n">02</span><i class="ico <%= MI %>"></i><b><%= t('step2') %></b><p><%= t('step2_d') %></p></li>
+    <li><span class="n">03</span><i class="ico i-wallet"></i><b><%= t('step3') %></b><p><%= t('step3_d') %></p></li>
+    <li><span class="n">04</span><i class="ico i-badge-check"></i><b><%= t('step4') %></b><p><%= t('step4_d') %></p></li>
+  </ol>
+</div></section>
+<% } %>
+<% } %>
+<% if (__k==='gallery') { %>
+<% if (sec.gallery) { const gimgs=[]; (locals.products||[]).concat(locals.featured||[]).forEach(p=>(p.images||[]).forEach(u=>{ if(!gimgs.includes(u)) gimgs.push(u) })); if (gimgs.length>=4) { %>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><h2><%= t('gallery') %></h2></div>
+  <div class="svc-gal"><% gimgs.slice(0,8).forEach((u,i)=>{ %><figure class="g<%= i %>"><img src="<%= srcset(u) ? u.replace(/\.webp$/,'-800.webp') : u %>" alt="" loading="lazy"></figure><% }) %></div>
+</div></section>
+<% } } %>
+<% } %>
 <% if (__k==='trust') { %>
-<% if (sec.trust) { %>
+<% if (sec.trust && SVCB) { %>
+<section class="block" style="padding-top:0"><div class="wrap trust">
+  <div><span class="ic"><i class="ico i-calendar-check"></i></span><div><b><%= t('easy_booking') %></b><div class="muted" style="font-size:13px"><%= t('easy_booking_d') %></div></div></div>
+  <div><span class="ic"><i class="ico i-badge-check"></i></span><div><b><%= t('trusted_pros') %></b><div class="muted" style="font-size:13px"><%= t('trusted_pros_d') %></div></div></div>
+  <div><span class="ic"><i class="ico i-phone"></i></span><div><b><%= t('quick_confirm') %></b><div class="muted" style="font-size:13px"><%= t('quick_confirm_d') %></div></div></div>
+  <div><span class="ic"><i class="ico i-wallet"></i></span><div><b><%= t('secure_pay') %></b><div class="muted" style="font-size:13px"><%= t('secure_pay_d') %></div></div></div>
+</div></section>
+<% } else if (sec.trust) { %>
 <section class="block" style="padding-top:0"><div class="wrap trust">
   <div><span class="ic"><i class="ico i-truck"></i></span><div><b><%= t('fast_delivery') %></b><div class="muted" style="font-size:13px"><%= t('all_bd') %></div></div></div>
   <div><span class="ic"><i class="ico i-banknote"></i></span><div><b><%= t('cod') %></b><div class="muted" style="font-size:13px"><%= t('pay_on_receive') %></div></div></div>

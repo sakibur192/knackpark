@@ -104,3 +104,21 @@ input[type=range]{padding:0;accent-color:var(--brand,#7c3aed)}
 .lpedit .card h3{margin:0 0 8px}.lpedit textarea{min-height:60px}
 .repeat > div{border:1px solid #eef0f4;border-radius:10px;padding:10px;margin-bottom:8px;position:relative}
 @media print{.rangebar,.noprint{display:none!important}}
+/* v2.0 bookings */
+.bk-admin{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calg .wd{font-size:11px;color:#6b7280;text-align:center;font-weight:600;padding:4px 0}
+.calg .day{position:relative;min-height:46px;border-radius:8px;border:1px solid #eef0f4;padding:4px;font-size:12px;display:flex;flex-direction:column;gap:2px;background:#fff}
+.calg .day b{font-weight:600}.calg .day i{font-style:normal;font-weight:800;color:var(--brand,#7c3aed);font-size:13px}.calg .day em{font-style:normal;font-size:10px;color:#b45309}
+.calg .day.has{background:#f5f3ff;border-color:#ddd6fe}.calg .day.today{outline:2px solid #0f172a}.calg .day.sel{background:#0f172a;color:#fff}.calg .day.sel i{color:#fff}
+.calg .day.closed{background:#f8fafc;color:#9ca3af}
+.bkfacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.bkfacts>div{background:#f8fafc;border-radius:10px;padding:10px 12px}.bkfacts span{display:block;font-size:12px;color:#6b7280}.bkfacts b{font-size:15px}
+.sumline{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #eceef3;font-size:14px}
+.mt{margin-top:18px}
+.bizpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.bizpick label{margin:0;border:1.5px solid #e5e7eb;border-radius:12px;padding:14px;cursor:pointer;font-weight:500;display:block}
+.bizpick input{margin-right:6px}.bizpick label:has(input:checked){border-color:var(--brand,#7c3aed);background:#faf5ff}
+.bizpick small{display:block;color:#6b7280;margin-top:4px;font-size:12.5px}
+.fontprev{margin-top:6px;padding:12px;border-radius:10px;background:#f8fafc;font-size:18px}
+@media(max-width:1100px){.bk-admin{grid-template-columns:1fr}}

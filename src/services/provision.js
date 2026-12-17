@@ -32,7 +32,24 @@ async function loadSample(tenantId, themeKey, singleProduct, langMode = 'en') {
       catIds.push(r.rows[0].id);
     }
     const list = singleProduct ? theme.sample.products.slice(0, 1) : theme.sample.products;
-    for (let i = 0; i < list.length; i++) {
+    if (theme.kind === 'service') {
+      const svcBooking = require('../routes/store').svcBooking;
+      for (let i = 0; i < list.length; i++) {
+        const it = theme.sample.items[i];
+        const [name, bn, now, was, , catIndex] = it;
+        const bk = svcBooking(it);
+        const price = was && was > now ? was : now, sale = was && was > now ? now : null;
+        const li = (a) => (a || []).map((x) => `<li>${x}</li>`).join('');
+        const descEn = `<p><b>${name}</b> by <b>${theme.name}</b>. Choose a date, send your booking in a minute and we will call you to confirm every detail.</p><ul>${li(bk.includes)}</ul><p>This is a sample service from your theme — change the name, price, photos and this text from <b>Admin → Services</b>.</p>`;
+        const descBn = `<p><b>${theme.name_bn || theme.name}</b> এর <b>${bn}</b>। তারিখ বাছাই করে এক মিনিটেই বুকিং দিন, সব বিস্তারিত কনফার্ম করতে আমরা কল করবো।</p><ul>${li(bk.includes_bn)}</ul><p>এটি আপনার থিমের একটি নমুনা সার্ভিস — <b>অ্যাডমিন → সার্ভিস</b> থেকে নাম, দাম, ছবি ও এই লেখা বদলে নিন।</p>`;
+        const shortEn = (bk.includes || []).slice(0, 2).join(' · '), shortBn = (bk.includes_bn || []).slice(0, 2).join(' · ');
+        await c.query(`INSERT INTO products(tenant_id,category_id,name,name_bn,slug,short_desc,short_desc_bn,description,description_bn,price,sale_price,cost_price,stock,track_stock,featured,is_sample,item_type,booking)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULL,0,false,$12,true,'service',$13) ON CONFLICT (tenant_id, slug) DO NOTHING`,
+        [tenantId, catIds[Number.isInteger(catIndex) ? catIndex : i % catIds.length] || catIds[0], main(name), bn, slugify(name),
+          langMode === 'bn' ? shortBn : shortEn, shortBn, langMode === 'bn' ? descBn : descEn, descBn, price, sale, i < 6, JSON.stringify(bk)]);
+      }
+    }
+    for (let i = 0; i < (theme.kind === 'service' ? 0 : list.length); i++) {
       const [name, now, was, , catIndex] = list[i];
       const bn = BN[name] || name;
       const price = was && was > now ? was : now; // regular price
@@ -48,13 +65,19 @@ async function loadSample(tenantId, themeKey, singleProduct, langMode = 'en') {
         price, sale, Math.round(Math.min(price, sale || price) * 0.65), 25, i < 4, i === 0 && sale ? new Date(Date.now() + 3 * 86400000) : null]);
     }
     const bnMain = langMode === 'bn';
-    await c.query(`INSERT INTO banners(tenant_id,title,title_bn,subtitle,subtitle_bn,link,position,sort) VALUES
+    if (theme.kind !== 'service') await c.query(`INSERT INTO banners(tenant_id,title,title_bn,subtitle,subtitle_bn,link,position,sort) VALUES
       ($1,'Free delivery','ফ্রি ডেলিভারি',$2,$3,'/shop','promo',1),
       ($1,'Cash on delivery','ক্যাশ অন ডেলিভারি',$4,$5,'/shop','promo',2)`,
     [tenantId, bnMain ? 'ঢাকার ভেতরে ৳২,০০০ এর বেশি অর্ডারে' : 'On orders above ৳2,000 inside Dhaka', 'ঢাকার ভেতরে ৳২,০০০ এর বেশি অর্ডারে',
       bnMain ? 'পণ্য হাতে পেয়ে টাকা দিন' : 'Pay when you receive your parcel', 'পণ্য হাতে পেয়ে টাকা দিন']);
     if (bnMain) await c.query(`UPDATE banners SET title=title_bn WHERE tenant_id=$1`, [tenantId]);
-    const pages = [
+    const svcPages = theme.kind === 'service';
+    const pages = svcPages ? [
+      ['About us', 'আমাদের সম্পর্কে', 'about', `<p>${theme.hero.subtitle}. Tell your clients your story, your team and your experience here.</p>`, `<p>${theme.hero.subtitle_bn}। এখানে আপনার গল্প, টিম ও অভিজ্ঞতার কথা লিখুন।</p>`],
+      ['Booking & cancellation policy', 'বুকিং ও বাতিলের নীতি', 'booking-policy', '<p>Your booking is confirmed after our call. Advance payments are refundable if you cancel at least 7 days before the date. Dates can be changed once, free of charge, subject to availability.</p>', '<p>আমাদের কলের পর আপনার বুকিং কনফার্ম হয়। তারিখের অন্তত ৭ দিন আগে বাতিল করলে অগ্রিম ফেরত দেওয়া হয়। খালি থাকা সাপেক্ষে একবার বিনা খরচে তারিখ পরিবর্তন করা যায়।</p>'],
+      ['Privacy policy', 'গোপনীয়তা নীতি', 'privacy-policy', '<p>We only use your information to manage your booking.</p>', '<p>আপনার তথ্য শুধু আপনার বুকিং পরিচালনার জন্য ব্যবহার করা হয়।</p>'],
+      ['Terms & conditions', 'শর্তাবলি', 'terms', '<p>By booking you agree to our terms.</p>', '<p>বুকিং করার মাধ্যমে আপনি আমাদের শর্তাবলিতে সম্মত হচ্ছেন।</p>']
+    ] : [
       ['About us', 'আমাদের সম্পর্কে', 'about', '<p>Tell your customers your story here.</p>', '<p>এখানে আপনার ব্যবসার গল্প লিখুন।</p>'],
       ['Return policy', 'রিটার্ন নীতি', 'return-policy', '<p>Products can be returned within 3 days if damaged or wrong.</p>', '<p>ভুল বা ক্ষতিগ্রস্ত পণ্য ৩ দিনের মধ্যে ফেরত দেওয়া যাবে।</p>'],
       ['Privacy policy', 'গোপনীয়তা নীতি', 'privacy-policy', '<p>We only use your information to deliver your order.</p>', '<p>আপনার তথ্য শুধু অর্ডার ডেলিভারির জন্য ব্যবহার করা হয়।</p>'],
@@ -142,7 +165,14 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
   if (opts.replace && existing.some((b) => !b.is_sample)) return stat; // owner has own slides: leave them alone
   const k = (o) => [0, 1, 2].map((j) => keys[(o + j) % Math.max(1, keys.length)] || 'shopping');
   const S = theme.sample, pn = S.products.map((x) => x[0]);
-  const slides = [
+  const isSvc = theme.kind === 'service';
+  const sv = isSvc ? require('../routes/store').svcSlides(theme) : null, svb = isSvc ? require('../routes/store').svcSlides(theme, true) : null;
+  const slides = isSvc ? [
+    ['hero', 600, 0, k(0), S.hero[0], pn[0], [sv[0][0], svb[0][0]], [sv[0][1], svb[0][1]], '/shop'],
+    ['hero', 600, 1, k(1), S.hero[1], pn[1] || pn[0], [sv[1][0], svb[1][0]], [sv[1][1], svb[1][1]], '/shop'],
+    ['hero', 600, 2, k(2), S.hero[2], pn[2] || pn[0], [sv[2][0], svb[2][0]], [sv[2][1], svb[2][1]], '/shop?sort=popular'],
+    ['middle', 450, 1, k(3), S.middle[0], pn[3] || pn[0], [sv[3][0], svb[3][0]], [sv[3][1], svb[3][1]], '/shop?sort=popular']
+  ] : [
     ['hero', 600, 0, k(0), S.hero[0], pn[0], ['New collection is here', 'নতুন কালেকশন চলে এসেছে'], ['Original products, delivered all over Bangladesh', 'অরিজিনাল পণ্য, সারা বাংলাদেশে ডেলিভারি'], '/shop?sort=new'],
     ['hero', 600, 1, k(1), S.hero[1], pn[1] || pn[0], ['Up to 15% off this week', 'এই সপ্তাহে ১৫% পর্যন্ত ছাড়'], ['Limited stock — order before it runs out', 'স্টক সীমিত — শেষ হওয়ার আগে অর্ডার করুন'], '/shop'],
     ['hero', 600, 2, k(2), S.hero[2], pn[2] || pn[0], ['Cash on delivery', 'ক্যাশ অন ডেলিভারি'], ['Check the product, then pay', 'পণ্য দেখে তারপর টাকা দিন'], '/shop?sort=popular'],
@@ -191,7 +221,11 @@ async function createStore({ storeName, slug, ownerName, email, phone, password,
     cod: true, bkash: false, bkash_number: '', nagad: false, nagad_number: '', advance_delivery: false,
     currency: '৳', lang_mode: LM, default_lang: LM === 'bn' ? 'bn' : 'en', meta_title: storeName, meta_description: '',
     announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি' : 'Cash on delivery all over Bangladesh', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
-    max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0
+    max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0,
+    ...(THEME_MAP[theme] && THEME_MAP[theme].kind === 'service' ? {
+      biz_type: 'service', courier_enabled: false, booking: { mode: THEME_MAP[theme].mode },
+      announcement: LM === 'bn' ? 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো' : 'Book online in a minute — we call you to confirm', announcement_bn: 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো'
+    } : { biz_type: 'shop', courier_enabled: true })
   }), JSON.stringify(plan.single_product ? { opts: { landing: landing || 'bold' } } : {})]);
 
   await loadSample(t.id, theme, plan.single_product, LM);

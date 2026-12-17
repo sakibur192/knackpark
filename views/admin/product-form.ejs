@@ -6,8 +6,8 @@
 <div class="row" style="grid-template-columns:2fr 1fr;align-items:start">
 <div>
   <div class="card"><h2>Basic info</h2>
-    <label>Product name <%= langMode==='bn'?'(বাংলায় লিখুন)':BN?'(English)':'' %> *</label><input name="name" required value="<%= p.name||'' %>">
-    <% if (BN) { %><input type="hidden" name="bn_present" value="1"><label>Product name (বাংলা)</label><input name="name_bn" value="<%= p.name_bn||'' %>" placeholder="যেমন: ঢাকাই জামদানি শাড়ি"><% } %>
+    <label>Name <%= langMode==='bn'?'(বাংলায় লিখুন)':BN?'(English)':'' %> *</label><input name="name" required value="<%= p.name||'' %>">
+    <% if (BN) { %><input type="hidden" name="bn_present" value="1"><label>Name (বাংলা)</label><input name="name_bn" value="<%= p.name_bn||'' %>" placeholder="যেমন: ঢাকাই জামদানি শাড়ি"><% } %>
     <label>Short description (shown under the price)</label><input name="short_desc" value="<%= p.short_desc||'' %>" maxlength="400">
     <% if (BN) { %><label>Short description (বাংলা)</label><input name="short_desc_bn" value="<%= p.short_desc_bn||'' %>" maxlength="400"><% } %>
     <label>Full description</label>
@@ -31,20 +31,37 @@
     <label>…or YouTube link(s), one per line</label><textarea name="youtube" rows="2" placeholder="https://www.youtube.com/watch?v=..."></textarea>
     <% } else { %><p class="muted">Video limit reached for this product. Remove one to add another.</p><% } %>
   </div>
-  <div class="card"><h2>Variants (size / color)</h2><p class="muted">Leave empty if the product has no options. Each variant can have its own price and stock. Product stock becomes the total of variants.</p>
+  <div class="card" data-prod-only><h2>Variants (size / color)</h2><p class="muted">Leave empty if the product has no options. Each variant can have its own price and stock. Product stock becomes the total of variants.</p>
     <div class="vrow muted" style="font-weight:600"><span>Option name (e.g. Red / XL)</span><span>Price (optional)</span><span>Stock</span><span></span></div>
     <div id="vars"><% variants.forEach(v=>{ %><div class="vrow"><input type="hidden" name="v_id" value="<%= v.id %>"><input name="v_name" value="<%= v.name %>"><input name="v_price" value="<%= v.price!=null?Number(v.price):'' %>" inputmode="decimal"><input name="v_stock" value="<%= v.stock %>" inputmode="numeric"><button type="button" class="btn gray sm" data-act="remove-parent"><i class="ico i-x"></i></button></div><% }) %></div>
     <button type="button" class="btn gray sm" id="addVar">+ Add variant</button>
   </div>
 </div>
 <div>
+  <% const isSvc=p.item_type==='service', bk=p.booking||{}; %>
+  <div class="card"><h2>What is this?</h2>
+    <div class="bizpick" style="grid-template-columns:1fr 1fr"><label><input type="radio" name="item_type" value="product" <%= !isSvc?'checked':'' %> data-itype> <b>Product</b><small>Added to cart, delivered by courier</small></label><label><input type="radio" name="item_type" value="service" <%= isSvc?'checked':'' %> data-itype> <b>Service</b><small>Customers book a date / time</small></label></div></div>
+  <div class="card" data-svc-only><h2><i class="ico i-calendar-check"></i> Booking</h2>
+    <label>Booking style</label><select name="bk_mode"><option value="">Store default (<%= (MODES[biz.cfg.mode]||{}).label %>)</option><% Object.entries(MODES).forEach(([k,m])=>{ %><option value="<%= k %>" <%= bk.mode===k?'selected':'' %>><%= m.label %></option><% }) %></select>
+    <label>Price is</label><select name="bk_unit"><% Object.entries(UNITS).forEach(([k,u])=>{ %><option value="<%= k %>" <%= (bk.unit||'')===k?'selected':'' %>><%= k ? u[0] : 'Just the price' %></option><% }) %></select>
+    <div class="row" style="grid-template-columns:1fr 1fr"><div><label>…or your own words</label><input name="bk_unit_label" value="<%= bk.unit_label||'' %>" placeholder="per couple"></div><div><label>(বাংলা)</label><input name="bk_unit_bn" value="<%= bk.unit_bn||'' %>" placeholder="প্রতি দম্পতি"></div></div>
+    <label>Duration (minutes, optional)</label><input name="bk_minutes" value="<%= bk.minutes||'' %>" inputmode="numeric" placeholder="60">
+    <label>What's included (one per line)</label><textarea name="bk_includes" rows="4" placeholder="2 photographers&#10;300 edited photos&#10;Delivery in 15 days"><%= (bk.includes||[]).join('\n') %></textarea>
+    <% if (BN || langMode==='bn') { %><label>What's included (বাংলা, প্রতি লাইনে একটি)</label><textarea name="bk_includes_bn" rows="4"><%= (bk.includes_bn||[]).join('\n') %></textarea><% } else { %><input type="hidden" name="bk_includes_bn" value="<%= (bk.includes_bn||[]).join('\n') %>"><% } %>
+    <label>Batches / class times (courses — one per line)</label><textarea name="bk_batches" rows="3" placeholder="Sat · Mon · Wed — 4 PM"><%= (bk.batches||[]).join('\n') %></textarea>
+    <label>How many can be booked at the same time (rooms, cars, halls, seats)</label><input name="bk_capacity" value="<%= bk.capacity||'' %>" inputmode="numeric" placeholder="Leave empty to use the store limit">
+    <label class="inline"><input type="checkbox" name="bk_qty" value="1" <%= bk.qty?'checked':'' %>> Customer chooses a quantity (guests, people, units)</label>
+    <label>Minimum quantity</label><input name="bk_min_qty" value="<%= bk.min_qty||1 %>" inputmode="numeric">
+    <label class="inline"><input type="checkbox" name="bk_at_home" value="1" <%= bk.at_home?'checked':'' %>> Done at the customer's place (ask for the address)</label>
+    <label class="inline"><input type="checkbox" name="bk_por" value="1" <%= bk.por?'checked':'' %>> Hide the price — show "Price on request"</label>
+  </div>
   <div class="card"><h2>Pricing</h2>
     <label>Regular price (৳) *</label><input name="price" required inputmode="decimal" value="<%= p.price!=null?Number(p.price):'' %>">
     <label>Sale price (৳)</label><input name="sale_price" inputmode="decimal" value="<%= p.sale_price!=null?Number(p.sale_price):'' %>" placeholder="Leave empty for no discount">
     <label>Cost price (৳) — for profit reports</label><input name="cost_price" inputmode="decimal" value="<%= p.cost_price!=null?Number(p.cost_price):'' %>">
     <% if (feat.flash_sale) { %><label>Flash sale ends at</label><input type="datetime-local" name="flash_ends_at" value="<%= fe %>"><% } %>
   </div>
-  <div class="card"><h2>Inventory</h2>
+  <div class="card" data-prod-only><h2>Inventory</h2>
     <label class="inline"><input type="checkbox" name="track_stock" value="1" <%= p.track_stock?'checked':'' %>> Track stock</label>
     <label>Stock quantity</label><input name="stock" inputmode="numeric" value="<%= p.stock||0 %>">
     <label>Low-stock alert at</label><input name="low_stock_at" inputmode="numeric" value="<%= p.low_stock_at||5 %>">
@@ -57,13 +74,14 @@
     <label class="inline"><input type="checkbox" name="featured" value="1" <%= p.featured?'checked':'' %>> Show in "Best picks" on home page</label>
     <label>URL slug</label><input name="slug" value="<%= p.slug||'' %>" placeholder="auto from name">
   </div>
-  <button class="btn" style="width:100%;justify-content:center;padding:12px">Save product</button>
+  <button class="btn" style="width:100%;justify-content:center;padding:12px" data-save>Save</button>
   <% if (p.id) { %><a class="btn gray mt" style="width:100%;justify-content:center" href="<%= base %>/product/<%= p.slug %>" target="_blank">View in store <i class="ico i-external-link"></i></a><% } %>
 </div></div>
 </form>
 <% if (p.id) { %><form method="post" action="<%= base %>/admin/products/<%= p.id %>/delete" data-confirm="Delete this product permanently?" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red">Delete product</button></form><% } %>
 <script nonce="<%= nonce %>">
 document.getElementById('addVar').onclick=function(){var d=document.createElement('div');d.className='vrow';d.innerHTML='<input type="hidden" name="v_id" value=""><input name="v_name" placeholder="Red / XL"><input name="v_price" inputmode="decimal"><input name="v_stock" value="0" inputmode="numeric"><button type="button" class="btn gray sm" data-act="remove-parent"><i class="ico i-x"></i></button>';document.getElementById('vars').appendChild(d)};
+(function(){function u(){var v=(document.querySelector('[data-itype]:checked')||{}).value;document.querySelectorAll('[data-svc-only]').forEach(function(x){x.style.display=v==='service'?'':'none'});document.querySelectorAll('[data-prod-only]').forEach(function(x){x.style.display=v==='service'?'none':''});var pr=document.querySelector('input[name=price]');if(pr)pr.required=v!=='service'}document.querySelectorAll('[data-itype]').forEach(function(r){r.addEventListener('change',u)});u()})();
 document.querySelectorAll('[data-tag]').forEach(function(b){b.onclick=function(){var t=document.getElementById('desc'),s=t.selectionStart,e=t.selectionEnd,sel=t.value.slice(s,e)||'text',tag=b.dataset.tag;var w=tag==='li'?'<ul><li>'+sel+'</li></ul>':'<'+tag+'>'+sel+'</'+tag+'>';t.setRangeText(w,s,e,'end');t.focus()}});
 </script>
 <%- include('_bottom') %>

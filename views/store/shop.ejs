@@ -1,17 +1,17 @@
-<%- include('_head') %>
+<%- include('_head') %><% const SV = typeof biz!=='undefined' && biz && biz.service && !biz.shop; %>
 <div class="wrap">
   <div class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <%= title %></div>
   <% if ((locals.slides||[]).length && page===1) { %><div style="margin-bottom:18px"><%- include('_slider', { slides: locals.slides, kind: 'strip' }) %></div><% } %>
   <div class="shop">
     <aside class="filters">
       <h4><%= t('categories') %></h4>
-      <a href="<%= base %>/shop" class="<%= !category?'on':'' %>"><%= t('all_products') %></a>
+      <a href="<%= base %>/shop" class="<%= !category?'on':'' %>"><%= SV ? t('all_services') : t('all_products') %></a>
       <% categories.forEach(c=>{ %><a href="<%= base %>/category/<%= c.slug %>" class="<%= category && category.id===c.id?'on':'' %>"><%= c.parent_id?'— ':'' %><%= L(c,'name') %></a><% }) %>
       <form method="get" style="margin-top:18px">
         <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
         <h4><%= t('price') %></h4>
         <div style="display:flex;gap:8px"><input name="min" placeholder="<%= t('min') %>" value="<%= query.min||'' %>" inputmode="numeric"><input name="max" placeholder="<%= t('max') %>" value="<%= query.max||'' %>" inputmode="numeric"></div>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="instock" value="1" style="width:auto" <%= query.instock?'checked':'' %>> <%= t('in_stock_only') %></label>
+        <% if (!SV) { %><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="instock" value="1" style="width:auto" <%= query.instock?'checked':'' %>> <%= t('in_stock_only') %></label><% } %>
         <input type="hidden" name="sort" value="<%= sort %>">
         <button class="btn block" style="margin-top:10px"><%= t('apply') %></button>
       </form>
@@ -24,7 +24,7 @@
         </form>
       </div>
       <% if (!products.length) { %><div class="panel" style="text-align:center;padding:50px"><h3><%= t('no_products') %></h3><p class="muted"><%= t('try_another') %></p></div><% } %>
-      <div class="grid"><% products.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+      <div class="grid <%= SV ? 'svc-grid' : '' %>"><% products.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
       <% if (pageCount>1) { %><div class="pager"><% for (let i=1;i<=pageCount;i++){ const qs=new URLSearchParams({...query,page:i}).toString(); %><a class="<%= i===page?'on':'' %>" href="?<%= qs %>"><%= num(i) %></a><% } %></div><% } %>
     </div>
   </div>

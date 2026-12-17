@@ -3,7 +3,7 @@
   const _lum=(hex)=>{const n=parseInt(hex.slice(1),16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255};
   const C=theme.colors; const B=typeof base!=='undefined'?base:'';
   const S=store||{}; const F=typeof feat!=='undefined'?feat:{};
-  const fontsQ=[...new Set([theme.fonts.heading,theme.fonts.body,'Hind Siliguri'])].map(f=>'family='+f.replace(/ /g,'+')+':wght@400;500;600;700;800').join('&');
+  const BNF=theme.fonts.bn||'Hind Siliguri'; const BZ=typeof biz!=='undefined'&&biz?biz:{type:'shop',cart:true,service:false};
   const isPreview = typeof locals.isPreview!=='undefined' && locals.isPreview;
 %><!doctype html>
 <html lang="<%= locals.lang || 'en' %>">
@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
 <link rel="stylesheet" href="/public/css/store.css?v=<%= assetV %>">
 <style>
-:root{--primary:<%= C.primary %>;--primary-dark:<%= _mix(C.primary,-0.35) %>;--primary-soft:<%= _mix(C.primary,0.9) %>;--accent:<%= C.accent %>;--on-accent:<%= _lum(C.accent)>0.6?'#111':'#fff' %>;--bg:<%= C.bg %>;--surface:<%= C.surface||'#fff' %>;--text:<%= C.text %>;--muted:<%= C.muted||'#6b7280' %>;--radius:<%= theme.radius %>px;--font-heading:<%- lang==='bn' ? "'Hind Siliguri','"+theme.fonts.heading+"'" : "'"+theme.fonts.heading+"'" %>;--ann-bg:<%= (theme.opts&&theme.opts.ann_bg)||C.primary %>;--ann-fg:<%= (theme.opts&&theme.opts.ann_fg)||'#fff' %>;--font-body:<%- lang==='bn' ? "'Hind Siliguri','"+theme.fonts.body+"'" : "'"+theme.fonts.body+"'" %>}
+:root{--primary:<%= C.primary %>;--primary-dark:<%= _mix(C.primary,-0.35) %>;--primary-soft:<%= _mix(C.primary,0.9) %>;--accent:<%= C.accent %>;--on-accent:<%= _lum(C.accent)>0.6?'#111':'#fff' %>;--bg:<%= C.bg %>;--surface:<%= C.surface||'#fff' %>;--text:<%= C.text %>;--muted:<%= C.muted||'#6b7280' %>;--radius:<%= theme.radius %>px;--font-heading:<%- "'"+theme.fonts.heading+"','"+BNF+"'" %>;--ann-bg:<%= (theme.opts&&theme.opts.ann_bg)||C.primary %>;--ann-fg:<%= (theme.opts&&theme.opts.ann_fg)||'#fff' %>;--font-body:<%- "'"+theme.fonts.body+"','"+BNF+"'" %>;--font-bn:'<%= BNF %>'}
 <%- theme.custom_css || '' %>
 </style>
 <% if (!isPreview && F.pixel && S.pixel_id) { %>
@@ -33,7 +33,7 @@
 <% if (!isPreview && S.ga_id) { %><script nonce="<%= nonce %>" async src="https://www.googletagmanager.com/gtag/js?id=<%= S.ga_id %>"></script><script nonce="<%= nonce %>">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<%= S.ga_id %>');</script><% } %>
 <% if (!isPreview && F.pixel && S.tiktok_pixel) { %><script nonce="<%= nonce %>">!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('<%= S.tiktok_pixel %>');ttq.page();}(window,document,'ttq');</script><% } %>
 </head>
-<% const O=theme.opts||{}; %><body class="<%= locals.isLanding?'lp-page ':'' %>layout-<%= theme.layout %> hdr-<%= O.header %> <%= O.sticky?'sticky':'' %> ratio-<%= O.ratio %> cols-<%= O.cols %> <%= O.quick_add?'':'no-qa' %>" data-base="<%= B %>" data-csrf="<%= locals.csrf || '' %>">
+<% const O=theme.opts||{}; %><body class="<%= locals.isLanding?'lp-page ':'' %><%= BZ.type==='service'?'biz-service ':'' %>layout-<%= theme.layout %> hdr-<%= O.header %> <%= O.sticky?'sticky':'' %> ratio-<%= O.ratio %> cols-<%= O.cols %> <%= O.quick_add?'':'no-qa' %>" data-base="<%= B %>" data-csrf="<%= locals.csrf || '' %>">
 <% if (isPreview) { %><div style="background:#111;color:#fff;text-align:center;padding:10px;font:600 14px system-ui">Theme preview: <%= theme.name %> · <a href="/signup?theme=<%= theme.key %>" style="color:#fde047;text-decoration:underline">Start your store with this theme →</a></div><% } %>
 <% const ANN = L(S,'announcement'); if (ANN || langMode==='both') { %><div class="topbar"><span><%= ANN %></span><% if (langMode==='both') { %><span class="langsw"><a href="<%= B %>/lang/en?back=<%= encodeURIComponent(locals.reqPath||'') %>" class="<%= lang==='en'?'on':'' %>">EN</a><a href="<%= B %>/lang/bn?back=<%= encodeURIComponent(locals.reqPath||'') %>" class="<%= lang==='bn'?'on':'' %>">বাংলা</a></span><% } %></div><% } %>
 <header class="site">
@@ -41,18 +41,19 @@
     <a class="logo" href="<%= B %>/"><% if (theme.logo) { %><img src="<%= theme.logo %>" alt="<%= SN %>"><% } else { %><%= SN %><% } %></a>
     <form class="search" action="<%= B %>/shop" autocomplete="off">
       <i class="ico i-search"></i>
-      <input name="q" placeholder="<%= t('search') %>" value="<%= locals.q || '' %>" data-live>
+      <input name="q" placeholder="<%= BZ.service && !BZ.shop ? t('search_services') : t('search') %>" value="<%= locals.q || '' %>" data-live>
       <div class="results"></div>
     </form>
     <div class="icons">
       <a class="icon-btn menu-toggle" href="#" data-search-toggle aria-label="Search"><i class="ico i-search"></i></a>
-      <a class="icon-btn" href="<%= B %>/track" title="<%= t('track_order') %>"><i class="ico i-truck"></i></a>
+      <a class="icon-btn" href="<%= B %>/track" title="<%= BZ.service && !BZ.shop ? t('track_booking') : t('track_order') %>"><i class="ico <%= BZ.service && !BZ.shop ? 'i-calendar-check' : 'i-truck' %>"></i></a>
       <a class="icon-btn" href="<%= B %>/account" title="<%= t('account') %>"><i class="ico i-user"></i></a>
-      <a class="icon-btn" href="<%= B %>/cart" title="<%= t('cart') %>"><i class="ico i-shopping-bag"></i><span class="count" data-cart-count><%= cartCount || 0 %></span></a>
+      <% if (BZ.cart || cartCount) { %><a class="icon-btn" href="<%= B %>/cart" title="<%= t('cart') %>"><i class="ico i-shopping-bag"></i><span class="count" data-cart-count><%= cartCount || 0 %></span></a><% } %>
+      <% if (BZ.service) { %><a class="btn book-cta" href="<%= B %>/shop"><%= lang==='bn' ? BZ.M.cta_bn : BZ.M.cta %></a><% } %>
     </div>
   </div>
   <% if ((categories||[]).length) { %>
-  <nav class="cats"><div class="wrap"><a href="<%= B %>/shop"><%= t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div></nav>
+  <nav class="cats"><div class="wrap"><a href="<%= B %>/shop"><%= BZ.service && !BZ.shop ? t('all_services') : t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div></nav>
   <% } %>
 </header>
 <% if (locals.flash) { %><div class="wrap"><div class="notice <%= flash.type %>"><%= flash.msg %></div></div><% } %>

@@ -1,10 +1,10 @@
 <%- include('_top') %>
-<% const o=overrides||{}, oc=o.colors||{}, of=o.fonts||{}, oh=o.hero||{}, os=theme.sections; const allFonts=[...new Set(Object.values(fonts).flatMap(f=>[f.heading,f.body]).concat(['Hind Siliguri','Roboto','Raleway','Merriweather','DM Sans']))]; %>
+<% const o=overrides||{}, oc=o.colors||{}, of=o.fonts||{}, oh=o.hero||{}, os=theme.sections; const allFonts=enFonts; const KINDN={shop:'Online shop',service:'Service & booking'}; %>
 <div class="card"><div class="flex" style="justify-content:space-between"><h2>Current theme: <%= theme.name %></h2><a class="btn gray" href="<%= localStoreUrl %>" target="_blank">Open store <i class="ico i-external-link"></i></a></div>
 <p class="muted">Switching theme keeps all your products, orders, logo and settings. Tick "reset colors" to use the new theme's own colors.</p>
-<div class="tabs"><a href="?" class="<%= !cat?'on':'' %>">All (<%= themes.length %>)</a><% categories.forEach(c=>{ %><a href="?c=<%= c.key %>" class="<%= cat===c.key?'on':'' %>"><%= c.name %></a><% }) %></div>
-<div class="themes"><% themes.filter(t=>!cat||t.category===cat).forEach(t=>{ %>
-<div class="theme <%= tenant.theme_key===t.key?'on':'' %>"><div class="sw" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>);font-family:'<%= t.fonts.heading %>'"><%= t.name %></div>
+<div class="tabs"><a href="?k=<%= kind %>" class="<%= !cat?'on':'' %>">All <%= KINDN[kind].toLowerCase() %> themes (<%= themes.filter(t=>t.kind===kind).length %>)</a><% categories.filter(c=>c.kind===kind).forEach(c=>{ %><a href="?k=<%= kind %>&c=<%= c.key %>" class="<%= cat===c.key?'on':'' %>"><%= c.name %></a><% }) %><span style="flex:1"></span><a href="?k=<%= kind==='shop'?'service':'shop' %>"><%= kind==='shop' ? 'Show service & booking themes →' : 'Show online shop themes →' %></a></div>
+<div class="themes"><% themes.filter(t=>t.kind===kind && (!cat||t.category===cat)).forEach(t=>{ %>
+<div class="theme <%= tenant.theme_key===t.key?'on':'' %>"><div class="sw" style="background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,.05) 70%),url('<%= t.cover %>') center/cover,<%= t.colors.primary %>;font-family:'<%= t.fonts.heading %>';color:#fff"><%= t.name %></div>
 <div class="b"><a href="https://<%= config.platformDomain %>/preview/<%= t.key %>" target="_blank" class="muted">Preview</a>
 <% if (tenant.theme_key===t.key) { %><span class="pill active">In use</span><% } else { %><form method="post" action="<%= base %>/admin/appearance/theme" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="theme" value="<%= t.key %>"><label class="inline" style="margin:0;font-size:11px"><input type="checkbox" name="reset" value="1" checked>reset colors</label><button class="btn sm">Use</button></form><% } %></div></div><% }) %></div></div>
 
@@ -17,8 +17,10 @@
     <div><label>Main color</label><input type="color" name="c_primary" value="<%= oc.primary||theme.colors.primary %>"></div><div><label>Accent color</label><input type="color" name="c_accent" value="<%= oc.accent||theme.colors.accent %>"></div>
     <div><label>Background</label><input type="color" name="c_bg" value="<%= oc.bg||theme.colors.bg %>"></div><div><label>Text</label><input type="color" name="c_text" value="<%= oc.text||theme.colors.text %>"></div></div></div>
   <div><h3>Fonts & style</h3>
-    <label>Heading font</label><select name="f_heading"><% allFonts.forEach(f=>{ %><option <%= (of.heading||theme.fonts.heading)===f?'selected':'' %>><%= f %></option><% }) %></select>
-    <label>Body font</label><select name="f_body"><% allFonts.forEach(f=>{ %><option <%= (of.body||theme.fonts.body)===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <label>Heading font (English)</label><select name="f_heading" data-fp="h"><% allFonts.forEach(f=>{ %><option <%= (of.heading||theme.fonts.heading)===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <label>Body font (English)</label><select name="f_body" data-fp="b"><% allFonts.forEach(f=>{ %><option <%= (of.body||theme.fonts.body)===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <label>বাংলা font</label><select name="f_bn" data-fp="bn"><% bnFonts.forEach(f=>{ %><option <%= (of.bn||theme.fonts.bn||'Hind Siliguri')===f?'selected':'' %>><%= f %></option><% }) %></select>
+    <div class="fontprev" id="fontPrev"><div data-pv="h" style="font-weight:700;font-size:22px;font-family:'<%= of.heading||theme.fonts.heading %>','<%= of.bn||theme.fonts.bn||'Hind Siliguri' %>'"><%= store.store_name %> — আপনার স্বপ্নের দিন</div><div data-pv="b" style="font-size:15px;margin-top:4px;font-family:'<%= of.body||theme.fonts.body %>','<%= of.bn||theme.fonts.bn||'Hind Siliguri' %>'">Book your date in a minute · এক মিনিটেই তারিখ বুক করুন · ৳১২,৫০০</div></div>
     <label>Layout style</label><select name="layout"><option value="">Theme default (<%= theme.layout %>)</option><% ['classic','boutique','tech','fresh'].forEach(l=>{ %><option value="<%= l %>" <%= o.layout===l?'selected':'' %>><%= l %></option><% }) %></select>
     <label>Corner roundness (0–30 px)</label><input name="radius" value="<%= o.radius!=null?o.radius:'' %>" placeholder="<%= theme.radius %>" inputmode="numeric"></div>
 </div>
@@ -31,10 +33,10 @@
 <% if (BN) { %><div class="row"><div><label>Headline (বাংলা)</label><input name="hero_title_bn" value="<%= oh.title_bn||'' %>" placeholder="<%= theme.hero.title_bn||'' %>"></div><div><label>Sub-headline (বাংলা)</label><input name="hero_subtitle_bn" value="<%= oh.subtitle_bn||'' %>" placeholder="<%= theme.hero.subtitle_bn||'' %>"></div><div><label>Button text (বাংলা)</label><input name="hero_cta_bn" value="<%= oh.cta_bn||'' %>" placeholder="এখনই কিনুন"></div></div><% } %>
 <div class="row"><div><label>Hero background image (optional, 1900×700)</label><input type="file" name="hero_image" accept="image/*"></div><% if (theme.hero.image) { %><div><img src="<%= theme.hero.image %>" style="height:60px;border-radius:8px" alt=""><label class="inline"><input type="checkbox" name="remove_hero" value="1"> Remove hero image</label></div><% } %></div>
 <h3 class="mt">Home page sections</h3>
-<div class="flex"><% [['categories','Category tiles'],['flash','Flash sale'],['featured','Best picks'],['middle','Middle slider'],['catrows','Category product sliders'],['promo','Promo blocks'],['newest','New arrivals'],['reviews','Customer reviews'],['trust','Trust badges']].forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="checkbox" name="s_<%= k %>" value="1" <%= os[k]?'checked':'' %>> <%= l %></label><% }) %></div>
+<div class="flex"><% [['categories','Category tiles'],['flash','Flash sale'],['featured', biz.service&&!biz.shop?'Popular packages':'Best picks'],['steps','How booking works'],['gallery','Photo gallery'],['middle','Middle slider'],['catrows','Category sliders'],['promo','Promo blocks'],['newest','New arrivals'],['reviews','Customer reviews'],['trust','Trust badges']].forEach(([k,l])=>{ %><label class="inline" style="margin-right:14px"><input type="checkbox" name="s_<%= k %>" value="1" <%= os[k]?'checked':'' %>> <%= l %></label><% }) %></div>
 <h3 class="mt"><i class="ico i-layers"></i> Home page order</h3>
 <p class="muted">Use the arrows to move sections up or down. The hero slider can move too.</p>
-<% const SECN={hero:'Hero slider',categories:'Category tiles',flash:'Flash sale',featured:'Best picks',middle:'Middle slider',catrows:'Category product sliders',promo:'Promo blocks',newest:'New arrivals',reviews:'Customer reviews',trust:'Trust badges'}; %>
+<% const SECN={hero:'Hero slider',categories:'Category tiles',flash:'Flash sale',featured:biz.service&&!biz.shop?'Popular packages':'Best picks',steps:'How booking works',gallery:'Photo gallery',middle:'Middle slider',catrows:'Category sliders',promo:'Promo blocks',newest:'New arrivals',reviews:'Customer reviews',trust:'Trust badges'}; %>
 <input type="hidden" name="order" id="secOrder" value="<%= theme.opts.order.join(',') %>">
 <ol class="sortlist" data-sort-into="secOrder"><% theme.opts.order.forEach(k=>{ %><li data-k="<%= k %>"><span><%= SECN[k] %></span><button type="button" class="btn gray sm" data-act="up" aria-label="Move up"><i class="ico i-chevron-left" style="transform:rotate(90deg)"></i></button><button type="button" class="btn gray sm" data-act="down" aria-label="Move down"><i class="ico i-chevron-right" style="transform:rotate(90deg)"></i></button></li><% }) %></ol>
 <h3 class="mt"><i class="ico i-sliders-horizontal"></i> Header, product cards and sliders</h3>
@@ -50,4 +52,5 @@
 </div>
 <details class="mt"><summary style="cursor:pointer;font-weight:600">Advanced: custom CSS</summary><textarea name="custom_css" rows="6" placeholder=".card h3{font-size:16px}"><%= o.custom_css||'' %></textarea></details>
 <button class="btn mt">Save design</button></form>
+<script nonce="<%= nonce %>">(function(){var bn=document.querySelector('[data-fp=bn]');function u(){var h=document.querySelector('[data-fp=h]').value,b=document.querySelector('[data-fp=b]').value,n=bn.value;document.querySelector('[data-pv=h]').style.fontFamily="'"+h+"','"+n+"'";document.querySelector('[data-pv=b]').style.fontFamily="'"+b+"','"+n+"'"}document.querySelectorAll('[data-fp]').forEach(function(s){s.addEventListener('change',u)})})();</script>
 <%- include('_bottom') %>

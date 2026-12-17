@@ -1,14 +1,21 @@
 <%- include('_head') %>
 <div class="wrap" style="max-width:760px;padding:30px 18px">
-  <h1><%= t('track_your_order') %></h1>
+  <% const BZT=typeof biz!=='undefined'&&biz?biz:{}; %><h1><%= BZT.service && !BZT.shop ? t('track_booking') : t('track_your_order') %></h1>
   <form method="post" action="<%= base %>/track" class="panel" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <div><label><%= t('order_number') %></label><input name="no" value="<%= form.no %>" required></div>
+    <div><label><%= BZT.service && !BZT.shop ? t('booking_number') : t('order_number') %></label><input name="no" value="<%= form.no %>" required></div>
     <div><label><%= t('mobile') %></label><input name="phone" value="<%= form.phone %>" required inputmode="tel"></div>
     <button class="btn"><%= t('track') %></button>
   </form>
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
-  <% if (o) { const flow=['pending','confirmed','shipped','delivered']; const idx=flow.indexOf(o.status); %>
+  <% if (o && o.kind==='booking') { const fl=['pending','confirmed','delivered']; const ix=fl.indexOf(o.status); %>
+  <div class="panel" style="margin-top:16px">
+    <h3>#<%= o.order_no %> — <span style="color:var(--primary)"><%= o.status==='delivered' ? t('completed') : o.status==='pending' ? t('requested') : t(o.status) %></span></h3>
+    <% if (['cancelled','returned'].includes(o.status)) { %><div class="notice err"><%= t('order_was',{s:t(o.status)}) %></div><% } else if ((o.booking||{}).mode!=='inquiry') { %>
+    <div class="steps"><% fl.forEach((s,i)=>{ %><div class="<%= i<=ix?'done':'' %>"><%= t(s==='pending'?'requested':s==='delivered'?'completed':s) %></div><% }) %></div><% } %>
+  </div>
+  <%- include('_booking_summary', { o, items }) %>
+  <% } else if (o) { const flow=['pending','confirmed','shipped','delivered']; const idx=flow.indexOf(o.status); %>
   <div class="panel" style="margin-top:16px">
     <h3>#<%= o.order_no %> — <span style="color:var(--primary)"><%= t(o.status) %></span></h3>
     <% if (['cancelled','returned'].includes(o.status)) { %><div class="notice err"><%= t('order_was',{s:t(o.status)}) %></div><% } else { %>

@@ -1,0 +1,52 @@
+<%- include('_top') %>
+<% const B=o.booking||{}; const fd=(d)=>{ const s=dateOf(d); if(!s) return '—'; return new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}); };
+   const wa='https://wa.me/88'+o.phone+'?text='+encodeURIComponent(`Hello ${o.name}, this is ${store.store_name}. Your booking #${o.order_no} (${B.item_name}${o.booking_date?' on '+dateOf(o.booking_date):''}${B.time_label?' '+B.time_label:''}) is confirmed. Thank you!`); %>
+<div class="flex" style="justify-content:space-between;margin-bottom:12px"><a class="btn gray" href="<%= base %>/admin/bookings"><i class="ico i-chevron-left"></i> All bookings</a>
+  <div class="flex"><a class="btn gray" href="tel:<%= o.phone %>"><i class="ico i-phone"></i> Call</a><a class="btn green" target="_blank" rel="noopener" href="<%= wa %>"><i class="ico i-whatsapp"></i> WhatsApp</a></div></div>
+<div class="row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+<div>
+  <div class="card">
+    <div class="flex" style="justify-content:space-between"><h2 style="margin:0"><%= B.item_name %></h2><span class="pill <%= o.status %>" style="font-size:14px"><%= STATUS[o.status]||o.status %></span></div>
+    <p class="muted" style="margin:4px 0 14px"><%= (MODES[B.mode]||{}).label || '' %> · booked <%= fmtDate(o.created_at) %> · source: <%= o.source %></p>
+    <div class="bkfacts">
+      <% if (B.mode==='stay') { %><div><span>Check-in</span><b><%= fd(o.booking_date) %></b></div><div><span>Check-out</span><b><%= fd(o.booking_end) %> (<%= B.nights||1 %> night<%= (B.nights||1)>1?'s':'' %>)</b></div>
+      <% } else if (o.booking_date) { %><div><span>Date</span><b><%= fd(o.booking_date) %></b></div><% } %>
+      <% if (B.time_label) { %><div><span>Time</span><b><%= B.time_label %></b></div><% } %>
+      <% if (B.batch) { %><div><span>Batch</span><b><%= B.batch %></b></div><% } %>
+      <% if (B.qty>1) { %><div><span>Quantity</span><b><%= B.qty %></b></div><% } %>
+      <% Object.entries(B.fields||{}).forEach(([k,v])=>{ %><div><span><%= k %></span><b><%= v %></b></div><% }) %>
+      <% if (B.budget) { %><div><span>Budget</span><b><%= B.budget %></b></div><% } %>
+    </div>
+    <% if (o.note) { %><h3 class="mt">Customer message</h3><p style="white-space:pre-line;background:#f8fafc;padding:12px;border-radius:10px"><%= o.note %></p><% } %>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Change status</h3>
+    <form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/status" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% [['confirmed','Confirm','green'],['delivered','Completed',''],['returned','No-show','gray'],['cancelled','Cancel','red'],['pending','Back to requested','gray']].filter(([k])=>k!==o.status).forEach(([k,l,c])=>{ %><button class="btn <%= c %>" name="status" value="<%= k %>"><%= l %></button><% }) %>
+    </form>
+    <p class="muted" style="font-size:12px;margin-bottom:0"><%= store.order_sms ? 'The customer gets an SMS when you confirm, complete or cancel.' : 'Turn on order SMS in Settings → Checkout to text customers automatically.' %></p></div>
+  <div class="card"><h3 style="margin-top:0"><i class="ico i-calendar-days"></i> Move this booking</h3>
+    <form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/reschedule" class="row" style="align-items:end"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div><label><%= B.mode==='stay'?'Check-in':'Date' %></label><input type="date" name="date" value="<%= dateOf(o.booking_date) %>"></div>
+      <% if (B.mode==='stay') { %><div><label>Check-out</label><input type="date" name="end" value="<%= dateOf(o.booking_end) %>"></div><% } %>
+      <% if (B.mode==='appointment') { %><div><label>Time (24h)</label><input type="time" name="time" value="<%= o.booking_time||'' %>"></div>
+      <% } else if ((cfg.time_options||[]).length) { %><div><label>Time / shift</label><select name="time"><option value=""></option><% cfg.time_options.forEach(x=>{ %><option <%= o.booking_time===x?'selected':'' %>><%= x %></option><% }) %></select></div><% } %>
+      <% if (B.mode==='enroll' && item && ((item.booking||{}).batches||[]).length) { %><div><label>Batch</label><select name="batch"><% item.booking.batches.forEach(x=>{ %><option <%= B.batch===x?'selected':'' %>><%= x %></option><% }) %></select></div><% } %>
+      <div><button class="btn gray">Save new time</button></div></form></div>
+  <div class="card"><h3 style="margin-top:0">History</h3><% events.forEach(e=>{ %><div style="padding:6px 0;border-bottom:1px solid #f2f3f6;font-size:14px"><span class="muted"><%= fmtDate(e.created_at) %></span> — <b><%= STATUS[e.status]||e.status %></b><%= e.note?' · '+e.note:'' %> <span class="muted">(<%= e.by_user||'' %>)</span></div><% }) %></div>
+</div>
+<div>
+  <div class="card"><h3 style="margin-top:0">Customer</h3>
+    <p style="margin:0 0 4px;font-size:17px"><b><%= o.name %></b></p><p style="margin:0 0 4px"><a href="tel:<%= o.phone %>"><%= o.phone %></a><%= o.email?' · '+o.email:'' %></p>
+    <% if (o.address && o.address!=='-') { %><p style="margin:0 0 6px" class="muted"><i class="ico i-map-pin"></i> <%= o.address %></p><% } %>
+    <p class="muted" style="font-size:13px;margin:8px 0 0"><%= history.total %> booking(s) with you · <%= history.done %> completed · <%= history.bad %> cancelled / no-show</p></div>
+  <div class="card"><h3 style="margin-top:0">Payment</h3>
+    <div class="sumline"><span>Total</span><b><%= Number(o.total) ? money(o.total) : (B.mode==='inquiry'?'Quote to send':'—') %></b></div>
+    <% if (Number(B.advance)) { %><div class="sumline"><span>Advance asked</span><b><%= money(B.advance) %></b></div><% } %>
+    <% if (o.payment_trx) { %><div class="sumline"><span><%= B.method==='nagad'?'Nagad':'bKash' %> TrxID from customer</span><b><%= o.payment_trx %></b></div><p class="muted" style="font-size:12px;margin:4px 0">Check this TrxID in your <%= B.method==='nagad'?'Nagad':'bKash' %> app, then save the amount you received below.</p><% } %>
+    <div class="sumline"><span>Received</span><b><%= money(o.advance_paid) %></b></div><div class="sumline"><span>Still to pay</span><b><%= money(Math.max(0, o.total - o.advance_paid)) %></b></div>
+    <form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/payment" style="margin-top:10px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="row" style="grid-template-columns:1fr 1fr"><div><label>Amount received (৳)</label><input name="paid" value="<%= Number(o.advance_paid)||'' %>" inputmode="numeric"></div><div><label>TrxID (optional)</label><input name="trx" value=""></div></div>
+      <button class="btn gray" style="margin-top:10px">Save payment</button></form></div>
+  <div class="card"><h3 style="margin-top:0">Private note</h3><form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/note"><input type="hidden" name="_csrf" value="<%= csrf %>"><textarea name="admin_note" rows="3" placeholder="Only your team sees this"><%= o.admin_note||'' %></textarea><button class="btn gray" style="margin-top:8px">Save note</button></form></div>
+</div></div>
+<%- include('_bottom') %>

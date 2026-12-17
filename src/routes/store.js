@@ -17,7 +17,8 @@ const r = express.Router();
 const orderLimiter = rateLimit({ windowMs: 10 * 60000, max: 15, standardHeaders: true, legacyHeaders: false, message: 'Too many orders from your network. Please wait a few minutes.' });
 const formLimiter = rateLimit({ windowMs: 10 * 60000, max: 40, standardHeaders: true, legacyHeaders: false });
 
-const COLUMNS = 'id, name, name_bn, slug, price, sale_price, stock, track_stock, allow_preorder, images, videos, featured, flash_ends_at, short_desc, short_desc_bn, category_id, sold_count, created_at, low_stock_at';
+const COLUMNS = 'id, name, name_bn, slug, price, sale_price, stock, track_stock, allow_preorder, images, videos, featured, flash_ends_at, short_desc, short_desc_bn, category_id, sold_count, created_at, low_stock_at, item_type, booking';
+const bookingSvc = require('../services/booking');
 
 function helpers(theme, base) {
   const c1 = theme.colors.primary.replace('#', ''), c2 = theme.colors.accent.replace('#', '');
@@ -26,8 +27,10 @@ function helpers(theme, base) {
     catimg: (c) => c.image || `/ph/cat-${encodeURIComponent(c.slug || 'c')}.svg?t=${encodeURIComponent(String(c.slug || '').replace(/-/g, ' ') + ' ' + c.name)}&c=${c1}&c2=${c2}`,
     finalPrice: (p) => (p.sale_price != null && Number(p.sale_price) > 0 && Number(p.sale_price) < Number(p.price) ? Number(p.sale_price) : Number(p.price)),
     offPct: (p) => (p.sale_price && Number(p.sale_price) < Number(p.price) ? Math.round((1 - p.sale_price / p.price) * 100) : 0),
-    inStock: (p) => !p.track_stock || p.stock > 0 || p.allow_preorder,
-    url: (p) => base + p
+    inStock: (p) => p.item_type === 'service' || !p.track_stock || p.stock > 0 || p.allow_preorder,
+    url: (p) => base + p,
+    isSvc: (p) => p && p.item_type === 'service',
+    unitOf: (p, lang) => bookingSvc.unitLabel(p, lang)
   };
 }
 
@@ -45,23 +48,52 @@ function previewContext(t) {
   const S = t.sample;
   const pimgUrl = (id, w) => (id ? photoUrl(id, w) : null);
   const categories = S.categories.map((n, i) => ({ id: i + 1, name: n, slug: slugify(n), image: pimgUrl(S.catPhotos[i], 500) }));
+  const svc = t.kind === 'service';
   const products = S.products.map(([name, now, was, photo, ci], i) => ({
-    id: i + 1, name, slug: slugify(name), price: was && was > now ? was : now, sale_price: was && was > now ? now : null, stock: 25, track_stock: true,
-    images: photo ? [photoUrl(photo, 800)] : [], featured: true, flash_ends_at: i === 0 && was ? new Date(Date.now() + 2 * 86400000) : null, category_id: (ci || 0) + 1, short_desc: '', sold_count: 0
+    id: i + 1, name, slug: slugify(name), price: was && was > now ? was : now, sale_price: was && was > now ? now : null, stock: 25, track_stock: !svc,
+    images: photo ? [photoUrl(photo, 800)] : [], featured: true, flash_ends_at: !svc && i === 0 && was ? new Date(Date.now() + 2 * 86400000) : null, category_id: (ci || 0) + 1, short_desc: '', sold_count: 0,
+    ...(svc ? { item_type: 'service', booking: svcBooking(S.items[i]) } : {})
   }));
   const himg = (id, fallback) => (id ? photoUrl(id, 1600) : fallback);
-  const store = { store_name: t.name, announcement: 'Cash on delivery all over Bangladesh', phone: '01XXXXXXXXX', whatsapp: '', delivery_inside: 70, delivery_outside: 130 };
+  const store = { store_name: t.name, announcement: svc ? 'Book online in under a minute — we call you to confirm' : 'Cash on delivery all over Bangladesh', phone: '01XXXXXXXXX', whatsapp: '', delivery_inside: 70, delivery_outside: 130 };
+  if (svc) { theme.kind = 'service'; theme.mode = t.mode; theme.booking = t.booking; theme.sections = { ...mw.SECTION_DEFAULTS.service }; }
+  const biz = bookingSvc.biz({}, theme);
   return {
-    theme, store, tenant: { slug: 'preview', name: t.name }, feat: platform.ALL_ON, ctx: { features: platform.ALL_ON, plan: { single_product: false }, theme },
+    theme, store, biz, tenant: { slug: 'preview', name: t.name }, feat: platform.ALL_ON, ctx: { features: platform.ALL_ON, plan: { single_product: false }, theme, biz },
     categories, products, flashItems: products.filter((p) => p.flash_ends_at), featured: products, newest: products,
-    banners: [{ title: 'New collection is here', subtitle: 'Original products, delivered all over Bangladesh', image: himg(S.hero[0], bimg(0, 0)), link: '/shop' }, { title: 'Up to 15% off this week', subtitle: 'Limited stock — order before it runs out', image: himg(S.hero[1], bimg(1, 1)), link: '/shop' }, { title: 'Cash on delivery', subtitle: 'Check the product, then pay', image: himg(S.hero[2], bimg(2, 2)), link: '/shop' }],
-    middle: [{ title: 'Best sellers', subtitle: 'Loved by hundreds of happy customers', image: himg(S.middle[0], bimg(3, 1, 'mid')), link: '/shop' }],
+    banners: (svc ? svcSlides(t) : [['New collection is here', 'Original products, delivered all over Bangladesh'], ['Up to 15% off this week', 'Limited stock — order before it runs out'], ['Cash on delivery', 'Check the product, then pay']])
+      .slice(0, 3).map(([title, subtitle], i) => ({ title, subtitle, image: himg(S.hero[i], bimg(i, i)), link: '/shop' })),
+    middle: [{ title: svc ? (svcSlides(t)[3] || [])[0] : 'Best sellers', subtitle: svc ? (svcSlides(t)[3] || [])[1] : 'Loved by hundreds of happy customers', image: himg(S.middle[0], bimg(3, 1, 'mid')), link: '/shop' }],
     catRows: categories.slice(0, 2).map((c) => ({ ...c, items: products.filter((p) => p.category_id === c.id).concat(products).slice(0, 6) })),
     promos: [{ title: 'Free delivery', subtitle: 'On orders above ৳2,000 inside Dhaka' }, { title: 'Cash on delivery', subtitle: 'Pay when you receive your parcel' }],
     pages: [], cartCount: 0, customer: null, reviewsTop: [], srcset, ...helpers(theme, '/preview/' + t.key), ...i18n.make('en'), langMode: 'en'
   };
 }
 r.previewContext = previewContext;
+// booking details of a sample service item (themes_services.json row)
+function svcBooking(it) {
+  if (!it) return {};
+  const ex = it[10] || {};
+  const b = { unit: it[6] || '', minutes: it[7] || 0, includes: it[8] || [], includes_bn: it[9] || [] };
+  ['mode', 'batches', 'capacity', 'qty', 'min_qty', 'por', 'at_home'].forEach((k) => { if (ex[k] !== undefined) b[k] = ex[k]; });
+  return b;
+}
+r.svcBooking = svcBooking;
+// Slider texts of a service theme: [title, subtitle] (English; Bangla in svcSlidesBn)
+function svcSlides(t, bn) {
+  const M = { package: bn ? ['তারিখ বাছাই করে এখনই বুক করুন', 'অল্প অগ্রিমে আপনার দিনটি নিশ্চিত করুন'] : ['Pick your date and book online', 'Secure your day with a small advance'],
+    appointment: bn ? ['অনলাইনে অ্যাপয়েন্টমেন্ট নিন', 'খালি সময় দেখে এক মিনিটেই বুক করুন'] : ['Book your appointment online', 'See free times and book in a minute'],
+    stay: bn ? ['আপনার থাকার জায়গা বুক করুন', 'খালি আছে কিনা দেখুন, সাথে সাথে বুকিং'] : ['Book your stay', 'Check availability and book instantly'],
+    enroll: bn ? ['নতুন ব্যাচে ভর্তি চলছে', 'আসন সীমিত — আজই ভর্তি হোন'] : ['New batches are open', 'Seats are limited — enroll today'],
+    inquiry: bn ? ['আপনার প্রজেক্ট নিয়ে কথা বলুন', '২৪ ঘণ্টার মধ্যে কোটেশন পাবেন'] : ["Let's talk about your project", 'Get a quote within 24 hours'] }[t.mode] || [];
+  return [
+    [bn ? t.name_bn : t.name, bn ? t.hero.subtitle_bn : t.hero.subtitle],
+    [M[0], M[1]],
+    bn ? ['বিশ্বস্ত, অভিজ্ঞ ও সময়নিষ্ঠ', 'শত শত সন্তুষ্ট গ্রাহক আমাদের ওপর ভরসা রাখেন'] : ['Trusted, experienced, on time', 'Hundreds of happy clients rely on us'],
+    bn ? ['আমাদের জনপ্রিয় প্যাকেজগুলো দেখুন', 'দাম ও কী কী থাকছে — সব এক জায়গায়'] : ['See our most popular packages', 'Prices and what is included, all in one place']
+  ];
+}
+r.svcSlides = svcSlides;
 
 // ---------------- common locals ----------------
 function storeLang(req) {
@@ -249,7 +281,8 @@ async function listing(req, res, next, category) {
     params.push(per, (page - 1) * per);
     const rows = (await req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE ${where.join(' AND ')} ORDER BY ${sorts[sort]} LIMIT $${params.length - 1} OFFSET $${params.length}`, params)).rows;
     const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='category' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 8`, [tid, category ? category.id : 0])).rows;
-    res.render('store/shop', { slides, title: category ? res.locals.L(category, 'name') : (q ? `${res.locals.t('search').replace('…', '')}: ${q}` : res.locals.t('all_products')), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
+    const svcOnly = req.ctx.biz.service && !req.ctx.biz.shop;
+    res.render('store/shop', { slides, title: category ? res.locals.L(category, 'name') : (q ? `${res.locals.t(svcOnly ? 'search_services' : 'search').replace('…', '')}: ${q}` : res.locals.t(svcOnly ? 'all_services' : 'all_products')), products: rows, category, q, sort, page, pageCount: Math.ceil(total / per), total, query: req.query });
   } catch (e) { next(e); }
 }
 r.get('/shop', (req, res, next) => listing(req, res, next, null));
@@ -282,13 +315,198 @@ r.get('/product/:slug', async (req, res, next) => {
     const avg = reviews.rows.length ? reviews.rows.reduce((a, b) => a + b.rating, 0) / reviews.rows.length : 0;
     res.locals._an = { productId: p.id };
     const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='product' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 6`, [tid, p.category_id || 0])).rows;
+    if (p.item_type === 'service') return res.render('store/service', { title: res.locals.L(p, 'name'), p, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), form: {}, error: null, ...svcView(req, p) });
     res.render('store/product', { slides, title: res.locals.L(p, 'name'), p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
   } catch (e) { next(e); }
 });
 
+// ---------------- service bookings (v2.0) ----------------
+function svcView(req, p) {
+  const cfg = req.ctx.biz.cfg, S = req.ctx.settings;
+  const mode = bookingSvc.itemMode(p, cfg);
+  const pays = [];
+  if (S.bkash && S.bkash_number) pays.push({ k: 'bkash', n: 'bKash', bn: 'বিকাশ', no: S.bkash_number });
+  if (S.nagad && S.nagad_number) pays.push({ k: 'nagad', n: 'Nagad', bn: 'নগদ', no: S.nagad_number });
+  const qt = bookingSvc.quote(p, cfg, {});
+  return { cfg, mode, pays, qt, today: require('../util').dhakaToday() };
+}
+r.svcView = svcView;
+
+// Free dates / times for the booking form (JSON)
+r.get('/api/availability', async (req, res) => {
+  try {
+    const tid = req.tenant.id, cfg = req.ctx.biz.cfg, lang = res.locals.lang;
+    const p = await req.tdb.one(`SELECT id, price, sale_price, booking, item_type FROM products WHERE tenant_id=$1 AND id=$2 AND status='active'`, [tid, int(req.query.item)]);
+    if (!p) return res.json({ ok: false });
+    const mode = bookingSvc.itemMode(p, cfg), date = String(req.query.date || '');
+    const why = { past: '', far: '', bad: '', closed: req.t('closed_day') };
+    if (mode === 'appointment') {
+      const r2 = await bookingSvc.slots(req.tdb, tid, cfg, date, lang);
+      if (!r2.open) return res.json({ ok: false, msg: why[r2.why] || req.t('closed_day') });
+      const free = r2.slots.filter((x) => !x.off);
+      return res.json({ ok: free.length > 0, msg: free.length ? '' : req.t('no_slots'), slots: r2.slots });
+    }
+    if (mode === 'stay') {
+      const to = String(req.query.to || '');
+      if (!bookingSvc.validDate(date) || !bookingSvc.validDate(to) || to <= date) return res.json({ ok: false, msg: '' });
+      const d = bookingSvc.dateOpen({ ...cfg, days: [0, 1, 2, 3, 4, 5, 6] }, date);
+      if (!d.ok) return res.json({ ok: false, msg: req.t('closed_day') });
+      const r2 = await bookingSvc.rangeLeft(req.tdb, tid, p, date, to);
+      const q = bookingSvc.quote(p, cfg, { nights: bookingSvc.daysBetween(date, to), qty: req.query.qty });
+      return res.json({ ok: r2.left > 0, msg: r2.left > 0 ? '' : req.t('fully_booked'), left: r2.left, q });
+    }
+    const r2 = await bookingSvc.dayLeft(req.tdb, tid, cfg, p, date, String(req.query.time || ''));
+    if (!r2.open) return res.json({ ok: false, msg: why[r2.why] || req.t('closed_day') });
+    res.json({ ok: r2.left > 0, msg: r2.left > 0 ? '' : req.t('fully_booked'), left: r2.left });
+  } catch (e) { res.json({ ok: false }); }
+});
+
+const bookLimiter = rateLimit({ windowMs: 10 * 60000, max: 12, keyGenerator: (req) => (req.tenant ? req.tenant.id : 0) + ':' + req.ip, standardHeaders: true, legacyHeaders: false, message: 'Too many bookings from your network. Please wait a few minutes.' });
+r.post('/book/:slug', bookLimiter, async (req, res, next) => {
+  const tid = req.tenant.id, S = req.ctx.settings, cfg = req.ctx.biz.cfg, lang = storeLang(req).lang;
+  let p;
+  const b = req.body;
+  const form = {
+    date: String(b.date || '').slice(0, 10), end: String(b.end || '').slice(0, 10), time: String(b.time || '').slice(0, 80), batch: String(b.batch || '').slice(0, 120),
+    qty: int(b.qty, 1), name: String(b.name || '').trim().slice(0, 80), phone: normPhone(b.phone), email: String(b.email || '').trim().slice(0, 120),
+    address: String(b.address || '').trim().slice(0, 400), note: String(b.note || '').trim().slice(0, 1000), budget: String(b.budget || '').trim().slice(0, 60),
+    pay: b.pay === 'advance' ? 'advance' : 'later', method: ['bkash', 'nagad'].includes(b.method) ? b.method : 'bkash', trx: String(b.trx || '').trim().slice(0, 40),
+    fields: [].concat(b.field || []).map((x) => String(x || '').trim().slice(0, 300))
+  };
+  const fail = async (error) => {
+    error = i18n.msg(lang, error);
+    if (!p) return res.go('/shop');
+    const [reviews, related] = await Promise.all([
+      req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 30', [tid, p.id]),
+      req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND id<>$2 AND category_id IS NOT DISTINCT FROM $3 ORDER BY sold_count DESC LIMIT 4`, [tid, p.id, p.category_id])
+    ]);
+    res.status(400).render('store/service', { title: res.locals.L(p, 'name'), p, reviews: reviews.rows, avg: 0, related: related.rows, cat: null, eventId: 'vc-' + token(6), form, error, ...svcView(req, p) });
+  };
+  try {
+    p = await req.tdb.one(`SELECT * FROM products WHERE tenant_id=$1 AND slug=$2 AND status='active' AND item_type='service'`, [tid, req.params.slug]);
+    if (!p) return res.go('/shop');
+    if (req.tenant.is_demo) return fail(lang === 'bn' ? 'এটি একটি ডেমো স্টোর: বুকিং নেওয়া হয় না।' : 'This is a demo store: bookings are not saved.');
+    const mode = bookingSvc.itemMode(p, cfg), bk = p.booking || {};
+    if (form.name.length < 2) return fail('Please enter your name.');
+    if (!validPhone(form.phone)) return fail('Please enter a valid mobile number (01XXXXXXXXX).');
+    const needAddr = cfg.ask_address || cfg.at_home || bk.at_home;
+    if (needAddr && form.address.length < 6) return fail('Please enter the address for the service.');
+    const fieldDefs = (cfg.fields || []).filter((f) => f && f.label);
+    const fieldVals = {};
+    for (let i = 0; i < fieldDefs.length; i++) {
+      const v = form.fields[i] || '';
+      if (fieldDefs[i].required && !v) return fail('Please fill in: ' + (lang === 'bn' && fieldDefs[i].label_bn ? fieldDefs[i].label_bn : fieldDefs[i].label));
+      if (v) fieldVals[fieldDefs[i].label] = v;
+    }
+    let nights = 1, timeLabel = form.time;
+    if (mode === 'package') {
+      if (!bookingSvc.validDate(form.date)) return fail('Please choose a date.');
+      if ((cfg.time_options || []).length && cfg.time_required && !form.time) return fail('Please choose a time.');
+      const oi = (cfg.time_options || []).indexOf(form.time);
+      if (form.time && oi < 0) form.time = '';
+      if (oi >= 0 && lang === 'bn' && (cfg.time_options_bn || [])[oi]) timeLabel = cfg.time_options_bn[oi];
+    } else if (mode === 'appointment') {
+      if (!bookingSvc.validDate(form.date)) return fail('Please choose a date.');
+      if (!/^\d{2}:\d{2}$/.test(form.time)) return fail('Please choose a time.');
+      timeLabel = bookingSvc.label12(form.time, lang);
+    } else if (mode === 'stay') {
+      if (!bookingSvc.validDate(form.date) || !bookingSvc.validDate(form.end) || form.end <= form.date) return fail('Please choose your check-in and check-out dates.');
+      nights = bookingSvc.daysBetween(form.date, form.end);
+      if (nights > 60) return fail('Please choose your check-in and check-out dates.');
+    } else if (mode === 'enroll') {
+      const batches = (bk.batches || []).filter(Boolean);
+      if (batches.length && !batches.includes(form.batch)) return fail('Please choose a batch.');
+    } else if (mode === 'inquiry') {
+      if (form.note.length < 5) return fail('Please tell us a little about what you need.');
+      if (form.date && !bookingSvc.validDate(form.date)) form.date = '';
+    }
+    if (bk.qty && Number(bk.min_qty) > 1 && form.qty < Number(bk.min_qty)) return fail('Minimum quantity is ' + bk.min_qty);
+    const q = bookingSvc.quote(p, cfg, { qty: form.qty, nights });
+    const advanceOnline = q.advance > 0 && (S.bkash || S.nagad);
+    if (advanceOnline && (form.pay === 'advance' || cfg.pay_later === false) && form.trx.length < 6) return fail('Enter the TrxID of your advance payment.');
+    if (!advanceOnline) form.pay = 'later';
+
+    // fake-order protection (blocked numbers/devices, too many bookings a day)
+    if (req.ctx.features.fake_order) {
+      const bl = await req.tdb.one(`SELECT id FROM blocklist WHERE tenant_id=$1 AND ((kind='phone' AND value=$2) OR (kind='ip' AND value=$3) OR (kind='device' AND value=$4)) LIMIT 1`, [tid, form.phone, req.ip || '-', req.deviceId || '-']);
+      if (bl) return fail('We could not place this order. Please call us to order.');
+      const today = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND phone=$2 AND created_at > now() - interval '24 hours'`, [tid, form.phone]);
+      const maxDay = int(S.max_orders_per_phone_day, 3);
+      if (maxDay > 0 && today.n >= Math.max(maxDay, 3)) return fail('You have placed several orders today. Please call us to place another order.');
+    }
+    const mo = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND created_at >= date_trunc('month', now())`, [tid]);
+    if (mo.n >= req.ctx.quotas.max_orders_month) return fail('This store cannot take more online orders this month. Please call the store.');
+
+    const order = await req.tdb.tx(async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock($1)', [tid]);
+      // availability is checked again inside the lock, so two people cannot take the last place at the same time
+      const lockedDb = { q: (sql, prm) => c.query(sql, prm), one: async (sql, prm) => (await c.query(sql, prm)).rows[0] };
+      if (mode === 'appointment') {
+        const sl = await bookingSvc.slots(lockedDb, tid, cfg, form.date, lang);
+        const x = sl.slots.find((y) => y.t === form.time);
+        if (!sl.open) throw Object.assign(new Error('This date is not available. Please choose another.'), { user: true });
+        if (!x || x.off) throw Object.assign(new Error('This time was just booked. Please choose another time.'), { user: true });
+      } else if (mode === 'package') {
+        const d = await bookingSvc.dayLeft(lockedDb, tid, cfg, p, form.date, form.time);
+        if (!d.open || d.left <= 0) throw Object.assign(new Error('This date is not available. Please choose another.'), { user: true });
+      } else if (mode === 'stay') {
+        if (form.date < require('../util').dhakaToday()) throw Object.assign(new Error('This date is not available. Please choose another.'), { user: true });
+        const d = await bookingSvc.rangeLeft(lockedDb, tid, p, form.date, form.end);
+        if (d.left <= 0) throw Object.assign(new Error('Sorry, nothing is free for these dates.'), { user: true });
+      }
+      const n = (await c.query('SELECT count(*)::int n FROM orders WHERE tenant_id=$1', [tid])).rows[0].n;
+      const orderNo = String(100001 + n);
+      let customerId;
+      const ex = (await c.query('SELECT id FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, form.phone])).rows[0];
+      if (ex) {
+        customerId = ex.id;
+        await c.query(`UPDATE customers SET name=$1, address=COALESCE(NULLIF($2,''),address), email=COALESCE(NULLIF($3,''),email), order_count=order_count+1, total_spent=total_spent+$4, last_order_at=now() WHERE id=$5 AND tenant_id=$6`,
+          [form.name, form.address, form.email, q.subtotal, customerId, tid]);
+      } else {
+        customerId = (await c.query(`INSERT INTO customers(tenant_id,name,phone,email,address,order_count,total_spent,referral_code) VALUES ($1,$2,$3,$4,$5,1,$6,$7) RETURNING id`,
+          [tid, form.name, form.phone, form.email || null, form.address || '', q.subtotal, token(3).toUpperCase()])).rows[0].id;
+      }
+      const booking = {
+        item_id: p.id, item_name: p.name, item_name_bn: p.name_bn || null, mode, date: form.date || null, end: mode === 'stay' ? form.end : null, nights: mode === 'stay' ? nights : null,
+        time: form.time || null, time_label: timeLabel || null, batch: form.batch || null, qty: q.qty, unit: bk.unit || '', fields: fieldVals, budget: form.budget || null,
+        price: q.price, advance: q.advance, due: q.due, pay: form.pay, method: form.pay === 'advance' ? form.method : null, at_home: !!(cfg.at_home || bk.at_home), lang
+      };
+      const status = cfg.auto_confirm && mode !== 'inquiry' && (form.pay === 'later' || !q.advance) ? 'confirmed' : 'pending';
+      const o = (await c.query(`INSERT INTO orders(tenant_id,order_no,customer_id,name,phone,email,address,zone,note,subtotal,discount,delivery_charge,total,cost_total,
+          payment_method,payment_status,payment_trx,advance_paid,status,ip,user_agent,device_id,source,kind,booking,booking_date,booking_end,booking_time)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,'inside',$8,$9,0,0,$9,0,$10,'unpaid',$11,0,$12,$13,$14,$15,$16,'booking',$17,$18,$19,$20) RETURNING *`,
+      [tid, orderNo, customerId, form.name, form.phone, form.email || null, form.address || '-', form.note || null, q.subtotal, form.pay === 'advance' ? form.method : 'later', form.trx || null, status,
+        req.ip, String(req.get('user-agent') || '').slice(0, 250), req.deviceId || null, ((req.session.src || {})[tid]) || 'website', JSON.stringify(booking),
+        form.date || null, mode === 'stay' ? form.end : null, form.time || null])).rows[0];
+      await c.query('INSERT INTO order_items(tenant_id,order_id,product_id,variant_id,name,variant_name,price,cost,qty) VALUES ($1,$2,$3,NULL,$4,$5,$6,0,$7)',
+        [tid, o.id, p.id, p.name, [timeLabel, form.batch].filter(Boolean).join(' · ') || null, q.price * q.nights, q.qty]);
+      await c.query('UPDATE products SET sold_count = sold_count + 1 WHERE tenant_id=$1 AND id=$2', [tid, p.id]);
+      await c.query('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [tid, o.id, status, mode === 'inquiry' ? 'Request sent online' : 'Booked online', 'customer']);
+      return o;
+    });
+    analytics.event(tid, { orders: 1, revenue: Number(order.total) }, [['sold', String(p.id)]]);
+    req.session.myOrders = req.session.myOrders || [];
+    req.session.myOrders.push(order.id);
+    if ((S.order_sms || cfg.sms_on_booking) && req.ctx.features.sms && (req.tenant.sms_used || 0) < req.ctx.quotas.sms_credits) {
+      const when = [order.booking_date ? bookingSvc.ymd(order.booking_date) : '', order.booking.time_label || ''].filter(Boolean).join(' ');
+      sendSms(tid, order.phone, `${S.store_name}: booking #${order.order_no} received${when ? ' for ' + when : ''}. We will call you to confirm. Thank you!`).catch(() => {});
+    }
+    const secrets = decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [tid])).secrets);
+    if (req.ctx.features.pixel && S.pixel_id && secrets.capi_token) {
+      const ev = mode === 'inquiry' ? 'Lead' : mode === 'enroll' ? 'SubmitApplication' : 'Schedule';
+      capiEvent(S.pixel_id, secrets.capi_token, { eventName: ev, eventId: 'order-' + order.order_no, url: res.locals.pageUrl, ip: req.ip, ua: req.get('user-agent'),
+        phone: order.phone, email: order.email, value: order.total, contentIds: [p.id], testCode: S.capi_test_code }).catch(() => {});
+    }
+    res.go('/order/' + order.order_no + '/thanks');
+  } catch (e) {
+    if (e.user) return fail(e.message);
+    next(e);
+  }
+});
+
 // Demo stores: browsing works, but no orders or reviews are saved
 r.use((req, res, next) => {
-  if (req.tenant.is_demo && req.method === 'POST' && /^\/(checkout|product\/[^/]+\/review)/.test(req.path)) {
+  if (req.tenant.is_demo && req.method === 'POST' && /^\/(checkout|book\/|product\/[^/]+\/review)/.test(req.path)) {
     if (req.path === '/checkout/otp') return res.json({ ok: false, msg: 'Demo store: no SMS is sent.' });
     req.session.flash = { type: 'err', msg: req.t ? (res.locals.lang === 'bn' ? 'এটি একটি ডেমো স্টোর: অর্ডার নেওয়া হয় না।' : 'This is a demo store: orders are not placed.') : 'Demo store' };
     return res.redirect((res.locals.base || '') + (req.path.startsWith('/checkout') ? '/checkout' : '/'));

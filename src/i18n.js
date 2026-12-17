@@ -27,7 +27,23 @@ const D = {
     powered_by: 'Powered by', order_now: 'Order now', order_now_cod: 'Order now — Cash on delivery', off_limited: '{n}% OFF — limited time', offer_ends: 'Offer ends in', only_left_stock: 'Only {n} left in stock',
     original: '100% original', quality_checked: 'Quality checked before delivery', home_delivery: 'Home delivery', check_then_pay: 'Check, then pay', support: 'Support', call_anytime: 'Call us anytime',
     fill_form: 'Fill in the form. We will call you to confirm.', continue_delivery: 'Continue to delivery details →', coming_soon: 'Coming soon.', video: 'Video', status: 'Status', review_thanks: 'Thank you! Your review will appear after approval.',
-    coupon_applied: 'Coupon applied.', language: 'Language', pending: 'Pending', processing: 'Processing', cancelled: 'Cancelled', returned: 'Returned', unpaid: 'unpaid', paid: 'paid', partial: 'partial'
+    coupon_applied: 'Coupon applied.', language: 'Language', pending: 'Pending', processing: 'Processing', cancelled: 'Cancelled', returned: 'Returned', unpaid: 'unpaid', paid: 'paid', partial: 'partial',
+    // v2.0 services & bookings
+    all_services: 'All services', search_services: 'Search services…', track_booking: 'Check booking', our_services: 'Our services', popular_services: 'Popular packages',
+    how_it_works: 'How it works', step1: 'Choose a service', step1_d: 'Compare packages, prices and what is included.', step2: 'Pick a date', step2_d: 'See what is free and choose what suits you.',
+    step3: 'Confirm your booking', step3_d: 'Pay a small advance by bKash or Nagad, or pay later.', step4: 'We take care of the rest', step4_d: 'We call you to confirm every detail.',
+    gallery: 'Our work', whats_included: "What's included", duration: 'Duration', minutes: '{n} min', hours: '{n} hours', price_on_request: 'Price on request', from_price: 'From {p}',
+    book_now: 'Book now', book_this: 'Book this', booking_details: 'Booking details', choose_date: 'Choose a date', choose_time: 'Choose a time', choose_batch: 'Choose a batch',
+    checkin: 'Check-in', checkout_date: 'Check-out', nights: '{n} night(s)', guests: 'Number of guests', your_details: 'Your details', venue_address: 'Venue / address',
+    service_address: 'Address for the service', message: 'Message', tell_us: 'Tell us what you need', preferred_date: 'Preferred date (optional)', budget_opt: 'Budget (optional)',
+    no_slots: 'No free time on this day. Please choose another date.', closed_day: 'We are closed on this day. Please choose another date.', fully_booked: 'Fully booked on this date. Please choose another.',
+    slots_left: '{n} left', pay_advance: 'Pay advance now', pay_later: 'Pay later / at the venue', advance_required: 'Advance to confirm', due_later: 'Pay later',
+    send_advance: 'Send {a} by {m} to {n}, then enter the TrxID.', confirm_booking: 'Confirm booking', send_request: 'Send request', booking_note: 'We will call you to confirm.',
+    booking_placed: 'Your booking {o} has been received. We will call {p} to confirm.', request_placed: 'Your request {o} has been sent. We will contact {p} soon.',
+    requested: 'Requested', booked: 'Booked', completed: 'Completed', no_show: 'No-show', booking_number: 'Booking number', your_booking: 'Your booking',
+    free_service: 'Free', easy_booking: 'Easy online booking', easy_booking_d: 'Book in under a minute', trusted_pros: 'Trusted professionals', trusted_pros_d: 'Experienced and verified',
+    quick_confirm: 'Quick confirmation', quick_confirm_d: 'We call you the same day', secure_pay: 'Pay by bKash or Nagad', secure_pay_d: 'Small advance, rest later', at_home: 'We come to you',
+    view_details: 'View details', back_to_services: 'All services', date: 'Date', time: 'Time', batch: 'Batch', any_questions: 'Questions? Call us', loading: 'Loading…'
   },
   bn: {
     search: 'পণ্য খুঁজুন…', all_products: 'সব পণ্য', track_order: 'অর্ডার ট্র্যাক', account: 'অ্যাকাউন্ট', my_account: 'আমার অ্যাকাউন্ট', cart: 'কার্ট', home: 'হোম', shop: 'শপ',
@@ -56,7 +72,22 @@ const D = {
     powered_by: 'চালিত', order_now: 'এখনই অর্ডার করুন', order_now_cod: 'এখনই অর্ডার করুন — ক্যাশ অন ডেলিভারি', off_limited: '{n}% ছাড় — সীমিত সময়', offer_ends: 'অফার শেষ হবে', only_left_stock: 'স্টকে মাত্র {n}টি',
     original: '১০০% অরিজিনাল', quality_checked: 'ডেলিভারির আগে মান যাচাই', home_delivery: 'হোম ডেলিভারি', check_then_pay: 'দেখে টাকা দিন', support: 'সাপোর্ট', call_anytime: 'যেকোনো সময় কল করুন',
     fill_form: 'ফর্মটি পূরণ করুন। কনফার্ম করতে আমরা কল করবো।', continue_delivery: 'ডেলিভারির তথ্য দিন →', coming_soon: 'শীঘ্রই আসছে।', video: 'ভিডিও', status: 'অবস্থা', review_thanks: 'ধন্যবাদ! অনুমোদনের পর আপনার রিভিউ দেখা যাবে।',
-    coupon_applied: 'কুপন যোগ হয়েছে।', language: 'ভাষা', pending: 'অপেক্ষমাণ', processing: 'প্রস্তুত হচ্ছে', cancelled: 'বাতিল', returned: 'ফেরত', unpaid: 'বাকি', paid: 'পরিশোধিত', partial: 'আংশিক'
+    coupon_applied: 'কুপন যোগ হয়েছে।', language: 'ভাষা', pending: 'অপেক্ষমাণ', processing: 'প্রস্তুত হচ্ছে', cancelled: 'বাতিল', returned: 'ফেরত', unpaid: 'বাকি', paid: 'পরিশোধিত', partial: 'আংশিক',
+    all_services: 'সব সার্ভিস', search_services: 'সার্ভিস খুঁজুন…', track_booking: 'বুকিং দেখুন', our_services: 'আমাদের সার্ভিস', popular_services: 'জনপ্রিয় প্যাকেজ',
+    how_it_works: 'যেভাবে বুক করবেন', step1: 'সার্ভিস বাছাই করুন', step1_d: 'প্যাকেজ, দাম ও কী কী থাকছে মিলিয়ে দেখুন।', step2: 'তারিখ বাছাই করুন', step2_d: 'কোন দিন খালি আছে দেখে সুবিধামতো বেছে নিন।',
+    step3: 'বুকিং কনফার্ম করুন', step3_d: 'বিকাশ বা নগদে অল্প অগ্রিম দিন, অথবা পরে পেমেন্ট করুন।', step4: 'বাকিটা আমাদের দায়িত্ব', step4_d: 'সব বিস্তারিত কনফার্ম করতে আমরা কল করবো।',
+    gallery: 'আমাদের কাজ', whats_included: 'যা যা থাকছে', duration: 'সময়', minutes: '{n} মিনিট', hours: '{n} ঘণ্টা', price_on_request: 'দাম জানতে যোগাযোগ করুন', from_price: '{p} থেকে শুরু',
+    book_now: 'বুক করুন', book_this: 'এটি বুক করুন', booking_details: 'বুকিংয়ের তথ্য', choose_date: 'তারিখ বাছাই করুন', choose_time: 'সময় বাছাই করুন', choose_batch: 'ব্যাচ বাছাই করুন',
+    checkin: 'চেক-ইন', checkout_date: 'চেক-আউট', nights: '{n} রাত', guests: 'অতিথির সংখ্যা', your_details: 'আপনার তথ্য', venue_address: 'ভেন্যু / ঠিকানা',
+    service_address: 'সার্ভিসের ঠিকানা', message: 'মেসেজ', tell_us: 'আপনার কী প্রয়োজন লিখুন', preferred_date: 'পছন্দের তারিখ (ঐচ্ছিক)', budget_opt: 'বাজেট (ঐচ্ছিক)',
+    no_slots: 'এই দিনে কোনো সময় খালি নেই। অন্য তারিখ বাছাই করুন।', closed_day: 'এই দিনে আমরা বন্ধ। অন্য তারিখ বাছাই করুন।', fully_booked: 'এই তারিখে বুকিং পূর্ণ। অন্য তারিখ বাছাই করুন।',
+    slots_left: '{n}টি খালি', pay_advance: 'এখন অগ্রিম দিন', pay_later: 'পরে / ভেন্যুতে পেমেন্ট', advance_required: 'কনফার্ম করতে অগ্রিম', due_later: 'পরে দেবেন',
+    send_advance: '{m} এ {n} নম্বরে {a} পাঠিয়ে TrxID দিন।', confirm_booking: 'বুকিং কনফার্ম করুন', send_request: 'অনুরোধ পাঠান', booking_note: 'কনফার্ম করতে আমরা কল করবো।',
+    booking_placed: 'আপনার বুকিং {o} পেয়েছি। কনফার্ম করতে {p} নম্বরে কল করবো।', request_placed: 'আপনার অনুরোধ {o} পাঠানো হয়েছে। শিগগিরই {p} নম্বরে যোগাযোগ করবো।',
+    requested: 'অনুরোধ হয়েছে', booked: 'বুক হয়েছে', completed: 'সম্পন্ন', no_show: 'আসেননি', booking_number: 'বুকিং নম্বর', your_booking: 'আপনার বুকিং',
+    free_service: 'ফ্রি', easy_booking: 'সহজ অনলাইন বুকিং', easy_booking_d: 'এক মিনিটেই বুক করুন', trusted_pros: 'বিশ্বস্ত প্রফেশনাল', trusted_pros_d: 'অভিজ্ঞ ও যাচাইকৃত',
+    quick_confirm: 'দ্রুত কনফার্মেশন', quick_confirm_d: 'একই দিনে কল করে কনফার্ম', secure_pay: 'বিকাশ বা নগদে পেমেন্ট', secure_pay_d: 'অল্প অগ্রিম, বাকিটা পরে', at_home: 'আমরা আপনার কাছে আসি',
+    view_details: 'বিস্তারিত দেখুন', back_to_services: 'সব সার্ভিস', date: 'তারিখ', time: 'সময়', batch: 'ব্যাচ', any_questions: 'প্রশ্ন আছে? কল করুন', loading: 'লোড হচ্ছে…'
   }
 };
 // Checkout / account messages in Bangla (keyed by the English text)
@@ -75,6 +106,11 @@ const MSG_BN = {
   'Coupon not found.': 'কুপনটি পাওয়া যায়নি।', 'This coupon is not active yet.': 'এই কুপনটি এখনো চালু হয়নি।', 'This coupon has expired.': 'এই কুপনের মেয়াদ শেষ।',
   'This coupon has reached its limit.': 'এই কুপনের ব্যবহার সীমা শেষ।', 'You have already used this coupon.': 'আপনি এই কুপনটি আগেই ব্যবহার করেছেন।',
   'A product in your cart is no longer available.': 'আপনার কার্টের একটি পণ্য আর পাওয়া যাচ্ছে না।',
+  'Please choose a date.': 'একটি তারিখ বাছাই করুন।', 'Please choose a time.': 'একটি সময় বাছাই করুন।', 'Please choose a batch.': 'একটি ব্যাচ বাছাই করুন।',
+  'Please choose your check-in and check-out dates.': 'চেক-ইন ও চেক-আউটের তারিখ বাছাই করুন।', 'This date is not available. Please choose another.': 'এই তারিখ খালি নেই। অন্য তারিখ বাছাই করুন।',
+  'This time was just booked. Please choose another time.': 'এই সময়টি এইমাত্র বুক হয়ে গেছে। অন্য সময় বাছাই করুন।', 'Sorry, nothing is free for these dates.': 'দুঃখিত, এই তারিখগুলোতে খালি নেই।',
+  'Please enter the address for the service.': 'সার্ভিসের ঠিকানা লিখুন।', 'Please tell us a little about what you need.': 'আপনার কী প্রয়োজন একটু লিখুন।',
+  'Please fill in: ': 'পূরণ করুন: ', 'Enter the TrxID of your advance payment.': 'অগ্রিম পেমেন্টের TrxID দিন।', 'Minimum quantity is ': 'সর্বনিম্ন পরিমাণ ',
   'Enter a valid mobile number.': 'সঠিক মোবাইল নম্বর দিন।', 'Wrong or expired code.': 'ভুল বা মেয়াদোত্তীর্ণ কোড।'
 };
 const msg = (lang, text) => (lang === 'bn' && MSG_BN[text] ? MSG_BN[text] : text);

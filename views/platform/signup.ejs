@@ -1,12 +1,28 @@
 <%- include('_head') %>
 <section style="background:#faf7ff;padding:40px 0 70px"><div class="wrap">
-<form class="form" method="post" action="/signup" style="max-width:760px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+<form class="form" method="post" action="/signup" style="max-width:980px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
-  <h1 style="font-size:32px">Create your store</h1>
+  <h1 style="font-size:32px">Create your website</h1>
   <p class="muted">Takes less than 5 minutes. <%= ps.allow_trial!=='0' && ps.trial_days>0 ? 'Start with a '+ps.trial_days+'-day free trial, or pay now and go live.' : 'Pay by bKash, Nagad, Rocket, Upay or bank.' %></p>
   <% if (error) { %><div class="err"><%= error %></div><% } %>
-  <label>Store name</label><input name="storeName" required value="<%= form.storeName||'' %>" id="storeName" placeholder="e.g. Glow Beauty BD">
-  <label>Store address</label>
+  <% const sel = themes.find(t=>t.key===form.theme) || themes[0]; const kind0 = sel.kind || 'shop'; %>
+  <div class="su-step"><span>1</span><div><b>What kind of website do you need?</b><small>Pick the type, then a design. You can change the design any time.</small></div></div>
+  <div class="kindpick">
+    <label><input type="radio" name="kind" value="shop" <%= kind0==='shop'?'checked':'' %>><span><i class="ico i-shopping-bag"></i><b>Online shop</b><small>Sell products · cart & checkout · cash on delivery · courier booking</small></span></label>
+    <label><input type="radio" name="kind" value="service" <%= kind0==='service'?'checked':'' %>><span><i class="ico i-calendar-check"></i><b>Service & booking website</b><small>Photographers, salons, doctors, coaching, resorts, agencies… · online booking · no courier needed</small></span></label>
+  </div>
+  <div class="catchips" id="catChips"><button type="button" data-c="" class="on">All</button><% categories.forEach(c=>{ %><button type="button" data-c="<%= c.key %>" data-k="<%= c.kind %>"><%= c.name %></button><% }) %></div>
+  <div class="tpick" id="tpick"><% themes.forEach((t)=>{ %><label data-cat="<%= t.category %>" data-k="<%= t.kind||'shop' %>" data-name="<%= t.name %>" data-catname="<%= t.categoryName %>" data-cover="<%= t.cover %>" data-mode="<%= t.mode||'' %>"><input type="radio" name="theme" value="<%= t.key %>" <%= sel.key===t.key?'checked':'' %>><span class="tc" style="background-image:linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,0) 60%),url('<%= t.cover %>');background-color:<%= t.colors.primary %>"><em><%= t.categoryName %></em><b><%= t.name %></b></span><a href="/preview/<%= t.key %>" target="_blank" rel="noopener">Preview ↗</a></label><% }) %></div>
+  <div class="chosen" id="chosen" aria-live="polite">
+    <div class="ci" id="chImg" style="background-image:url('<%= sel.cover %>')"></div>
+    <div><small>Your design</small><b id="chName"><%= sel.name %></b><span class="muted" id="chCat"><%= sel.categoryName %></span>
+      <ul class="feat" data-for="shop"><li>Cart, checkout & cash on delivery</li><li>Book parcels with 14 couriers</li><li>Fake-order protection</li><li>Meta Pixel + Conversions API, GA4, TikTok</li><li>Your own domain with free SSL</li></ul>
+      <ul class="feat" data-for="service"><li>Online booking with free dates & times</li><li>Advance payment by bKash / Nagad</li><li>Booking calendar & reminders</li><li>Meta Pixel + Conversions API, GA4, TikTok</li><li>Your own domain with free SSL</li></ul>
+      <a class="muted" id="chPrev" href="/preview/<%= sel.key %>" target="_blank" rel="noopener" style="text-decoration:underline">See this design live ↗</a></div>
+  </div>
+  <div class="su-step"><span>2</span><div><b>Your business details</b></div></div>
+  <label>Business / store name</label><input name="storeName" required value="<%= form.storeName||'' %>" id="storeName" placeholder="e.g. Glow Beauty BD">
+  <label>Website address</label>
   <div class="slug"><input name="slug" id="slug" value="<%= form.slug||'' %>" placeholder="glowbeauty" pattern="[a-z0-9-]{3,40}"><span>.<%= config.platformDomain %></span></div>
   <div id="slugMsg" class="muted" style="font-size:13px;margin-top:4px">Lowercase letters, numbers and dashes.</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -15,8 +31,9 @@
   </div>
   <label>Email</label><input name="email" type="email" required value="<%= form.email||'' %>">
   <label>Password</label><input name="password" type="password" required minlength="8" placeholder="8+ characters, letters and numbers">
-  <label>Store language <span class="muted" style="font-weight:400">(you can change it later)</span></label>
+  <label>Website language <span class="muted" style="font-weight:400">(you can change it later)</span></label>
   <div class="planpick" style="grid-template-columns:1fr 1fr 1fr"><% [['en','English'],['bn','বাংলা'],['both','English + বাংলা']].forEach(([k,l])=>{ %><label><input type="radio" name="langMode" value="<%= k %>" <%= (form.langMode||'both')===k?'checked':'' %>> <b><%= l %></b></label><% }) %></div>
+  <div class="su-step"><span>3</span><div><b>Plan & start</b></div></div>
   <label>Plan</label>
   <div class="planpick"><% plans.forEach(p=>{ const tdx = ps.allow_trial==='0' ? 0 : (p.trial_days!=null?p.trial_days:Number(ps.trial_days)); %><label><input type="radio" name="plan" value="<%= p.code %>" data-single="<%= p.single_product?1:0 %>" data-trial="<%= tdx %>" <%= form.plan===p.code?'checked':'' %> required> <b><%= p.name %></b> — <%= periodsOf(p).map(x=>'৳'+x.price.toLocaleString('en-IN')+'/'+x.label.toLowerCase()).join(' · ') %><% const td=p.trial_days!=null?p.trial_days:Number(ps.trial_days); if (td>0) { %> · <%= td %>-day trial<% } %><div class="muted" style="font-size:13px"><%= p.single_product?'1 product landing page':'Full store, up to '+p.max_products+' products' %></div></label><% }) %></div>
   <div id="startPick"><label>How do you want to start?</label>
@@ -27,17 +44,25 @@
   <div id="landingPick"><label>Landing page design <span class="muted" style="font-weight:400">(single product plan — you can change it later)</span></label>
   <div class="ldpick"><% Object.entries(designs).forEach(([k,l])=>{ %><label><input type="radio" name="landing" value="<%= k %>" <%= (form.landing||'bold')===k?'checked':'' %>><img src="/public/img/landing-<%= k %>.png" alt="" loading="lazy"><b><%= l.split(' — ')[0] %></b></label><% }) %></div>
   <p class="muted" style="font-size:13px">See them live: <a href="/demo" target="_blank" style="text-decoration:underline">demo landing pages</a>. The theme below sets the colors and fonts.</p></div>
-  <label>Choose a theme <span class="muted" style="font-weight:400">(you can change it later)</span></label>
-  <select id="themeCat" style="margin-bottom:10px"><option value="">All categories</option><% categories.forEach(c=>{ %><option value="<%= c.key %>"><%= c.name %></option><% }) %></select>
-  <div class="pick"><% themes.forEach((t,i)=>{ %><label data-cat="<%= t.category %>"><input type="radio" name="theme" value="<%= t.key %>" <%= (form.theme===t.key || (!form.theme && i===0))?'checked':'' %>><div class="s" style="background:linear-gradient(135deg,<%= t.colors.primary %>,<%= t.colors.accent %>)"><%= t.name %></div></label><% }) %></div>
-  <button class="btn block lg" id="signupBtn" style="margin-top:22px">Create my store</button>
+  <button class="btn block lg" id="signupBtn" style="margin-top:22px">Create my website</button>
   <p class="muted" style="font-size:13px;text-align:center">By signing up you agree to our <a href="/terms" style="text-decoration:underline">terms</a>. Already have a store? <a href="/login" style="text-decoration:underline">Log in</a></p>
 </form></div></section>
-<script nonce="<%= nonce %>">(function(){var lp=document.getElementById('landingPick'),ot=document.getElementById('optTrial'),td=document.getElementById('trialDays'),sb=document.getElementById('signupBtn');function upd(){var c=document.querySelector('input[name=plan]:checked');lp.style.display=c&&c.dataset.single==='1'?'':'none';var d=c?+c.dataset.trial:0;ot.style.display=d>0?'':'none';td.textContent=d>0?'('+d+' days)':'';var tr=document.querySelector('input[name=start][value=trial]'),pa=document.querySelector('input[name=start][value=pay]');var op=document.getElementById('optPay');op.style.display=(op.dataset.off==='1'&&d>0)?'none':'';if(op.style.display==='none')tr.checked=true;if(d<=0)pa.checked=true;var p=document.querySelector('input[name=start]:checked');sb.textContent=p&&p.value==='pay'?'Create store & go to payment':'Create my store'}document.querySelectorAll('input[name=plan],input[name=start]').forEach(function(r){r.addEventListener('change',upd)});upd()})();
+<script nonce="<%= nonce %>">(function(){var lp=document.getElementById('landingPick'),ot=document.getElementById('optTrial'),td=document.getElementById('trialDays'),sb=document.getElementById('signupBtn');function upd(){var c=document.querySelector('input[name=plan]:checked');lp.style.display=c&&c.dataset.single==='1'?'':'none';var d=c?+c.dataset.trial:0;ot.style.display=d>0?'':'none';td.textContent=d>0?'('+d+' days)':'';var tr=document.querySelector('input[name=start][value=trial]'),pa=document.querySelector('input[name=start][value=pay]');var op=document.getElementById('optPay');op.style.display=(op.dataset.off==='1'&&d>0)?'none':'';if(op.style.display==='none')tr.checked=true;if(d<=0)pa.checked=true;var p=document.querySelector('input[name=start]:checked');sb.textContent=p&&p.value==='pay'?'Create website & go to payment':'Create my website'}document.querySelectorAll('input[name=plan],input[name=start]').forEach(function(r){r.addEventListener('change',upd)});upd()})();
 
 (function(){var n=document.getElementById('storeName'),s=document.getElementById('slug'),m=document.getElementById('slugMsg'),touched=!!s.value,t;
 function check(){clearTimeout(t);t=setTimeout(function(){if(!s.value)return;fetch('/api/slug?s='+encodeURIComponent(s.value)).then(function(r){return r.json()}).then(function(d){s.value=d.slug;m.textContent=d.available?d.slug+'.<%= config.platformDomain %> is available':'Not available, try another';m.style.color=d.available?'#16a34a':'#dc2626'})},300)}
 n.addEventListener('input',function(){if(!touched){s.value=n.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');check()}});s.addEventListener('input',function(){touched=true;check()});
-document.getElementById('themeCat').addEventListener('change',function(e){var v=e.target.value;document.querySelectorAll('.pick label').forEach(function(l){l.style.display=!v||l.dataset.cat===v?'':'none'})});})();
+})();
+(function(){var cat='',chips=document.querySelectorAll('#catChips button'),cards=document.querySelectorAll('#tpick label');
+function kind(){var k=document.querySelector('input[name=kind]:checked');return k?k.value:'shop'}
+function filter(){var k=kind();chips.forEach(function(b){b.style.display=!b.dataset.k||b.dataset.k===k?'':'none';b.classList.toggle('on',b.dataset.c===cat)});
+ var first=null;cards.forEach(function(l){var ok=l.dataset.k===k&&(!cat||l.dataset.cat===cat);l.style.display=ok?'':'none';if(ok&&!first)first=l});
+ var cur=document.querySelector('#tpick input:checked');if(!cur||cur.closest('label').style.display==='none'){if(first){first.querySelector('input').checked=true}}show()}
+function show(){var c=document.querySelector('#tpick input:checked');if(!c)return;var l=c.closest('label');document.getElementById('chName').textContent=l.dataset.name;document.getElementById('chCat').textContent=l.dataset.catname;document.getElementById('chImg').style.backgroundImage="url('"+l.dataset.cover+"')";document.getElementById('chPrev').href='/preview/'+c.value;document.querySelectorAll('#chosen .feat').forEach(function(u){u.style.display=u.dataset.for===l.dataset.k?'':'none'})}
+document.querySelectorAll('input[name=kind]').forEach(function(r){r.addEventListener('change',function(){cat='';filter()})});
+chips.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.c;filter()})});
+document.querySelectorAll('#tpick input').forEach(function(r){r.addEventListener('change',show)});
+var c0=document.querySelector('#tpick input:checked');if(c0){var l0=c0.closest('label');cat='';}filter();
+if(c0){c0.checked=true;show()}})();
 </script>
 <%- include('_foot') %>

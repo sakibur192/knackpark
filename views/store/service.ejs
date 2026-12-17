@@ -1,0 +1,154 @@
+<%- include('_head', { ogType: 'product', ogImage: (p.images||[])[0] ? (pageUrl.split('/').slice(0,3).join('/') + p.images[0]) : null, metaDesc: L(p,'short_desc') }) %>
+<%
+  const BN = lang==='bn', bk = p.booking||{}, C = cfg;
+  const imgs = (p.images&&p.images.length) ? p.images : [pimg(p)];
+  const unit = unitOf(p, lang), fp = finalPrice(p), off = offPct(p);
+  const incl = (BN && (bk.includes_bn||[]).length ? bk.includes_bn : bk.includes) || [];
+  const free = !bk.por && Number(p.price) === 0 && mode !== 'inquiry';
+  const ML = BN ? ({package:'বুক করুন',appointment:'অ্যাপয়েন্টমেন্ট নিন',stay:'বুকিং দিন',enroll:'ভর্তি হোন',inquiry:'কোটেশন নিন'})[mode] : ({package:'Book now',appointment:'Book an appointment',stay:'Check availability',enroll:'Enroll now',inquiry:'Get a quote'})[mode];
+  const lbl = (en, bn) => (BN ? (bn || en) : en);
+  const dateLabel = lbl(C.date_label, C.date_label_bn) || t('choose_date');
+  const qtyLabel = lbl(C.qty_label, C.qty_label_bn) || (bk.unit==='person' ? t('guests') : t('quantity'));
+  const needAddr = C.ask_address || C.at_home || bk.at_home;
+  const times = (C.time_options||[]), timesBn = (C.time_options_bn||[]);
+  const minutes = Number(bk.minutes)||0;
+  const priceHtml = bk.por || (mode==='inquiry' && !Number(p.price)) ? t('price_on_request') : free ? t('free_service') : (bk.unit==='from' ? t('from_price',{p:money(fp)}) : money(fp));
+  const F = form || {};
+  const pickDates = (() => { const out=[]; const wk=BN?['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; const mo=BN?['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলা','আগ','সেপ্টে','অক্টো','নভে','ডিসে']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; for (let i=0;i<45 && out.length<14;i++){ const d=new Date(new Date(today+'T00:00:00Z').getTime()+i*86400000); const s=d.toISOString().slice(0,10); if (!(C.days||[]).includes(d.getUTCDay()) || (C.closed_dates||[]).includes(s)) continue; out.push({s, wd: i===0 ? (BN?'আজ':'Today') : i===1 ? (BN?'আগামীকাল':'Tomorrow') : wk[d.getUTCDay()], dd: num(d.getUTCDate()), mo: mo[d.getUTCMonth()]}); } return out; })();
+%>
+<div class="wrap">
+  <div class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <a href="<%= base %>/shop"><%= t('all_services') %></a> / <% if (cat) { %><a href="<%= base %>/category/<%= cat.slug %>"><%= L(cat,'name') %></a> / <% } %><%= L(p,'name') %></div>
+  <div class="svc-page">
+    <div class="svc-main">
+      <div class="svc-gallery">
+        <div class="main"><img id="mainImg" src="<%= imgs[0] %>" <% if (srcset(imgs[0])) { %>srcset="<%= srcset(imgs[0]) %>" sizes="(max-width:900px) 100vw, 720px"<% } %> alt="<%= L(p,'name') %>" fetchpriority="high"></div>
+        <% if (imgs.length>1) { %><div class="thumbs"><% imgs.forEach((u,i)=>{ %><img src="<%= srcset(u) ? u.replace(/\.webp$/,'-400.webp') : u %>" data-full="<%= u %>" class="<%= i===0?'on':'' %>" data-thumb alt="" loading="lazy"><% }) %></div><% } %>
+        <%- include('_videos', { vids: p.videos||[] }) %>
+      </div>
+      <div class="svc-head">
+        <% if (cat) { %><a class="svc-eyebrow" href="<%= base %>/category/<%= cat.slug %>"><%= L(cat,'name') %></a><% } %>
+        <h1><%= L(p,'name') %></h1>
+        <% if (reviews.length) { %><div class="svc-rating"><%- stars(avg) %> <a href="#reviews" class="muted"><%= num(reviews.length) %> <%= t('reviews') %></a></div><% } %>
+        <% if (L(p,'short_desc')) { %><p class="svc-lead"><%= L(p,'short_desc') %></p><% } %>
+        <div class="svc-facts">
+          <% if (minutes) { %><span><i class="ico i-clock"></i> <%= minutes>=60 && minutes%30===0 ? t('hours',{n: (minutes/60)}) : t('minutes',{n:minutes}) %></span><% } %>
+          <% if (unit) { %><span><i class="ico i-tag"></i> <%= unit %></span><% } %>
+          <% if (bk.at_home || C.at_home) { %><span><i class="ico i-map-pin"></i> <%= t('at_home') %></span><% } %>
+          <% if (mode==='enroll' && (bk.batches||[]).length) { %><span><i class="ico i-calendar-days"></i> <%= num((bk.batches||[]).length) %> <%= t('batch') %></span><% } %>
+        </div>
+      </div>
+      <% if (incl.length) { %>
+      <section class="svc-incl">
+        <h2><%= t('whats_included') %></h2>
+        <ul><% incl.forEach(x=>{ %><li><i class="ico i-check"></i><span><%= x %></span></li><% }) %></ul>
+      </section>
+      <% } %>
+      <% if (L(p,'description')) { %><section class="svc-desc desc"><%- L(p,'description') %></section><% } %>
+    </div>
+
+    <aside class="svc-book" id="book">
+      <form method="post" action="<%= base %>/book/<%= p.slug %>" id="bookForm" novalidate <%= locals.isPreview ? 'data-preview=1' : '' %> data-mode="<%= mode %>" data-item="<%= p.id %>" data-price="<%= bk.por ? 0 : fp %>"
+        data-adv-type="<%= C.advance_type %>" data-adv="<%= Number(C.advance_value)||0 %>" data-qty="<%= bk.qty?1:0 %>" data-min-qty="<%= Number(bk.min_qty)||1 %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="svc-price">
+          <div><b><%= priceHtml %></b><% if (off && !bk.por) { %> <s><%= money(p.price) %></s><% } %></div>
+          <% if (unit && bk.unit!=='from' && !bk.por && !free) { %><small><%= unit %></small><% } %>
+        </div>
+        <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+
+        <% if (mode==='appointment') { %>
+          <div class="bk-step"><span class="bk-n">1</span><%= dateLabel %></div>
+          <div class="bk-dates" role="radiogroup"><% pickDates.forEach((d,i)=>{ %><label class="bk-date"><input type="radio" name="date" value="<%= d.s %>" <%= (F.date===d.s || (!F.date && i===0))?'checked':'' %>><span><small><%= d.wd %></small><b><%= d.dd %></b><small><%= d.mo %></small></span></label><% }) %></div>
+          <input type="date" class="bk-other" min="<%= today %>" aria-label="<%= dateLabel %>" data-other-date>
+          <div class="bk-step"><span class="bk-n">2</span><%= t('choose_time') %></div>
+          <div class="bk-slots" data-slots><span class="muted"><%= t('loading') %></span></div>
+          <input type="hidden" name="time" value="<%= F.time||'' %>" data-time>
+        <% } else if (mode==='stay') { %>
+          <div class="bk-step"><span class="bk-n">1</span><%= t('checkin') %> → <%= t('checkout_date') %></div>
+          <div class="svc-row2"><div><label><%= t('checkin') %></label><input type="date" name="date" min="<%= today %>" value="<%= F.date||'' %>" required data-in></div><div><label><%= t('checkout_date') %></label><input type="date" name="end" min="<%= today %>" value="<%= F.end||'' %>" required data-out></div></div>
+          <% if (C.checkin || C.checkout) { %><p class="muted bk-hint"><%= C.checkin ? t('checkin')+': '+C.checkin : '' %><%= C.checkin && C.checkout ? ' · ' : '' %><%= C.checkout ? t('checkout_date')+': '+C.checkout : '' %></p><% } %>
+          <% if (times.length) { %><div class="bk-chips"><% times.forEach((x,i)=>{ %><label class="bk-chip"><input type="radio" name="time" value="<%= x %>" <%= F.time===x?'checked':'' %>><span><%= BN && timesBn[i] ? timesBn[i] : x %></span></label><% }) %></div><% } %>
+        <% } else if (mode==='enroll') { const bs=(bk.batches||[]).filter(Boolean); if (bs.length) { %>
+          <div class="bk-step"><span class="bk-n">1</span><%= t('choose_batch') %></div>
+          <div class="bk-batches"><% bs.forEach((x,i)=>{ %><label class="bk-batch"><input type="radio" name="batch" value="<%= x %>" <%= (F.batch===x || (!F.batch && i===0))?'checked':'' %>><span><i class="ico i-calendar-days"></i><%= x %></span></label><% }) %></div>
+        <% } } else if (mode==='inquiry') { %>
+          <div class="bk-step"><span class="bk-n">1</span><%= t('tell_us') %></div>
+          <textarea name="note" rows="4" required placeholder="<%= t('tell_us') %>"><%= F.note||'' %></textarea>
+          <div class="svc-row2"><div><label><%= t('preferred_date') %></label><input type="date" name="date" min="<%= today %>" value="<%= F.date||'' %>"></div><div><label><%= t('budget_opt') %></label><input name="budget" value="<%= F.budget||'' %>" inputmode="numeric"></div></div>
+        <% } else { %>
+          <div class="bk-step"><span class="bk-n">1</span><%= dateLabel %></div>
+          <input type="date" name="date" min="<%= today %>" value="<%= F.date||'' %>" required data-pkg-date>
+          <% if (times.length) { %><div class="bk-chips"><% times.forEach((x,i)=>{ %><label class="bk-chip"><input type="radio" name="time" value="<%= x %>" <%= F.time===x?'checked':'' %>><span><%= BN && timesBn[i] ? timesBn[i] : x %></span></label><% }) %></div><% } %>
+        <% } %>
+        <div class="bk-avail" data-avail aria-live="polite"></div>
+
+        <% if (bk.qty) { %><label><%= qtyLabel %></label><div class="qty bk-qty"><button type="button" data-q="-1" aria-label="−">−</button><input name="qty" value="<%= F.qty||Number(bk.min_qty)||1 %>" inputmode="numeric"><button type="button" data-q="1" aria-label="+">+</button></div><% } %>
+
+        <div class="bk-step"><span class="bk-n"><%= mode==='inquiry' ? 2 : mode==='appointment' ? 3 : 2 %></span><%= t('your_details') %></div>
+        <div class="svc-row2"><input name="name" placeholder="<%= t('full_name') %>" value="<%= F.name||'' %>" required autocomplete="name"><input name="phone" placeholder="<%= t('mobile') %>" value="<%= F.phone||'' %>" required inputmode="tel" autocomplete="tel"></div>
+        <% if (C.ask_email || mode==='inquiry') { %><input name="email" type="email" placeholder="<%= t('email_opt') %>" value="<%= F.email||'' %>" autocomplete="email" style="margin-top:10px"><% } %>
+        <% if (needAddr) { %><textarea name="address" rows="2" placeholder="<%= mode==='package' ? t('venue_address') : t('service_address') %>" required style="margin-top:10px"><%= F.address||'' %></textarea><% } %>
+        <% (C.fields||[]).filter(f=>f&&f.label).forEach((f,i)=>{ const fl=BN&&f.label_bn?f.label_bn:f.label; const v=(F.fields||[])[i]||''; %>
+          <label><%= fl %><%= f.required?' *':'' %></label>
+          <% if (f.type==='select') { %><select name="field" <%= f.required?'required':'' %>><option value=""></option><% String(f.options||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(o=>{ %><option <%= v===o?'selected':'' %>><%= o %></option><% }) %></select>
+          <% } else if (f.type==='textarea') { %><textarea name="field" rows="2" <%= f.required?'required':'' %>><%= v %></textarea>
+          <% } else { %><input name="field" type="<%= ['number','date'].includes(f.type)?f.type:'text' %>" value="<%= v %>" <%= f.required?'required':'' %>><% } %>
+        <% }) %>
+        <% if (mode!=='inquiry') { %><textarea name="note" rows="2" placeholder="<%= lbl(C.note_label, C.note_label_bn) || t('note_opt') %>" style="margin-top:10px"><%= F.note||'' %></textarea><% } %>
+
+        <% if (mode!=='inquiry' && !bk.por && Number(fp)>0) { %>
+        <div class="bk-sum" data-sum>
+          <div><span data-sum-line><%= money(fp) %></span><b data-total><%= money(qt.subtotal) %></b></div>
+          <div data-adv-row <%= qt.advance>0?'':'hidden' %>><span><%= t('advance_required') %></span><b data-advance><%= money(qt.advance) %></b></div>
+          <div data-due-row <%= qt.advance>0?'':'hidden' %>><span><%= t('due_later') %></span><b data-due><%= money(qt.due) %></b></div>
+        </div>
+        <% if (pays.length && Number(C.advance_value)>0) { %>
+        <div class="bk-pay" data-pay>
+          <% if (C.pay_later !== false) { %>
+          <label class="bk-opt"><input type="radio" name="pay" value="advance" <%= F.pay!=='later'?'checked':'' %>><span><b><%= t('pay_advance') %></b></span></label>
+          <label class="bk-opt"><input type="radio" name="pay" value="later" <%= F.pay==='later'?'checked':'' %>><span><b><%= t('pay_later') %></b></span></label>
+          <% } else { %><input type="hidden" name="pay" value="advance"><% } %>
+          <div class="bk-trx" data-trx>
+            <div class="bk-methods"><% pays.forEach((m,i)=>{ %><label class="bk-chip"><input type="radio" name="method" value="<%= m.k %>" data-no="<%= m.no %>" data-name="<%= BN?m.bn:m.n %>" <%= (F.method===m.k || (!F.method && i===0))?'checked':'' %>><span><%= BN?m.bn:m.n %></span></label><% }) %></div>
+            <p class="bk-hint" data-pay-note></p>
+            <input name="trx" placeholder="<%= t('trx') %>" value="<%= F.trx||'' %>" autocomplete="off">
+          </div>
+        </div>
+        <% } %>
+        <% } %>
+        <button class="btn lg block bk-submit" data-submit><%= mode==='inquiry' ? t('send_request') : ML %></button>
+        <p class="bk-hint center"><i class="ico i-shield-check"></i> <%= t('booking_note') %></p>
+        <% const terms = lbl(C.terms, C.terms_bn); if (terms) { %><p class="bk-terms"><%= terms %></p><% } %>
+        <% if (store.phone) { %><a class="bk-call" href="tel:<%= store.phone %>"><i class="ico i-phone"></i> <%= t('any_questions') %>: <b><%= store.phone %></b></a><% } %>
+      </form>
+    </aside>
+  </div>
+
+  <div class="svc-after"><%- '' %>
+      <% if (feat.reviews) { %>
+      <section class="svc-reviews" id="reviews">
+        <h2><%= t('customer_reviews') %> <span class="muted">(<%= num(reviews.length) %>)</span></h2>
+        <% reviews.forEach(r=>{ %><div class="svc-review"><%- stars(r.rating) %> <b><%= r.name %></b><p><%= r.body %></p></div><% }) %>
+        <details class="svc-write"><summary><%= t('write_review') %></summary>
+        <form method="post" action="<%= base %>/product/<%= p.slug %>/review"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="svc-row2"><input name="name" placeholder="<%= t('your_name') %>" required><select name="rating"><% [5,4,3,2,1].forEach(n=>{ %><option value="<%= n %>"><%= num(n) %> / <%= num(5) %></option><% }) %></select></div>
+          <textarea name="body" rows="3" placeholder="<%= t('how_product') %>"></textarea>
+          <button class="btn" style="margin-top:10px"><%= t('submit_review') %></button>
+        </form></details>
+      </section>
+      <% } %>
+  </div>
+  <% if (related.length) { %><section class="block"><div class="sec-head"><h2><%= t('you_may_like') %></h2></div><div class="grid svc-grid"><% related.forEach(p=>{ %><%- include('_card',{p}) %><% }) %></div></section><% } %>
+</div>
+<div class="svc-mbar"><div><b><%= priceHtml %></b><% if (unit && bk.unit!=='from' && !bk.por && !free) { %><small><%= unit %></small><% } %></div><a class="btn" href="#book"><%= mode==='inquiry' ? t('send_request') : ML %></a></div>
+<script nonce="<%= nonce %>">
+window.KP_PRODUCT={id:<%= p.id %>,name:<%- js(L(p,'name')).replace(/</g,'\\u003c') %>,url:location.pathname,img:<%- js(imgs[0]) %>,price:<%- js(priceHtml) %>,value:<%= Number(fp)||0 %>};
+window.KP_BOOK={bn:<%= BN %>,base:<%- js(base) %>,money:function(n){var s=Math.round(n).toLocaleString('en-IN');<% if (BN) { %>s=s.replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]});<% } %>return '৳'+s},
+  t:{left:<%- js(t('slots_left',{n:'{n}'})) %>,nights:<%- js(t('nights',{n:'{n}'})) %>,send:<%- js(t('send_advance',{a:'{a}',m:'{m}',n:'{n}'})) %>,noSlots:<%- js(t('no_slots')) %>,loading:<%- js(t('loading')) %>,chooseTime:<%- js(t('choose_time')) %>}};
+if(window.fbq)fbq('track','ViewContent',{content_ids:['<%= p.id %>'],content_type:'product',value:<%= Number(fp)||0 %>,currency:'BDT'},{eventID:'<%= eventId %>'});
+if(window.gtag)gtag('event','view_item',{currency:'BDT',value:<%= Number(fp)||0 %>,items:[{item_id:'<%= p.id %>',item_name:<%- js(p.name) %>,price:<%= Number(fp)||0 %>}]});
+if(window.ttq)ttq.track('ViewContent',{content_id:'<%= p.id %>',value:<%= Number(fp)||0 %>,currency:'BDT'});
+</script>
+<script nonce="<%= nonce %>" src="/public/js/booking.js?v=<%= assetV %>" defer></script>
+<%- include('_foot') %>

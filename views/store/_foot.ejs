@@ -1,4 +1,4 @@
-<% const B2=typeof base!=='undefined'?base:''; const S2=store||{}; const F2=typeof feat!=='undefined'?feat:{}; %>
+<% const B2=typeof base!=='undefined'?base:''; const S2=store||{}; const F2=typeof feat!=='undefined'?feat:{}; const BZ2=typeof biz!=='undefined'&&biz?biz:{cart:true,shop:true}; const SV2=BZ2.service&&!BZ2.shop; %>
 <footer class="site">
   <div class="wrap cols">
     <div>
@@ -6,23 +6,23 @@
       <p style="color:#9aa0aa;max-width:340px"><%= L(S2,'footer_text') || L(S2,'tagline') || L(theme.hero,'subtitle') %></p>
       <% if (S2.showroom) { %><p style="color:#9aa0aa"><i class="ico i-map-pin"></i> <%= L(S2,'showroom') %></p><% } %>
     </div>
-    <div><h4><%= t('shop') %></h4><a href="<%= B2 %>/shop"><%= t('all_products') %></a><% (categories||[]).slice(0,5).forEach(c=>{ %><a href="<%= B2 %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div>
-    <div><h4><%= t('help') %></h4><a href="<%= B2 %>/track"><%= t('track_order') %></a><a href="<%= B2 %>/account"><%= t('my_account') %></a><% (pages||[]).forEach(p=>{ %><a href="<%= B2 %>/page/<%= p.slug %>"><%= L(p,'title') %></a><% }) %></div>
+    <div><h4><%= SV2 ? t('our_services') : t('shop') %></h4><a href="<%= B2 %>/shop"><%= SV2 ? t('all_services') : t('all_products') %></a><% (categories||[]).slice(0,5).forEach(c=>{ %><a href="<%= B2 %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div>
+    <div><h4><%= t('help') %></h4><a href="<%= B2 %>/track"><%= SV2 ? t('track_booking') : t('track_order') %></a><a href="<%= B2 %>/account"><%= t('my_account') %></a><% (pages||[]).forEach(p=>{ %><a href="<%= B2 %>/page/<%= p.slug %>"><%= L(p,'title') %></a><% }) %></div>
     <div><h4><%= t('contact') %></h4>
       <% if (S2.phone) { %><a href="tel:<%= S2.phone %>"><i class="ico i-phone"></i> <%= S2.phone %></a><% } %>
       <% if (S2.email) { %><a href="mailto:<%= S2.email %>"><i class="ico i-mail"></i> <%= S2.email %></a><% } %>
       <% if (S2.address) { %><span style="display:block;color:#aeb4be;padding:4px 0"><i class="ico i-house"></i> <%= L(S2,'address') %></span><% } %>
       <div style="display:flex;gap:12px;margin-top:8px"><% [['facebook','Facebook'],['instagram','Instagram'],['youtube','YouTube'],['tiktok','TikTok']].forEach(([k,n])=>{ if(S2[k] && /^https?:\/\//.test(S2[k])){ %><a href="<%= S2[k] %>" target="_blank" rel="noopener"><%= n %></a><% }}) %></div>
-      <p style="margin-top:14px;font-size:13px;color:#7c828d"><%= t('we_accept') %>: <%= t('cod') %><%= S2.bkash?(lang==='bn'?', বিকাশ':', bKash'):'' %><%= S2.nagad?(lang==='bn'?', নগদ':', Nagad'):'' %></p>
+      <p style="margin-top:14px;font-size:13px;color:#7c828d"><%= t('we_accept') %>: <%= SV2 ? (lang==='bn'?'নগদ টাকা':'Cash') : t('cod') %><%= S2.bkash?(lang==='bn'?', বিকাশ':', bKash'):'' %><%= S2.nagad?(lang==='bn'?', নগদ':', Nagad'):'' %></p>
     </div>
   </div>
   <div class="bottom">© <%= num(new Date().getFullYear()) %> <%= L(S2,'store_name') %>. <%= t('rights') %><% if (!F2.remove_branding) { %> · <% if (lang==='bn') { %><a href="https://<%= config.platformDomain %>" style="display:inline;color:#cfd3da"><%= config.platformName %></a> দ্বারা চালিত<% } else { %>Powered by <a href="https://<%= config.platformDomain %>" style="display:inline;color:#cfd3da"><%= config.platformName %></a><% } %><% } %><% if (locals.stockCredit) { %> · <a href="https://www.pexels.com" target="_blank" rel="noopener" style="display:inline;color:inherit;text-decoration:underline">Photos: Pexels</a><% } %></div>
 </footer>
 <% if (S2.wa_float!==false || S2.float_call || S2.float_messenger) { const bn2=lang==='bn'; %><%- include('../partials/chatbtn', { CB: {
-  wa: S2.wa_float!==false ? S2.whatsapp : '', pos: S2.float_position, call: S2.float_call ? S2.phone : '', messenger: S2.float_messenger ? S2.messenger : '', mobileBottom: 84,
+  wa: S2.wa_float!==false ? S2.whatsapp : '', pos: S2.float_position, call: S2.float_call ? S2.phone : '', messenger: S2.float_messenger ? S2.messenger : '', mobileBottom: (locals.pays && locals.p) ? 150 : 84,
   label: bn2 ? (S2.wa_label_bn || S2.wa_label || '') : (S2.wa_label || ''),
-  msg: bn2 ? (S2.wa_message_bn || ('হ্যালো '+L(S2,'store_name')+', আমি অর্ডার করতে চাই')) : (S2.wa_message || ('Hello '+S2.store_name+', I want to order')) } }) %><% } %>
-<nav class="mobile-bar"><a href="<%= B2 %>/"><div><i class="ico i-house"></i></div><%= t('home') %></a><a href="<%= B2 %>/shop"><div><i class="ico i-shopping-bag"></i></div><%= t('shop') %></a><a href="<%= B2 %>/cart"><div><i class="ico i-shopping-cart"></i></div><%= t('cart') %> (<span data-cart-count><%= num(cartCount||0) %></span>)</a><a href="<%= B2 %>/account"><div><i class="ico i-user"></i></div><%= t('account') %></a></nav>
+  msg: bn2 ? (S2.wa_message_bn || ('হ্যালো '+L(S2,'store_name')+(SV2?', আমি বুকিং করতে চাই':', আমি অর্ডার করতে চাই'))) : (S2.wa_message || ('Hello '+S2.store_name+(SV2?', I want to book':', I want to order'))) } }) %><% } %>
+<nav class="mobile-bar"><a href="<%= B2 %>/"><div><i class="ico i-house"></i></div><%= t('home') %></a><a href="<%= B2 %>/shop"><div><i class="ico <%= SV2 ? 'i-list-checks' : 'i-shopping-bag' %>"></i></div><%= SV2 ? t('our_services') : t('shop') %></a><% if (SV2) { %><a href="<%= B2 %>/track"><div><i class="ico i-calendar-check"></i></div><%= t('track_booking') %></a><% } else { %><a href="<%= B2 %>/cart"><div><i class="ico i-shopping-cart"></i></div><%= t('cart') %> (<span data-cart-count><%= num(cartCount||0) %></span>)</a><% } %><a href="<%= B2 %>/account"><div><i class="ico i-user"></i></div><%= t('account') %></a></nav>
 <script nonce="<%= nonce %>">window.KP_T={added:<%- js(t('added')) %>,copied:<%- js(t('copied')) %>,free:<%- js(t('free')) %>,bn:<%= lang==='bn' %>};</script>
 <script nonce="<%= nonce %>" src="/public/js/store.js?v=<%= assetV %>" defer></script>
 </body></html>

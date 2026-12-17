@@ -1,0 +1,15 @@
+<% const B=o.booking||{}; const BN=lang==='bn'; const fd=(d)=>{ if(!d) return ''; const x=new Date((d instanceof Date ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : String(d).slice(0,10))+'T00:00:00Z'); return BN ? num(x.getUTCDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][x.getUTCMonth()]+' '+num(x.getUTCFullYear()) : x.toUTCString().slice(0,16); }; %>
+<div class="panel svc-sum" style="margin-top:16px">
+  <h3 style="margin-top:0"><%= t('your_booking') %></h3>
+  <div class="sumrow"><span><%= BN && B.item_name_bn ? B.item_name_bn : B.item_name %></span><b><%= B.qty>1 ? '× '+num(B.qty) : '' %></b></div>
+  <% if (B.mode==='stay') { %><div class="sumrow"><span><%= t('checkin') %> → <%= t('checkout_date') %></span><b><%= fd(o.booking_date) %> → <%= fd(o.booking_end) %> (<%= t('nights',{n:B.nights||1}) %>)</b></div>
+  <% } else if (o.booking_date) { %><div class="sumrow"><span><%= t('date') %></span><b><%= fd(o.booking_date) %></b></div><% } %>
+  <% if (B.time_label) { %><div class="sumrow"><span><%= t('time') %></span><b><%= B.time_label %></b></div><% } %>
+  <% if (B.batch) { %><div class="sumrow"><span><%= t('batch') %></span><b><%= B.batch %></b></div><% } %>
+  <% Object.entries(B.fields||{}).forEach(([k,v])=>{ %><div class="sumrow"><span><%= k %></span><b><%= v %></b></div><% }) %>
+  <% if (o.address && o.address!=='-') { %><div class="sumrow"><span><%= t('address') %></span><b style="text-align:right;max-width:60%"><%= o.address %></b></div><% } %>
+  <% if (Number(o.total)>0) { %>
+  <div class="sumrow total"><span><%= t('total') %></span><span><%= money(o.total) %></span></div>
+  <% if (Number(B.advance)>0) { %><div class="sumrow"><span><%= t('advance_required') %><%= B.pay==='advance' ? ' ('+(B.method==='nagad'?(BN?'নগদ':'Nagad'):(BN?'বিকাশ':'bKash'))+(o.payment_trx?' · TrxID '+o.payment_trx:'')+')' : '' %></span><b><%= money(B.advance) %></b></div><div class="sumrow"><span><%= t('due_later') %></span><b><%= money(B.due) %></b></div><% } %>
+  <% } %>
+</div>

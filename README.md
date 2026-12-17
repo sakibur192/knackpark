@@ -26,7 +26,7 @@ Node.js + Express + PostgreSQL. One app serves the marketing site, every tenant 
 
 There is no `.env` and no `.yml`. Keep the Git repository **private**, because `config.js` holds secrets.
 
-Tables, Row-Level Security policies, the two default plans (Single Product ৳499 and Multi Product ৳999), the 56 themes and the super admin are all created automatically on first start.
+Tables, Row-Level Security policies, the two default plans (Single Product ৳499 and Multi Product ৳999), the 98 themes and the super admin are all created automatically on first start.
 
 ## 2. Deploy on Coolify
 
@@ -84,7 +84,7 @@ Activation depends on `domains.mode`:
 ## 6. Languages and product images
 
 - **Store language:** each store owner picks **English**, **বাংলা** or **both** (an EN | বাংলা switch for customers) at signup or in Admin → Settings → Language. All storefront text is translated, and Bangla shows Bangla digits (৳১,২৫০). In "both" mode, products, categories, banners, pages, the hero and store texts get extra Bangla fields; an empty Bangla field shows the English text.
-- **Sample catalog:** all 56 themes come with sample products in English and Bangla.
+- **Sample catalog:** all 98 themes come with sample products in English and Bangla.
 - **Demo images:** every new store gets real WebP files drawn in its theme colors (`src/art.js`): 3 photos per sample product, a picture per category, 3 hero slides, 2 middle slides and a category-page slide. They are ordinary uploads, so owners can edit or replace them. Products without photos show a matching drawn illustration.
 
 ## 6b. Speed, media and analytics (v1.3)
@@ -148,6 +148,18 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 - **Own analytics:** visitors, visits, funnel, sources, campaigns (UTM), landing/top pages, devices, browsers, systems, referrers, live visitors, visitor journeys, revenue by source. Tables `pa_hits` and `pa_event_log`; history kept 400 days (adjustable).
 - **SEO:** per-page titles and descriptions, verification codes (Google, Bing, Facebook, Pinterest, Yandex), structured data, `/sitemap.xml`, `/robots.txt`, canonical links.
 - **Ad link builder** and a **server events log** with a "Send test event" button.
+
+## 6g. Version 2.0 — service & booking websites (98 themes)
+
+- **42 new service themes** next to the 56 shop themes (98 in total), each with its own real Pexels photos, colours, fonts, Bangla + English text and sample services:
+  Weddings & Events (photographer, event management, decor, bridal makeup, catering, convention hall) · Health & Care (doctor, dental, diagnostic, physio, vet, gym) · Beauty & Wellness (parlour, barber, spa, nails, mehendi, yoga) · Education (coaching, skills, IELTS, Quran, driving, music) · Travel & Stays (resort, tours, Hajj/Umrah, car rental, study abroad, guest house) · Home Services (AC, cleaning, pest control, movers, device repair, laundry) · Professionals (portfolio, agency, lawyer, tax, interior, real estate).
+- **Five booking modes:** package (date + shift), appointment (date + time slot), stay (check-in/out with room capacity), enroll (batches) and quote request. Each service can override the store's mode.
+- **Booking rules in Admin → Settings → Business & bookings:** open days and hours, slot length, bookings per slot / per day, notice time, closed dates, shifts, advance payment (percent or fixed, bKash/Nagad TrxID) or pay later, address, extra questions, confirmation text, terms, auto-confirm.
+- **Admin → Bookings:** upcoming / today / need confirming / quote requests / past, month calendar, confirm, complete, no-show, cancel, record payment, reschedule, manual bookings (phone/walk-in), CSV export. Bookings never mix with shop orders.
+- **Shop, service or both:** courier, cart and delivery switch off automatically for a service business and come back when the owner picks a shop theme. Meta Pixel + Conversions API on every theme (Schedule, SubmitApplication, Lead for bookings; Purchase for shop orders).
+- **Fonts:** 24 English and 7 Bangla fonts (self-hosted), changeable in Admin → Appearance with a live preview.
+- **Signup:** step 1 is "Online shop" or "Service & booking website", then the category and a design with its cover photo and a live preview link.
+- Database changes are applied automatically on start (`schema.sql`, safe to run again).
 
 ## 7. Security built in
 

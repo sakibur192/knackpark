@@ -77,8 +77,11 @@ r.get('/pricing', (req, res) => res.render('platform/pricing', { title: 'Pricing
 r.get('/themes', async (req, res) => {
   const enabled = new Set((await db.q('SELECT key FROM themes WHERE enabled=true')).rows.map((x) => x.key));
   const cat = req.query.c || '';
-  const list = THEMES.filter((t) => enabled.has(t.key) && (!cat || t.category === cat));
-  res.render('platform/themes', { title: 'Store themes', list, categories: CATEGORIES, cat });
+  const catKind = (CATEGORIES.find((c) => c.key === cat) || {}).kind;
+  const kind = ['shop', 'service'].includes(req.query.k) ? req.query.k : (catKind || 'shop');
+  const all = THEMES.filter((t) => enabled.has(t.key));
+  const list = all.filter((t) => (t.kind || 'shop') === kind && (!cat || t.category === cat));
+  res.render('platform/themes', { title: 'Website themes', list, categories: CATEGORIES, cat, kind, nShop: all.filter((t) => t.kind !== 'service').length, nSvc: all.filter((t) => t.kind === 'service').length });
 });
 
 // Live preview of any theme with its sample catalog (no database writes)
@@ -87,6 +90,46 @@ r.get('/preview/:key', async (req, res) => {
   if (!t) return res.redirect('/themes');
   const preview = require('./store').previewContext(t);
   res.render('store/home', { ...preview, base: '/preview/' + t.key, title: t.name + ' — preview', isPreview: true });
+});
+
+// Preview: the services / products list and a single item page (booking form shown, nothing is saved)
+r.get('/preview/:key/shop', (req, res) => {
+  const t = THEME_MAP[req.params.key];
+  if (!t) return res.redirect('/themes');
+  const pv = require('./store').previewContext(t);
+  res.render('store/shop', { ...pv, base: '/preview/' + t.key, title: t.kind === 'service' ? 'All services' : 'All products', isPreview: true, slides: [], category: null, q: '', sort: 'new', page: 1, pageCount: 1, total: pv.products.length, query: {} });
+});
+r.get('/preview/:key/product/:slug', (req, res) => {
+  const t = THEME_MAP[req.params.key];
+  if (!t) return res.redirect('/themes');
+  const pv = require('./store').previewContext(t);
+  const p = pv.products.find((x) => x.slug === req.params.slug);
+  if (!p) return res.redirect('/preview/' + t.key);
+  const ii = pv.products.indexOf(p);
+  const it = t.kind === 'service' ? t.sample.items[ii] : null;
+  const desc = it ? `<p><b>${it[0]}</b> by <b>${t.name}</b>. Choose a date, send your booking in a minute and we will call you to confirm every detail.</p>` : `<p>Sample product of the <b>${t.name}</b> theme.</p>`;
+  const P = { ...p, description: desc, short_desc: it ? (it[8] || []).slice(0, 2).join(' · ') : '', images: p.images, videos: [] };
+  const cat = pv.categories.find((c) => c.id === p.category_id) || null;
+  const related = pv.products.filter((x) => x.id !== p.id && x.category_id === p.category_id).slice(0, 3);
+  const common = { ...pv, base: '/preview/' + t.key, title: p.name, isPreview: true, p: P, reviews: [], avg: 0, related, cat, eventId: 'pv', pageUrl: 'https://' + config.platformDomain + req.originalUrl };
+  if (t.kind === 'service') {
+    const bs = require('../services/booking');
+    const cfg = pv.biz.cfg;
+    return res.render('store/service', { ...common, form: {}, error: null, cfg, mode: bs.itemMode(P, cfg), pays: [{ k: 'bkash', n: 'bKash', bn: 'বিকাশ', no: '01XXXXXXXXX' }], qt: bs.quote(P, cfg, {}), today: require('../util').dhakaToday() });
+  }
+  res.render('store/product', { ...common, variants: [], slides: [] });
+});
+// Preview booking form: free times are shown from the theme's opening hours (nothing booked)
+r.get('/preview/:key/api/availability', (req, res) => {
+  const t = THEME_MAP[req.params.key];
+  if (!t) return res.json({ ok: false });
+  const bs = require('../services/booking');
+  const cfg = bs.biz({}, { kind: t.kind, mode: t.mode, booking: t.booking }).cfg;
+  const date = String(req.query.date || '');
+  const d = bs.dateOpen(cfg, date);
+  if (!d.ok) return res.json({ ok: false, msg: 'Closed on this day' });
+  const fake = { q: async () => ({ rows: [] }), one: async () => ({ n: 0 }) };
+  bs.slots(fake, 0, cfg, date, 'en').then((r2) => res.json({ ok: true, slots: r2.slots, left: cfg.per_day })).catch(() => res.json({ ok: false }));
 });
 
 r.get('/api/slug', async (req, res) => {

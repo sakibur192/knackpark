@@ -7,8 +7,17 @@ const FONTS = {
   modern: { heading: 'Poppins', body: 'Poppins' },
   tech: { heading: 'Inter', body: 'Inter' },
   friendly: { heading: 'Nunito', body: 'Nunito' },
-  bold: { heading: 'Montserrat', body: 'Open Sans' }
+  bold: { heading: 'Montserrat', body: 'Open Sans' },
+  serif: { heading: 'Cormorant Garamond', body: 'Manrope' },
+  clean: { heading: 'Plus Jakarta Sans', body: 'Plus Jakarta Sans' },
+  warm: { heading: 'Fraunces', body: 'Work Sans' }
 };
+// Bangla font that goes with each font pair (store owners can pick any other in Appearance)
+const BN_FONT = { elegant: 'Noto Serif Bengali', modern: 'Hind Siliguri', tech: 'Hind Siliguri', friendly: 'Baloo Da 2', bold: 'Anek Bangla', serif: 'Noto Serif Bengali', clean: 'Hind Siliguri', warm: 'Anek Bangla' };
+// Every font a store can choose (all self-hosted in /public/fonts — no Google Fonts request)
+const EN_FONTS = ['Inter', 'Poppins', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Work Sans', 'Outfit', 'Sora', 'Jost', 'Space Grotesk', 'Montserrat', 'Raleway', 'Nunito', 'Open Sans', 'Roboto', 'Lato',
+  'Playfair Display', 'Cormorant Garamond', 'DM Serif Display', 'Fraunces', 'Lora', 'Libre Baskerville', 'Merriweather', 'Hind Siliguri'];
+const BN_FONTS = ['Hind Siliguri', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Anek Bangla', 'Baloo Da 2', 'Tiro Bangla', 'Galada'];
 
 // The 56 themes are the 56 Baybex demo stores (ecom.baybex.com): same names, products, prices,
 // categories and real product photos (Pexels, free for commercial use; downloaded by your server).
@@ -44,7 +53,7 @@ CATEGORIES.forEach((cat, ci) => {
     const { key, name, primary, accent, cats } = n;
     const t = {
       key, name, category: cat.key, categoryName: cat.name, sort: ci * 10 + ni,
-      layout: cat.layout, fonts: FONTS[cat.font],
+      kind: 'shop', layout: cat.layout, fonts: { ...FONTS[cat.font], bn: BN_FONT[cat.font] || 'Hind Siliguri' },
       colors: {
         primary, accent,
         bg: cat.layout === 'tech' ? '#f4f7fb' : cat.layout === 'fresh' ? '#fbfdf8' : cat.layout === 'boutique' ? mix(primary, 0.95) : '#ffffff',
@@ -69,7 +78,37 @@ CATEGORIES.forEach((cat, ci) => {
     THEME_MAP[key] = t;
   });
 });
+// ---- service & booking themes (v2.0): 7 categories x 6 businesses ----
+const SVC = require('./themes_services.json');
+const MODE_CTA = { package: ['Book now', 'বুক করুন'], appointment: ['Book an appointment', 'অ্যাপয়েন্টমেন্ট নিন'], stay: ['Check availability', 'বুকিং দিন'], enroll: ['Enroll now', 'ভর্তি হোন'], inquiry: ['Get a quote', 'কোটেশন নিন'] };
+const SVC_CATEGORIES = SVC.map((c) => ({ key: c.key, name: c.name, name_bn: c.name_bn, kind: 'service' }));
+SVC.forEach((cat, ci) => {
+  cat.niches.forEach((n, ni) => {
+    BN[n.name] = n.name_bn;
+    n.cats.forEach((c, i) => { if (n.cats_bn[i]) BN[c] = n.cats_bn[i]; });
+    n.items.forEach((it) => { BN[it[0]] = it[1]; });
+    const cta = MODE_CTA[n.mode] || MODE_CTA.package;
+    const t = {
+      key: n.key, name: n.name, name_bn: n.name_bn, category: cat.key, categoryName: cat.name, categoryName_bn: cat.name_bn, sort: 1000 + ci * 10 + ni,
+      kind: 'service', mode: n.mode, booking: n.bk || {}, layout: cat.layout, fonts: { ...FONTS[cat.font], bn: BN_FONT[cat.font] || 'Hind Siliguri' },
+      colors: {
+        primary: n.primary, accent: n.accent,
+        bg: cat.layout === 'tech' ? '#f6f8fb' : cat.layout === 'fresh' ? '#fbfcfa' : cat.layout === 'boutique' ? mix(n.primary, 0.965) : '#ffffff',
+        surface: '#ffffff', text: '#1a1a1a', muted: '#5f6670'
+      },
+      radius: cat.layout === 'tech' ? 10 : cat.layout === 'fresh' ? 16 : cat.layout === 'boutique' ? 4 : 8,
+      hero: { title: n.name, subtitle: n.tagline, cta: cta[0], title_bn: n.name_bn, subtitle_bn: n.tagline_bn, cta_bn: cta[1] },
+      // products keep the shop shape [name, price, oldPrice, photoId, categoryIndex]; items hold the service details
+      sample: { categories: n.cats, catPhotos: n.catPhotos, products: n.items.map((it) => [it[0], it[2], it[3], it[4], it[5]]), items: n.items, hero: n.hero, middle: n.middle },
+      cover: photoUrl(n.hero[0], 900)
+    };
+    THEMES.push(t);
+    THEME_MAP[t.key] = t;
+  });
+});
+
 Object.entries(ALIASES).forEach(([old, cur]) => { if (!THEME_MAP[old] && THEME_MAP[cur]) Object.defineProperty(THEME_MAP, old, { value: THEME_MAP[cur], enumerable: false }); });
 const themeKey = (k) => (THEME_MAP[k] ? THEME_MAP[k].key : null);
 
-module.exports = { ALIASES, photoUrl, themeKey, BN, THEMES, THEME_MAP, CATEGORIES: CATEGORIES.map(c => ({ key: c.key, name: c.name })), FONTS, mix };
+const ALL_CATEGORIES = CATEGORIES.map((c) => ({ key: c.key, name: c.name, name_bn: BN[c.name] || c.name, kind: 'shop' })).concat(SVC_CATEGORIES);
+module.exports = { ALIASES, photoUrl, themeKey, BN, THEMES, THEME_MAP, CATEGORIES: ALL_CATEGORIES, FONTS, BN_FONT, EN_FONTS, BN_FONTS, MODE_CTA, mix };

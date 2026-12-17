@@ -1,0 +1,7645 @@
+[
+{
+"key": "events",
+"name": "Weddings & Events",
+"name_bn": "বিয়ে ও ইভেন্ট",
+"font": "serif",
+"layout": "boutique",
+"kind": "service",
+"niches": [
+{
+"key": "wedding-photo",
+"name": "Shutter Story Studio",
+"name_bn": "শাটার স্টোরি স্টুডিও",
+"tagline": "Wedding photography & cinematography that tells your story",
+"tagline_bn": "আপনার গল্প বলে এমন ওয়েডিং ফটোগ্রাফি ও সিনেমাটোগ্রাফি",
+"primary": "#1f2933",
+"accent": "#c8a46b",
+"mode": "package",
+"cats": [
+"Photography",
+"Cinematography",
+"Combo Packages"
+],
+"cats_bn": [
+"ফটোগ্রাফি",
+"সিনেমাটোগ্রাফি",
+"কম্বো প্যাকেজ"
+],
+"catPhotos": [
+16869840,
+30756163,
+37754302
+],
+"hero": [
+35325793,
+29500422,
+17057198
+],
+"middle": [
+35325795,
+29486078
+],
+"items": [
+[
+"Classic Photography — 1 Photographer",
+"ক্লাসিক ফটোগ্রাফি — ১ জন ফটোগ্রাফার",
+11999,
+null,
+16869840,
+0,
+"event",
+360,
+[
+"1 senior photographer, up to 6 hours",
+"300+ edited photos in an online gallery",
+"Delivery within 15 days"
+],
+[
+"১ জন সিনিয়র ফটোগ্রাফার, ৬ ঘণ্টা পর্যন্ত",
+"৩০০+ এডিট করা ছবি, অনলাইন গ্যালারিতে",
+"১৫ দিনের মধ্যে ডেলিভারি"
+],
+{}
+],
+[
+"Premium Photography — 2 Photographers",
+"প্রিমিয়াম ফটোগ্রাফি — ২ জন ফটোগ্রাফার",
+19999,
+22999,
+21560369,
+0,
+"event",
+480,
+[
+"Chief photographer + 1 senior",
+"600+ edited photos and a 40-page album",
+"Pre-event planning call"
+],
+[
+"চিফ ফটোগ্রাফার + ১ জন সিনিয়র",
+"৬০০+ এডিট করা ছবি ও ৪০ পৃষ্ঠার অ্যালবাম",
+"ইভেন্টের আগে প্ল্যানিং কল"
+],
+{}
+],
+[
+"Cinematic Film — 1 Cinematographer",
+"সিনেমাটিক ফিল্ম — ১ জন সিনেমাটোগ্রাফার",
+17999,
+null,
+30756163,
+1,
+"event",
+480,
+[
+"4K cinematic highlight film (4–5 min)",
+"Full event documentary video",
+"Drone shots on request"
+],
+[
+"৪K সিনেমাটিক হাইলাইট ফিল্ম (৪–৫ মিনিট)",
+"পুরো অনুষ্ঠানের ডকুমেন্টারি ভিডিও",
+"চাইলে ড্রোন শট"
+],
+{}
+],
+[
+"Signature Combo — Photo + Cine",
+"সিগনেচার কম্বো — ফটো + সিনে",
+34999,
+39999,
+37754302,
+2,
+"event",
+600,
+[
+"2 photographers + 2 cinematographers",
+"800+ photos, premium album, 2 films",
+"Same-day teaser for social media"
+],
+[
+"২ জন ফটোগ্রাফার + ২ জন সিনেমাটোগ্রাফার",
+"৮০০+ ছবি, প্রিমিয়াম অ্যালবাম, ২টি ফিল্ম",
+"একই দিনে সোশ্যাল মিডিয়ার টিজার"
+],
+{}
+],
+[
+"Pre-Wedding Shoot",
+"প্রি-ওয়েডিং শুট",
+9999,
+null,
+31798269,
+0,
+"package",
+240,
+[
+"Outdoor shoot at 2 locations",
+"150 edited photos",
+"Styling and pose guidance"
+],
+[
+"২টি লোকেশনে আউটডোর শুট",
+"১৫০টি এডিট করা ছবি",
+"স্টাইলিং ও পোজ গাইডেন্স"
+],
+{}
+],
+[
+"Holud & Mehendi Coverage",
+"হলুদ ও মেহেদি কভারেজ",
+8999,
+null,
+31798268,
+0,
+"event",
+240,
+[
+"1 photographer for 4 hours",
+"200 edited photos",
+"Candid and family portraits"
+],
+[
+"৪ ঘণ্টার জন্য ১ জন ফটোগ্রাফার",
+"২০০টি এডিট করা ছবি",
+"ক্যান্ডিড ও পারিবারিক ছবি"
+],
+{}
+]
+],
+"bk": {
+"per_day": 3,
+"time_options": [
+"Morning",
+"Afternoon",
+"Evening"
+],
+"time_options_bn": [
+"সকাল",
+"দুপুর",
+"সন্ধ্যা"
+]
+}
+},
+{
+"key": "event-mgmt",
+"name": "Utshob Event Management",
+"name_bn": "উৎসব ইভেন্ট ম্যানেজমেন্ট",
+"tagline": "Weddings, corporate events and birthdays — planned and managed end to end",
+"tagline_bn": "বিয়ে, কর্পোরেট ইভেন্ট ও জন্মদিন — শুরু থেকে শেষ পর্যন্ত পরিকল্পনা ও ব্যবস্থাপনা",
+"primary": "#3b1f4a",
+"accent": "#e0a458",
+"mode": "package",
+"cats": [
+"Weddings",
+"Corporate Events",
+"Birthdays & Parties"
+],
+"cats_bn": [
+"বিয়ে",
+"কর্পোরেট ইভেন্ট",
+"জন্মদিন ও পার্টি"
+],
+"catPhotos": [
+16935899,
+8761326,
+36856348
+],
+"hero": [
+34623186,
+30311728,
+16085578
+],
+"middle": [
+36856348,
+34594386
+],
+"items": [
+[
+"Complete Wedding Management",
+"সম্পূর্ণ বিয়ের ব্যবস্থাপনা",
+149999,
+null,
+30215011,
+0,
+"from",
+0,
+[
+"Venue, decor and catering coordination",
+"Stage, lighting and sound",
+"Dedicated event manager on the day"
+],
+[
+"ভেন্যু, ডেকোর ও ক্যাটারিং সমন্বয়",
+"স্টেজ, লাইটিং ও সাউন্ড",
+"অনুষ্ঠানের দিন নিজস্ব ইভেন্ট ম্যানেজার"
+],
+{}
+],
+[
+"Holud Night Package",
+"হলুদ সন্ধ্যা প্যাকেজ",
+69999,
+null,
+39820645,
+0,
+"event",
+0,
+[
+"Themed stage and seating",
+"Sound system with DJ",
+"Photography add-on available"
+],
+[
+"থিম অনুযায়ী স্টেজ ও বসার ব্যবস্থা",
+"ডিজেসহ সাউন্ড সিস্টেম",
+"চাইলে ফটোগ্রাফি যোগ করা যায়"
+],
+{}
+],
+[
+"Corporate Conference",
+"কর্পোরেট কনফারেন্স",
+89999,
+null,
+8761326,
+1,
+"event",
+0,
+[
+"Hall setup for 100–300 guests",
+"Projector, microphones and live sound",
+"Registration desk and hosts"
+],
+[
+"১০০–৩০০ অতিথির হল সেটআপ",
+"প্রজেক্টর, মাইক্রোফোন ও লাইভ সাউন্ড",
+"রেজিস্ট্রেশন ডেস্ক ও হোস্ট"
+],
+{}
+],
+[
+"Product Launch Event",
+"প্রোডাক্ট লঞ্চ ইভেন্ট",
+119999,
+null,
+39006385,
+1,
+"event",
+0,
+[
+"Stage, LED backdrop and lighting",
+"Media and guest management",
+"Run-of-show planning"
+],
+[
+"স্টেজ, LED ব্যাকড্রপ ও লাইটিং",
+"মিডিয়া ও অতিথি ব্যবস্থাপনা",
+"পুরো অনুষ্ঠানের সময়সূচি পরিকল্পনা"
+],
+{}
+],
+[
+"Birthday Party Package",
+"জন্মদিনের পার্টি প্যাকেজ",
+24999,
+29999,
+16935921,
+2,
+"event",
+0,
+[
+"Theme decor and balloon setup",
+"Cake table and photo corner",
+"Host and music"
+],
+[
+"থিম ডেকোর ও বেলুন সেটআপ",
+"কেক টেবিল ও ফটো কর্নার",
+"হোস্ট ও মিউজিক"
+],
+{}
+],
+[
+"Sound & Light Rental",
+"সাউন্ড ও লাইট ভাড়া",
+19999,
+null,
+12262186,
+1,
+"event",
+0,
+[
+"Line-array sound system",
+"Moving-head and wash lights",
+"Technician on site"
+],
+[
+"লাইন-অ্যারে সাউন্ড সিস্টেম",
+"মুভিং হেড ও ওয়াশ লাইট",
+"সাইটে টেকনিশিয়ান"
+],
+{}
+]
+],
+"bk": {
+"per_day": 2
+}
+},
+{
+"key": "event-decor",
+"name": "Phulshojja Wedding Decor",
+"name_bn": "ফুলসজ্জা ওয়েডিং ডেকোর",
+"tagline": "Stage, floral and venue decoration for weddings and celebrations",
+"tagline_bn": "বিয়ে ও অনুষ্ঠানের স্টেজ, ফুল ও ভেন্যু সাজসজ্জা",
+"primary": "#7b2d43",
+"accent": "#d9b26f",
+"mode": "package",
+"cats": [
+"Stage Decor",
+"Floral Decor",
+"Entrance & Lighting"
+],
+"cats_bn": [
+"স্টেজ ডেকোর",
+"ফুলের সাজ",
+"গেট ও লাইটিং"
+],
+"catPhotos": [
+39820645,
+31138818,
+14148087
+],
+"hero": [
+34079355,
+32994477,
+33417236
+],
+"middle": [
+32476128,
+32994498
+],
+"items": [
+[
+"Royal Wedding Stage",
+"রয়্যাল ওয়েডিং স্টেজ",
+59999,
+null,
+39820645,
+0,
+"event",
+0,
+[
+"Full stage with drapery and fresh flowers",
+"Sofa and backdrop setup",
+"Warm stage lighting"
+],
+[
+"পর্দা ও তাজা ফুলসহ পূর্ণ স্টেজ",
+"সোফা ও ব্যাকড্রপ সেটআপ",
+"উষ্ণ স্টেজ লাইটিং"
+],
+{}
+],
+[
+"Holud Stage Decor",
+"হলুদ স্টেজ ডেকোর",
+34999,
+null,
+33417236,
+0,
+"event",
+0,
+[
+"Marigold and yellow theme",
+"Low seating with cushions",
+"Photo booth corner"
+],
+[
+"গাঁদা ফুল ও হলুদ থিম",
+"কুশনসহ নিচু বসার ব্যবস্থা",
+"ফটো বুথ কর্নার"
+],
+{}
+],
+[
+"Floral Aisle & Entrance",
+"ফুলের পথ ও গেট",
+24999,
+null,
+31517332,
+2,
+"event",
+0,
+[
+"Fresh flower aisle",
+"Entrance gate with flowers",
+"Welcome signage"
+],
+[
+"তাজা ফুলের পথ",
+"ফুলসজ্জিত প্রবেশ গেট",
+"স্বাগত সাইনবোর্ড"
+],
+{}
+],
+[
+"Reception Table Centerpieces",
+"রিসেপশন টেবিল সেন্টারপিস",
+1499,
+null,
+12876507,
+1,
+"table",
+0,
+[
+"Fresh flower centerpiece",
+"Candles and table runner",
+"Setup and pickup"
+],
+[
+"তাজা ফুলের সেন্টারপিস",
+"মোমবাতি ও টেবিল রানার",
+"সেটআপ ও ফেরত নেওয়া"
+],
+{
+"qty": true
+}
+],
+[
+"Fairy Light Canopy",
+"ফেয়ারি লাইট ক্যানোপি",
+19999,
+null,
+14148087,
+2,
+"event",
+0,
+[
+"Warm fairy-light ceiling",
+"Hanging florals",
+"Power backup support"
+],
+[
+"উষ্ণ ফেয়ারি লাইটের ছাদ",
+"ঝুলন্ত ফুল",
+"পাওয়ার ব্যাকআপ সাপোর্ট"
+],
+{}
+],
+[
+"Wedding Car Decoration",
+"বিয়ের গাড়ি সাজানো",
+6999,
+null,
+37828110,
+1,
+"event",
+0,
+[
+"Fresh flower car decor",
+"Ribbons and name plate",
+"Same-day setup"
+],
+[
+"তাজা ফুলে গাড়ি সাজানো",
+"ফিতা ও নামফলক",
+"একই দিনে সেটআপ"
+],
+{}
+]
+],
+"bk": {
+"per_day": 3
+}
+},
+{
+"key": "bridal-makeup",
+"name": "Bride by Nabila",
+"name_bn": "ব্রাইড বাই নাবিলা",
+"tagline": "Bridal and party makeup at the studio or at your home",
+"tagline_bn": "স্টুডিওতে বা আপনার বাসায় ব্রাইডাল ও পার্টি মেকআপ",
+"primary": "#8a2846",
+"accent": "#e8b4a0",
+"mode": "package",
+"cats": [
+"Bridal Makeup",
+"Party Makeup",
+"Hair & Saree Draping"
+],
+"cats_bn": [
+"ব্রাইডাল মেকআপ",
+"পার্টি মেকআপ",
+"চুল ও শাড়ি পরানো"
+],
+"catPhotos": [
+16799888,
+33607401,
+10318048
+],
+"hero": [
+11742214,
+15297119,
+34955448
+],
+"middle": [
+16799888,
+13535108
+],
+"items": [
+[
+"Signature Bridal Makeup",
+"সিগনেচার ব্রাইডাল মেকআপ",
+14999,
+17999,
+30825617,
+0,
+"package",
+180,
+[
+"HD airbrush makeup",
+"Hairstyle and saree/lehenga draping",
+"Lashes, dupatta setting and touch-up kit"
+],
+[
+"HD এয়ারব্রাশ মেকআপ",
+"হেয়ারস্টাইল ও শাড়ি/লেহেঙ্গা পরানো",
+"ল্যাশ, ওড়না সেটিং ও টাচ-আপ কিট"
+],
+{}
+],
+[
+"Holud Makeup",
+"হলুদের মেকআপ",
+6999,
+null,
+33826344,
+0,
+"package",
+120,
+[
+"Natural glow makeup",
+"Floral jewelry setting",
+"Hairstyle included"
+],
+[
+"ন্যাচারাল গ্লো মেকআপ",
+"ফুলের গয়না সেটিং",
+"হেয়ারস্টাইলসহ"
+],
+{}
+],
+[
+"Reception Makeup",
+"রিসেপশন মেকআপ",
+11999,
+null,
+29133472,
+0,
+"package",
+150,
+[
+"Glam evening makeup",
+"Hairstyle and draping",
+"Lashes included"
+],
+[
+"গ্ল্যাম সন্ধ্যার মেকআপ",
+"হেয়ারস্টাইল ও ড্রেপিং",
+"ল্যাশসহ"
+],
+{}
+],
+[
+"Party Makeup",
+"পার্টি মেকআপ",
+3999,
+null,
+5178007,
+1,
+"session",
+60,
+[
+"Event-ready makeup",
+"Simple hairstyle",
+"Lashes on request"
+],
+[
+"অনুষ্ঠানের উপযোগী মেকআপ",
+"সাধারণ হেয়ারস্টাইল",
+"চাইলে ল্যাশ"
+],
+{}
+],
+[
+"Bridesmaid Package (3 people)",
+"ব্রাইডসমেইড প্যাকেজ (৩ জন)",
+8999,
+10500,
+33607401,
+1,
+"package",
+150,
+[
+"Makeup for 3 people",
+"Hair styling for all",
+"Group discount included"
+],
+[
+"৩ জনের মেকআপ",
+"সবার হেয়ার স্টাইলিং",
+"গ্রুপ ছাড়সহ"
+],
+{}
+],
+[
+"Saree Draping & Hairdo",
+"শাড়ি পরানো ও হেয়ারডু",
+1999,
+null,
+10318048,
+2,
+"session",
+45,
+[
+"Professional saree draping",
+"Bun or curls",
+"At the studio or at home"
+],
+[
+"প্রফেশনাল শাড়ি পরানো",
+"খোঁপা বা কার্ল",
+"স্টুডিওতে বা বাসায়"
+],
+{}
+]
+],
+"bk": {
+"per_day": 2,
+"time_options": [
+"Morning",
+"Afternoon",
+"Evening"
+],
+"time_options_bn": [
+"সকাল",
+"দুপুর",
+"সন্ধ্যা"
+],
+"ask_address": true
+}
+},
+{
+"key": "catering",
+"name": "Bhoj Catering Service",
+"name_bn": "ভোজ ক্যাটারিং সার্ভিস",
+"tagline": "Biryani, kacchi and full buffet catering for every occasion",
+"tagline_bn": "যেকোনো অনুষ্ঠানে বিরিয়ানি, কাচ্চি ও পূর্ণ বুফে ক্যাটারিং",
+"primary": "#7c2d12",
+"accent": "#eab308",
+"mode": "package",
+"cats": [
+"Wedding Menus",
+"Corporate Lunch",
+"Buffet Packages"
+],
+"cats_bn": [
+"বিয়ের মেনু",
+"কর্পোরেট লাঞ্চ",
+"বুফে প্যাকেজ"
+],
+"catPhotos": [
+39388383,
+18749086,
+4959845
+],
+"hero": [
+39388384,
+2291367,
+12253095
+],
+"middle": [
+4959845,
+7245469
+],
+"items": [
+[
+"Kacchi Biryani Menu",
+"কাচ্চি বিরিয়ানি মেনু",
+450,
+null,
+39388385,
+0,
+"person",
+0,
+[
+"Mutton kacchi, borhani and firni",
+"Salad and soft drink",
+"Serving staff included"
+],
+[
+"খাসির কাচ্চি, বোরহানি ও ফিরনি",
+"সালাদ ও কোমল পানীয়",
+"পরিবেশনকারী স্টাফসহ"
+],
+{
+"qty": true,
+"min_qty": 50
+}
+],
+[
+"Royal Wedding Buffet",
+"রয়্যাল ওয়েডিং বুফে",
+950,
+1050,
+39388375,
+0,
+"person",
+0,
+[
+"Kacchi, roast, rezala and kebab",
+"2 desserts and drinks",
+"Buffet setup with chafing dishes"
+],
+[
+"কাচ্চি, রোস্ট, রেজালা ও কাবাব",
+"২টি ডেজার্ট ও পানীয়",
+"চেফিং ডিশসহ বুফে সেটআপ"
+],
+{
+"qty": true,
+"min_qty": 100
+}
+],
+[
+"Corporate Lunch Box",
+"কর্পোরেট লাঞ্চ বক্স",
+320,
+null,
+18749086,
+1,
+"person",
+0,
+[
+"Polao, chicken roast and vegetable",
+"Water and dessert",
+"Delivered to your office"
+],
+[
+"পোলাও, চিকেন রোস্ট ও সবজি",
+"পানি ও ডেজার্ট",
+"অফিসে পৌঁছে দেওয়া হয়"
+],
+{
+"qty": true,
+"min_qty": 20
+}
+],
+[
+"Executive Buffet",
+"এক্সিকিউটিভ বুফে",
+750,
+null,
+18281681,
+2,
+"person",
+0,
+[
+"8 items including fish and beef",
+"Live tea and coffee counter",
+"Uniformed waiters"
+],
+[
+"মাছ ও গরুসহ ৮টি আইটেম",
+"লাইভ চা-কফি কাউন্টার",
+"ইউনিফর্মধারী ওয়েটার"
+],
+{
+"qty": true,
+"min_qty": 50
+}
+],
+[
+"Snacks & Tea Package",
+"নাস্তা ও চা প্যাকেজ",
+180,
+null,
+34321369,
+1,
+"person",
+0,
+[
+"4 snack items",
+"Tea or coffee",
+"Disposable or ceramic service"
+],
+[
+"৪টি নাস্তা আইটেম",
+"চা বা কফি",
+"ডিসপোজেবল বা সিরামিক পরিবেশন"
+],
+{
+"qty": true,
+"min_qty": 30
+}
+],
+[
+"Birthday Party Menu",
+"জন্মদিনের পার্টি মেনু",
+550,
+null,
+31970811,
+2,
+"person",
+0,
+[
+"Fried rice, chicken fry and chowmein",
+"Soft drinks",
+"Cake table setup"
+],
+[
+"ফ্রাইড রাইস, চিকেন ফ্রাই ও চাওমিন",
+"কোমল পানীয়",
+"কেক টেবিল সেটআপ"
+],
+{
+"qty": true,
+"min_qty": 25
+}
+]
+],
+"bk": {
+"per_day": 4,
+"qty_label": "Number of guests",
+"qty_label_bn": "অতিথির সংখ্যা",
+"ask_address": true
+}
+},
+{
+"key": "hall",
+"name": "Shonali Convention Hall",
+"name_bn": "সোনালী কনভেনশন হল",
+"tagline": "Air-conditioned convention hall for weddings, receptions and seminars",
+"tagline_bn": "বিয়ে, রিসেপশন ও সেমিনারের জন্য শীতাতপ নিয়ন্ত্রিত কনভেনশন হল",
+"primary": "#1e3a5f",
+"accent": "#c9a227",
+"mode": "package",
+"cats": [
+"Halls",
+"Packages",
+"Add-ons"
+],
+"cats_bn": [
+"হল",
+"প্যাকেজ",
+"অ্যাড-অন"
+],
+"catPhotos": [
+33852468,
+36774692,
+3376765
+],
+"hero": [
+33852450,
+30311728,
+40143061
+],
+"middle": [
+12688995,
+37240724
+],
+"items": [
+[
+"Grand Hall — 800 Guests",
+"গ্র্যান্ড হল — ৮০০ অতিথি",
+180000,
+null,
+33852468,
+0,
+"shift",
+0,
+[
+"Seats 800 guests",
+"Central AC and generator backup",
+"Bridal room and parking"
+],
+[
+"৮০০ অতিথির বসার ব্যবস্থা",
+"সেন্ট্রাল এসি ও জেনারেটর ব্যাকআপ",
+"ব্রাইডাল রুম ও পার্কিং"
+],
+{
+"capacity": 1
+}
+],
+[
+"Silver Hall — 400 Guests",
+"সিলভার হল — ৪০০ অতিথি",
+95000,
+null,
+15621210,
+0,
+"shift",
+0,
+[
+"Seats 400 guests",
+"Stage and sound system",
+"Dining area included"
+],
+[
+"৪০০ অতিথির বসার ব্যবস্থা",
+"স্টেজ ও সাউন্ড সিস্টেম",
+"ডাইনিং এরিয়াসহ"
+],
+{
+"capacity": 1
+}
+],
+[
+"Mini Hall — 150 Guests",
+"মিনি হল — ১৫০ অতিথি",
+45000,
+null,
+4717526,
+0,
+"shift",
+0,
+[
+"Seats 150 guests",
+"Ideal for aqiqah and birthdays",
+"Projector available"
+],
+[
+"১৫০ অতিথির বসার ব্যবস্থা",
+"আকিকা ও জন্মদিনের জন্য উপযুক্ত",
+"প্রজেক্টর আছে"
+],
+{
+"capacity": 1
+}
+],
+[
+"Wedding Package with Catering",
+"ক্যাটারিংসহ বিয়ের প্যাকেজ",
+450000,
+480000,
+33914525,
+1,
+"package",
+0,
+[
+"Grand hall + catering for 500",
+"Stage decor included",
+"Parking support"
+],
+[
+"গ্র্যান্ড হল + ৫০০ জনের ক্যাটারিং",
+"স্টেজ ডেকোরসহ",
+"পার্কিং সহায়তা"
+],
+{
+"capacity": 1
+}
+],
+[
+"Seminar & Conference Day",
+"সেমিনার ও কনফারেন্স ডে",
+60000,
+null,
+36774692,
+1,
+"shift",
+0,
+[
+"Theatre or round-table seating",
+"Projector, microphones and Wi-Fi",
+"Tea-break service"
+],
+[
+"থিয়েটার বা গোল টেবিল বসার ব্যবস্থা",
+"প্রজেক্টর, মাইক্রোফোন ও ওয়াই-ফাই",
+"টি-ব্রেক সার্ভিস"
+],
+{
+"capacity": 1
+}
+],
+[
+"Extra Decoration Add-on",
+"অতিরিক্ত ডেকোরেশন",
+25000,
+null,
+12432504,
+2,
+"event",
+0,
+[
+"Floral stage upgrade",
+"Entrance lighting",
+"Chair covers and ribbons"
+],
+[
+"ফুলের স্টেজ আপগ্রেড",
+"প্রবেশপথের লাইটিং",
+"চেয়ার কভার ও ফিতা"
+],
+{}
+]
+],
+"bk": {
+"per_day": 2,
+"time_options": [
+"Day shift (10 AM – 4 PM)",
+"Night shift (6 PM – 11 PM)"
+],
+"time_options_bn": [
+"দিনের শিফট (সকাল ১০টা – বিকাল ৪টা)",
+"রাতের শিফট (সন্ধ্যা ৬টা – রাত ১১টা)"
+],
+"time_required": true
+}
+}
+]
+},
+{
+"key": "health",
+"name": "Health & Care",
+"name_bn": "স্বাস্থ্য ও চিকিৎসা",
+"font": "clean",
+"layout": "tech",
+"kind": "service",
+"niches": [
+{
+"key": "doctor",
+"name": "Dr. Ahsan Habib — Medicine Specialist",
+"name_bn": "ডা. আহসান হাবিব — মেডিসিন বিশেষজ্ঞ",
+"tagline": "Book your serial online for a chamber visit or a video consultation",
+"tagline_bn": "চেম্বার বা ভিডিও কনসালটেশনের সিরিয়াল অনলাইনে নিন",
+"primary": "#0f4c75",
+"accent": "#3bb273",
+"mode": "appointment",
+"cats": [
+"Chamber Visit",
+"Video Consultation",
+"Health Plans"
+],
+"cats_bn": [
+"চেম্বার ভিজিট",
+"ভিডিও কনসালটেশন",
+"হেলথ প্ল্যান"
+],
+"catPhotos": [
+7578798,
+7659876,
+8460125
+],
+"hero": [
+39192335,
+7579823,
+39192383
+],
+"middle": [
+7578797,
+39192347
+],
+"items": [
+[
+"New Patient Consultation",
+"নতুন রোগী দেখানো",
+1000,
+null,
+7578798,
+0,
+"visit",
+15,
+[
+"Detailed check-up and history",
+"Prescription",
+"Free follow-up within 7 days"
+],
+[
+"বিস্তারিত চেকআপ ও ইতিহাস",
+"প্রেসক্রিপশন",
+"৭ দিনের মধ্যে ফ্রি ফলো-আপ"
+],
+{}
+],
+[
+"Follow-up Visit",
+"ফলো-আপ ভিজিট",
+500,
+null,
+39192383,
+0,
+"visit",
+10,
+[
+"Within 30 days of your last visit",
+"Report review",
+"Medicine adjustment"
+],
+[
+"শেষ ভিজিটের ৩০ দিনের মধ্যে",
+"রিপোর্ট দেখা",
+"ওষুধ সমন্বয়"
+],
+{}
+],
+[
+"Report Review",
+"রিপোর্ট দেখানো",
+400,
+null,
+7088834,
+0,
+"visit",
+10,
+[
+"Bring your test reports",
+"Doctor advice",
+"Quick visit"
+],
+[
+"টেস্টের রিপোর্ট সাথে আনুন",
+"ডাক্তারের পরামর্শ",
+"দ্রুত ভিজিট"
+],
+{}
+],
+[
+"Video Consultation",
+"ভিডিও কনসালটেশন",
+800,
+null,
+7659869,
+1,
+"session",
+15,
+[
+"Consult from home",
+"Prescription on WhatsApp",
+"15-minute session"
+],
+[
+"বাসা থেকেই পরামর্শ",
+"হোয়াটসঅ্যাপে প্রেসক্রিপশন",
+"১৫ মিনিটের সেশন"
+],
+{}
+],
+[
+"Diabetes Care Plan",
+"ডায়াবেটিস কেয়ার প্ল্যান",
+2500,
+null,
+8460125,
+2,
+"month",
+15,
+[
+"2 consultations a month",
+"Diet chart",
+"Sugar log review"
+],
+[
+"মাসে ২টি কনসালটেশন",
+"ডায়েট চার্ট",
+"সুগার লগ পর্যালোচনা"
+],
+{}
+],
+[
+"Executive Health Check",
+"এক্সিকিউটিভ হেলথ চেক",
+4500,
+5500,
+12599544,
+2,
+"package",
+30,
+[
+"Full physical examination",
+"Test recommendations",
+"Doctor report and advice"
+],
+[
+"পূর্ণ শারীরিক পরীক্ষা",
+"প্রয়োজনীয় টেস্টের পরামর্শ",
+"ডাক্তারের রিপোর্ট ও পরামর্শ"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 15,
+"open": "17:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 1
+}
+},
+{
+"key": "dental",
+"name": "SmileCare Dental Clinic",
+"name_bn": "স্মাইলকেয়ার ডেন্টাল ক্লিনিক",
+"tagline": "Gentle, modern dental care for the whole family",
+"tagline_bn": "পুরো পরিবারের জন্য আধুনিক ও যত্নশীল দাঁতের চিকিৎসা",
+"primary": "#0e7490",
+"accent": "#f59e0b",
+"mode": "appointment",
+"cats": [
+"Check-up & Cleaning",
+"Treatment",
+"Cosmetic Dentistry"
+],
+"cats_bn": [
+"চেকআপ ও ক্লিনিং",
+"চিকিৎসা",
+"কসমেটিক ডেন্টিস্ট্রি"
+],
+"catPhotos": [
+14235198,
+19879741,
+5622257
+],
+"hero": [
+7800666,
+3881296,
+37458081
+],
+"middle": [
+8413334,
+7800679
+],
+"items": [
+[
+"Dental Check-up & Consultation",
+"দাঁতের চেকআপ ও পরামর্শ",
+500,
+null,
+14235198,
+0,
+"visit",
+20,
+[
+"Full mouth examination",
+"Treatment plan",
+"X-ray advice if needed"
+],
+[
+"পুরো মুখের পরীক্ষা",
+"চিকিৎসা পরিকল্পনা",
+"প্রয়োজনে এক্স-রে পরামর্শ"
+],
+{}
+],
+[
+"Scaling & Polishing",
+"স্কেলিং ও পলিশিং",
+2500,
+3000,
+3845954,
+0,
+"session",
+40,
+[
+"Ultrasonic cleaning",
+"Stain removal and polish",
+"Gum health check"
+],
+[
+"আল্ট্রাসনিক ক্লিনিং",
+"দাগ তোলা ও পলিশ",
+"মাড়ির স্বাস্থ্য পরীক্ষা"
+],
+{}
+],
+[
+"Root Canal Treatment",
+"রুট ক্যানেল চিকিৎসা",
+8000,
+null,
+19976568,
+1,
+"from",
+60,
+[
+"Single or multi-sitting",
+"Digital X-ray",
+"Temporary filling included"
+],
+[
+"এক বা একাধিক সিটিং",
+"ডিজিটাল এক্স-রে",
+"অস্থায়ী ফিলিংসহ"
+],
+{}
+],
+[
+"Tooth Filling (Composite)",
+"দাঁতের ফিলিং (কম্পোজিট)",
+2000,
+null,
+20301626,
+1,
+"service",
+30,
+[
+"Tooth-colored filling",
+"Done in one visit",
+"Bite adjustment"
+],
+[
+"দাঁতের রঙের ফিলিং",
+"এক ভিজিটেই সম্পন্ন",
+"কামড় সমন্বয়"
+],
+{}
+],
+[
+"Teeth Whitening",
+"দাঁত সাদা করা",
+12000,
+15000,
+5622257,
+2,
+"session",
+60,
+[
+"In-clinic whitening",
+"Up to 6 shades brighter",
+"Home care kit"
+],
+[
+"ক্লিনিকে হোয়াইটেনিং",
+"৬ শেড পর্যন্ত উজ্জ্বল",
+"বাসার যত্নের কিট"
+],
+{}
+],
+[
+"Braces Consultation",
+"ব্রেসেস পরামর্শ",
+1000,
+null,
+7800669,
+2,
+"visit",
+30,
+[
+"Orthodontic assessment",
+"Model and X-ray review",
+"Monthly payment options"
+],
+[
+"অর্থোডন্টিক মূল্যায়ন",
+"মডেল ও এক্স-রে পর্যালোচনা",
+"মাসিক কিস্তির সুবিধা"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "20:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "diagnostic",
+"name": "Nirnoy Diagnostic Center",
+"name_bn": "নির্ণয় ডায়াগনস্টিক সেন্টার",
+"tagline": "Lab tests, health packages and home sample collection",
+"tagline_bn": "ল্যাব টেস্ট, হেলথ প্যাকেজ ও বাসা থেকে স্যাম্পল কালেকশন",
+"primary": "#134e4a",
+"accent": "#f97316",
+"mode": "appointment",
+"cats": [
+"Blood Tests",
+"Health Packages",
+"Home Collection"
+],
+"cats_bn": [
+"রক্ত পরীক্ষা",
+"হেলথ প্যাকেজ",
+"হোম কালেকশন"
+],
+"catPhotos": [
+8533087,
+6627667,
+18689301
+],
+"hero": [
+8851634,
+8532824,
+10514991
+],
+"middle": [
+3735711,
+8851786
+],
+"items": [
+[
+"Complete Blood Count (CBC)",
+"কমপ্লিট ব্লাড কাউন্ট (CBC)",
+400,
+null,
+8533087,
+0,
+"test",
+10,
+[
+"Report in 6 hours",
+"Online report download",
+"No fasting needed"
+],
+[
+"৬ ঘণ্টায় রিপোর্ট",
+"অনলাইনে রিপোর্ট ডাউনলোড",
+"খালি পেটে থাকতে হবে না"
+],
+{}
+],
+[
+"Diabetes Profile",
+"ডায়াবেটিস প্রোফাইল",
+1200,
+null,
+8940480,
+0,
+"test",
+10,
+[
+"FBS, 2HABF and HbA1c",
+"Fasting required",
+"Report next day"
+],
+[
+"FBS, 2HABF ও HbA1c",
+"খালি পেটে আসতে হবে",
+"পরের দিন রিপোর্ট"
+],
+{}
+],
+[
+"Lipid Profile",
+"লিপিড প্রোফাইল",
+1100,
+null,
+8442563,
+0,
+"test",
+10,
+[
+"Cholesterol, TG, HDL and LDL",
+"12-hour fasting",
+"Doctor review on request"
+],
+[
+"কোলেস্টেরল, TG, HDL ও LDL",
+"১২ ঘণ্টা খালি পেটে",
+"চাইলে ডাক্তারের পর্যালোচনা"
+],
+{}
+],
+[
+"Full Body Checkup",
+"ফুল বডি চেকআপ",
+4999,
+6499,
+6627667,
+1,
+"package",
+30,
+[
+"45+ tests incl. thyroid and kidney",
+"ECG and chest X-ray",
+"Doctor consultation"
+],
+[
+"থাইরয়েড ও কিডনিসহ ৪৫+ টেস্ট",
+"ইসিজি ও বুকের এক্স-রে",
+"ডাক্তারের পরামর্শ"
+],
+{}
+],
+[
+"Women's Health Package",
+"নারীদের হেলথ প্যাকেজ",
+3999,
+null,
+8531343,
+1,
+"package",
+30,
+[
+"Hormone and thyroid panel",
+"Vitamin D and iron",
+"Report explained by a doctor"
+],
+[
+"হরমোন ও থাইরয়েড প্যানেল",
+"ভিটামিন ডি ও আয়রন",
+"ডাক্তার রিপোর্ট বুঝিয়ে দেবেন"
+],
+{}
+],
+[
+"Home Sample Collection",
+"বাসা থেকে স্যাম্পল কালেকশন",
+300,
+null,
+18689301,
+2,
+"visit",
+30,
+[
+"Trained phlebotomist at your home",
+"Inside the city",
+"Same-day results for most tests"
+],
+[
+"প্রশিক্ষিত টেকনিশিয়ান বাসায় আসবেন",
+"শহরের ভেতরে",
+"বেশিরভাগ টেস্টের ফল একই দিনে"
+],
+{
+"at_home": true
+}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "08:00",
+"close": "18:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 4
+}
+},
+{
+"key": "physio",
+"name": "Shustho Physiotherapy Center",
+"name_bn": "সুস্থ ফিজিওথেরাপি সেন্টার",
+"tagline": "Pain relief and rehabilitation by certified physiotherapists",
+"tagline_bn": "সার্টিফায়েড ফিজিওথেরাপিস্টের মাধ্যমে ব্যথা নিরাময় ও পুনর্বাসন",
+"primary": "#1d4ed8",
+"accent": "#10b981",
+"mode": "appointment",
+"cats": [
+"Pain Treatment",
+"Rehabilitation",
+"Home Visits"
+],
+"cats_bn": [
+"ব্যথার চিকিৎসা",
+"পুনর্বাসন",
+"হোম ভিজিট"
+],
+"catPhotos": [
+20860622,
+6111589,
+20860610
+],
+"hero": [
+29807423,
+20860622,
+5793713
+],
+"middle": [
+4506169,
+20860584
+],
+"items": [
+[
+"Back & Neck Pain Session",
+"কোমর ও ঘাড় ব্যথার সেশন",
+1200,
+null,
+20860585,
+0,
+"session",
+45,
+[
+"Assessment and manual therapy",
+"Electrotherapy if needed",
+"Home exercise plan"
+],
+[
+"মূল্যায়ন ও ম্যানুয়াল থেরাপি",
+"প্রয়োজনে ইলেকট্রোথেরাপি",
+"বাসার ব্যায়ামের পরিকল্পনা"
+],
+{}
+],
+[
+"Knee & Joint Therapy",
+"হাঁটু ও জয়েন্ট থেরাপি",
+1200,
+null,
+20860588,
+0,
+"session",
+45,
+[
+"Joint mobilisation",
+"Strengthening exercises",
+"Pain management"
+],
+[
+"জয়েন্ট মোবিলাইজেশন",
+"শক্তি বাড়ানোর ব্যায়াম",
+"ব্যথা নিয়ন্ত্রণ"
+],
+{}
+],
+[
+"Sports Injury Rehab",
+"স্পোর্টস ইনজুরি রিহ্যাব",
+1500,
+null,
+4506073,
+1,
+"session",
+60,
+[
+"Kinesiology taping",
+"Strength training",
+"Return-to-sport plan"
+],
+[
+"কাইনেসিওলজি টেপিং",
+"স্ট্রেংথ ট্রেনিং",
+"খেলায় ফেরার পরিকল্পনা"
+],
+{}
+],
+[
+"Stroke Rehabilitation",
+"স্ট্রোক পুনর্বাসন",
+1800,
+null,
+6111588,
+1,
+"session",
+60,
+[
+"Neuro rehab exercises",
+"Balance and walking training",
+"Guidance for family"
+],
+[
+"নিউরো রিহ্যাব ব্যায়াম",
+"ভারসাম্য ও হাঁটার প্রশিক্ষণ",
+"পরিবারের জন্য নির্দেশনা"
+],
+{}
+],
+[
+"10-Session Package",
+"১০ সেশনের প্যাকেজ",
+10000,
+12000,
+29807423,
+1,
+"package",
+45,
+[
+"10 sessions of 45 minutes",
+"Progress assessment",
+"Valid for 2 months"
+],
+[
+"৪৫ মিনিটের ১০টি সেশন",
+"অগ্রগতি মূল্যায়ন",
+"২ মাস মেয়াদ"
+],
+{}
+],
+[
+"Home Visit Physiotherapy",
+"বাসায় ফিজিওথেরাপি",
+2000,
+null,
+20860621,
+2,
+"visit",
+60,
+[
+"Therapist at your home",
+"Inside the city",
+"Equipment brought along"
+],
+[
+"থেরাপিস্ট আপনার বাসায়",
+"শহরের ভেতরে",
+"যন্ত্রপাতি সাথে নিয়ে আসবেন"
+],
+{
+"at_home": true
+}
+]
+],
+"bk": {
+"slot_minutes": 60,
+"open": "09:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 3
+}
+},
+{
+"key": "vet",
+"name": "Pawsome Pet Care",
+"name_bn": "পসাম পেট কেয়ার",
+"tagline": "Vet consultation, vaccination and grooming for cats and dogs",
+"tagline_bn": "বিড়াল ও কুকুরের ডাক্তার দেখানো, টিকা ও গ্রুমিং",
+"primary": "#0f766e",
+"accent": "#f59e0b",
+"mode": "appointment",
+"cats": [
+"Vet Consultation",
+"Vaccination",
+"Grooming & Care"
+],
+"cats_bn": [
+"ডাক্তার দেখানো",
+"টিকা",
+"গ্রুমিং ও যত্ন"
+],
+"catPhotos": [
+6234612,
+6560385,
+6816865
+],
+"hero": [
+6234612,
+39550290,
+6560385
+],
+"middle": [
+6235114,
+6816862
+],
+"items": [
+[
+"Vet Consultation",
+"পশু ডাক্তারের পরামর্শ",
+800,
+null,
+6235650,
+0,
+"visit",
+20,
+[
+"General check-up",
+"Prescription and diet advice",
+"Cats, dogs and birds"
+],
+[
+"সাধারণ চেকআপ",
+"প্রেসক্রিপশন ও খাবারের পরামর্শ",
+"বিড়াল, কুকুর ও পাখি"
+],
+{}
+],
+[
+"Vaccination (per dose)",
+"টিকা (প্রতি ডোজ)",
+1200,
+null,
+6235225,
+1,
+"dose",
+15,
+[
+"Rabies or combined vaccine",
+"Vaccination card",
+"Next-dose reminder"
+],
+[
+"জলাতঙ্ক বা কম্বাইন্ড টিকা",
+"টিকা কার্ড",
+"পরের ডোজের রিমাইন্ডার"
+],
+{}
+],
+[
+"Deworming & Tick Treatment",
+"কৃমি ও এঁটেল চিকিৎসা",
+700,
+null,
+7468981,
+1,
+"service",
+15,
+[
+"Weight-based dose",
+"Tick and flea check",
+"Follow-up advice"
+],
+[
+"ওজন অনুযায়ী ডোজ",
+"এঁটেল ও মাছি পরীক্ষা",
+"পরবর্তী পরামর্শ"
+],
+{}
+],
+[
+"Dental Cleaning",
+"দাঁত পরিষ্কার",
+2500,
+null,
+6816865,
+2,
+"session",
+45,
+[
+"Scaling and polishing",
+"Fresh breath",
+"Gentle handling"
+],
+[
+"স্কেলিং ও পলিশিং",
+"মুখের দুর্গন্ধ দূর",
+"যত্নসহকারে হ্যান্ডলিং"
+],
+{}
+],
+[
+"Full Grooming",
+"ফুল গ্রুমিং",
+2000,
+2500,
+6234975,
+2,
+"session",
+60,
+[
+"Bath, blow-dry and brushing",
+"Nail trim and ear cleaning",
+"Cats and small dogs"
+],
+[
+"গোসল, ব্লো-ড্রাই ও ব্রাশিং",
+"নখ কাটা ও কান পরিষ্কার",
+"বিড়াল ও ছোট কুকুর"
+],
+{}
+],
+[
+"Home Visit",
+"বাসায় ডাক্তার",
+2000,
+null,
+6235124,
+0,
+"visit",
+45,
+[
+"Vet at your home",
+"Inside the city",
+"Ideal for anxious pets"
+],
+[
+"পশু ডাক্তার আপনার বাসায়",
+"শহরের ভেতরে",
+"ভীত পোষা প্রাণীর জন্য উপযুক্ত"
+],
+{
+"at_home": true
+}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "20:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "gym",
+"name": "Iron Pulse Gym",
+"name_bn": "আয়রন পালস জিম",
+"tagline": "Modern gym, personal training and fitness programs",
+"tagline_bn": "আধুনিক জিম, পার্সোনাল ট্রেনিং ও ফিটনেস প্রোগ্রাম",
+"primary": "#111827",
+"accent": "#ef4444",
+"mode": "package",
+"cats": [
+"Memberships",
+"Personal Training",
+"Programs"
+],
+"cats_bn": [
+"মেম্বারশিপ",
+"পার্সোনাল ট্রেনিং",
+"প্রোগ্রাম"
+],
+"catPhotos": [
+4716814,
+31783554,
+29259727
+],
+"hero": [
+32610333,
+9545914,
+40006615
+],
+"middle": [
+3916766,
+33966785
+],
+"items": [
+[
+"Monthly Membership",
+"মাসিক মেম্বারশিপ",
+2500,
+null,
+4716814,
+0,
+"month",
+0,
+[
+"Full gym access, 6 AM – 11 PM",
+"Locker and shower",
+"Free body assessment"
+],
+[
+"সকাল ৬টা – রাত ১১টা পূর্ণ জিম ব্যবহার",
+"লকার ও শাওয়ার",
+"ফ্রি বডি অ্যাসেসমেন্ট"
+],
+{}
+],
+[
+"3-Month Membership",
+"৩ মাসের মেম্বারশিপ",
+6500,
+7500,
+40371847,
+0,
+"package",
+0,
+[
+"3 months of full access",
+"Diet consultation",
+"Save ৳1,000"
+],
+[
+"৩ মাস পূর্ণ ব্যবহার",
+"ডায়েট পরামর্শ",
+"৳১,০০০ সাশ্রয়"
+],
+{}
+],
+[
+"Yearly Membership",
+"বাৎসরিক মেম্বারশিপ",
+22000,
+30000,
+12250460,
+0,
+"package",
+0,
+[
+"12 months of full access",
+"2 personal training sessions",
+"Freeze up to 30 days"
+],
+[
+"১২ মাস পূর্ণ ব্যবহার",
+"২টি পার্সোনাল ট্রেনিং সেশন",
+"৩০ দিন পর্যন্ত ফ্রিজ"
+],
+{}
+],
+[
+"Personal Training — 12 Sessions",
+"পার্সোনাল ট্রেনিং — ১২ সেশন",
+9000,
+null,
+31783554,
+1,
+"package",
+60,
+[
+"Certified personal trainer",
+"Workout and diet plan",
+"Weekly progress tracking"
+],
+[
+"সার্টিফায়েড পার্সোনাল ট্রেইনার",
+"ওয়ার্কআউট ও ডায়েট প্ল্যান",
+"সাপ্তাহিক অগ্রগতি পর্যবেক্ষণ"
+],
+{}
+],
+[
+"Weight Loss Program (8 weeks)",
+"ওজন কমানোর প্রোগ্রাম (৮ সপ্তাহ)",
+8000,
+null,
+6550860,
+2,
+"package",
+0,
+[
+"Cardio and strength plan",
+"Weekly weigh-in",
+"Diet chart"
+],
+[
+"কার্ডিও ও স্ট্রেংথ প্ল্যান",
+"সাপ্তাহিক ওজন মাপা",
+"ডায়েট চার্ট"
+],
+{}
+],
+[
+"Women-only Batch",
+"শুধু নারীদের ব্যাচ",
+3000,
+null,
+32695898,
+2,
+"month",
+0,
+[
+"Female trainer",
+"Morning and evening batches",
+"Private changing room"
+],
+[
+"নারী ট্রেইনার",
+"সকাল ও সন্ধ্যার ব্যাচ",
+"আলাদা চেঞ্জিং রুম"
+],
+{}
+]
+],
+"bk": {
+"per_day": 50,
+"date_label": "Start date",
+"date_label_bn": "শুরুর তারিখ"
+}
+}
+]
+},
+{
+"key": "wellness",
+"name": "Beauty & Wellness",
+"name_bn": "বিউটি ও ওয়েলনেস",
+"font": "warm",
+"layout": "boutique",
+"kind": "service",
+"niches": [
+{
+"key": "parlour",
+"name": "Rupkotha Beauty Parlour",
+"name_bn": "রূপকথা বিউটি পার্লার",
+"tagline": "Hair, skin and makeup by expert beauticians",
+"tagline_bn": "অভিজ্ঞ বিউটিশিয়ানের হাতে চুল, ত্বক ও মেকআপ",
+"primary": "#9d174d",
+"accent": "#e9a6b3",
+"mode": "appointment",
+"cats": [
+"Hair",
+"Skin & Facial",
+"Makeup"
+],
+"cats_bn": [
+"চুল",
+"ত্বক ও ফেসিয়াল",
+"মেকআপ"
+],
+"catPhotos": [
+3993320,
+33607393,
+20309789
+],
+"hero": [
+3992861,
+10318048,
+13068377
+],
+"middle": [
+36587243,
+3992873
+],
+"items": [
+[
+"Haircut & Styling",
+"হেয়ারকাট ও স্টাইলিং",
+800,
+null,
+7755209,
+0,
+"session",
+45,
+[
+"Consultation and haircut",
+"Wash and blow-dry",
+"Styling tips"
+],
+[
+"পরামর্শ ও হেয়ারকাট",
+"চুল ধোয়া ও ব্লো-ড্রাই",
+"স্টাইলিং টিপস"
+],
+{}
+],
+[
+"Hair Color (Global)",
+"হেয়ার কালার (পুরো চুল)",
+3500,
+4500,
+3993323,
+0,
+"from",
+120,
+[
+"Ammonia-free color",
+"Color protection wash",
+"Blow-dry finish"
+],
+[
+"অ্যামোনিয়া-মুক্ত রং",
+"কালার প্রোটেকশন ওয়াশ",
+"ব্লো-ড্রাই ফিনিশ"
+],
+{}
+],
+[
+"Keratin Treatment",
+"কেরাটিন ট্রিটমেন্ট",
+6000,
+null,
+5368632,
+0,
+"from",
+180,
+[
+"Frizz-free smooth hair",
+"Lasts up to 4 months",
+"Aftercare guidance"
+],
+[
+"ফ্রিজ-মুক্ত মসৃণ চুল",
+"৪ মাস পর্যন্ত স্থায়ী",
+"পরবর্তী যত্নের নির্দেশনা"
+],
+{}
+],
+[
+"Gold Facial",
+"গোল্ড ফেসিয়াল",
+2500,
+null,
+13899861,
+1,
+"session",
+60,
+[
+"Deep cleansing and scrub",
+"Gold mask and massage",
+"Instant glow"
+],
+[
+"গভীর পরিষ্কার ও স্ক্রাব",
+"গোল্ড মাস্ক ও ম্যাসাজ",
+"তাৎক্ষণিক উজ্জ্বলতা"
+],
+{}
+],
+[
+"Eyebrow Threading",
+"আইব্রো থ্রেডিং",
+100,
+null,
+31261686,
+1,
+"session",
+15,
+[
+"Clean, shaped brows",
+"Quick 10-minute service",
+"Soothing gel"
+],
+[
+"পরিষ্কার ও সুন্দর আকৃতির ভ্রু",
+"১০ মিনিটের দ্রুত সার্ভিস",
+"আরামদায়ক জেল"
+],
+{}
+],
+[
+"Party Makeup",
+"পার্টি মেকআপ",
+3000,
+null,
+5178007,
+2,
+"session",
+60,
+[
+"Event-ready makeup",
+"Simple hairstyle",
+"Lashes included"
+],
+[
+"অনুষ্ঠানের উপযোগী মেকআপ",
+"সাধারণ হেয়ারস্টাইল",
+"ল্যাশসহ"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "11:00",
+"close": "20:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 3
+}
+},
+{
+"key": "barber",
+"name": "The Gentlemen's Barber",
+"name_bn": "দ্য জেন্টলমেনস বারবার",
+"tagline": "Precision haircuts, beard styling and grooming for men",
+"tagline_bn": "পুরুষদের জন্য নিখুঁত হেয়ারকাট, দাড়ি স্টাইলিং ও গ্রুমিং",
+"primary": "#1c1917",
+"accent": "#b45309",
+"mode": "appointment",
+"cats": [
+"Haircuts",
+"Beard & Shave",
+"Grooming"
+],
+"cats_bn": [
+"হেয়ারকাট",
+"দাড়ি ও শেভ",
+"গ্রুমিং"
+],
+"catPhotos": [
+32329615,
+9387375,
+3998407
+],
+"hero": [
+32351044,
+16997937,
+1319459
+],
+"middle": [
+17712921,
+39559269
+],
+"items": [
+[
+"Signature Haircut",
+"সিগনেচার হেয়ারকাট",
+500,
+null,
+32329615,
+0,
+"session",
+30,
+[
+"Consultation and cut",
+"Hot towel and wash",
+"Styling with premium products"
+],
+[
+"পরামর্শ ও কাট",
+"হট টাওয়েল ও ওয়াশ",
+"প্রিমিয়াম প্রোডাক্টে স্টাইলিং"
+],
+{}
+],
+[
+"Kids Haircut",
+"বাচ্চাদের হেয়ারকাট",
+300,
+null,
+35157693,
+0,
+"session",
+20,
+[
+"Patient, friendly barber",
+"Neat and simple styles",
+"Under 12 years"
+],
+[
+"ধৈর্যশীল ও বন্ধুসুলভ বারবার",
+"পরিচ্ছন্ন ও সহজ স্টাইল",
+"১২ বছরের কম বয়সী"
+],
+{}
+],
+[
+"Beard Trim & Shape",
+"দাড়ি ট্রিম ও শেপ",
+300,
+null,
+9992819,
+1,
+"session",
+20,
+[
+"Line-up and shaping",
+"Beard oil finish",
+"Hot towel"
+],
+[
+"লাইন-আপ ও শেপিং",
+"বিয়ার্ড অয়েল ফিনিশ",
+"হট টাওয়েল"
+],
+{}
+],
+[
+"Royal Hot Towel Shave",
+"রয়্যাল হট টাওয়েল শেভ",
+400,
+null,
+9387375,
+1,
+"session",
+30,
+[
+"Straight-razor shave",
+"Pre-shave oil and hot towel",
+"Cooling aftershave"
+],
+[
+"ক্ষুর দিয়ে শেভ",
+"প্রি-শেভ অয়েল ও হট টাওয়েল",
+"ঠান্ডা আফটারশেভ"
+],
+{}
+],
+[
+"Haircut + Beard Combo",
+"হেয়ারকাট + দাড়ি কম্বো",
+700,
+800,
+4625626,
+2,
+"session",
+45,
+[
+"Signature haircut",
+"Beard trim and shape",
+"Save ৳100"
+],
+[
+"সিগনেচার হেয়ারকাট",
+"দাড়ি ট্রিম ও শেপ",
+"৳১০০ সাশ্রয়"
+],
+{}
+],
+[
+"Hair Spa & Head Massage",
+"হেয়ার স্পা ও হেড ম্যাসাজ",
+900,
+null,
+3998391,
+2,
+"session",
+40,
+[
+"Deep-conditioning mask",
+"15-minute head massage",
+"Steam treatment"
+],
+[
+"ডিপ কন্ডিশনিং মাস্ক",
+"১৫ মিনিট হেড ম্যাসাজ",
+"স্টিম ট্রিটমেন্ট"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "22:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 3
+}
+},
+{
+"key": "spa",
+"name": "Calm Spa & Wellness",
+"name_bn": "কাম স্পা অ্যান্ড ওয়েলনেস",
+"tagline": "Massage, body treatments and relaxing spa rituals",
+"tagline_bn": "ম্যাসাজ, বডি ট্রিটমেন্ট ও আরামদায়ক স্পা",
+"primary": "#365314",
+"accent": "#d6b98c",
+"mode": "appointment",
+"cats": [
+"Massage",
+"Body Care",
+"Packages"
+],
+"cats_bn": [
+"ম্যাসাজ",
+"বডি কেয়ার",
+"প্যাকেজ"
+],
+"catPhotos": [
+17553844,
+9146381,
+7598363
+],
+"hero": [
+6188038,
+7598363,
+3610006
+],
+"middle": [
+34930126,
+9146381
+],
+"items": [
+[
+"Swedish Relaxation Massage (60 min)",
+"সুইডিশ রিলাক্সেশন ম্যাসাজ (৬০ মিনিট)",
+3500,
+null,
+17553844,
+0,
+"session",
+60,
+[
+"Full-body massage",
+"Aromatic oils",
+"Private room"
+],
+[
+"পুরো শরীরের ম্যাসাজ",
+"সুগন্ধি তেল",
+"আলাদা রুম"
+],
+{}
+],
+[
+"Deep Tissue Massage (60 min)",
+"ডিপ টিস্যু ম্যাসাজ (৬০ মিনিট)",
+4000,
+null,
+5888074,
+0,
+"session",
+60,
+[
+"Targets muscle knots",
+"Relieves back and neck pain",
+"Trained therapist"
+],
+[
+"পেশির গিঁট দূর করে",
+"পিঠ ও ঘাড়ের ব্যথা কমায়",
+"প্রশিক্ষিত থেরাপিস্ট"
+],
+{}
+],
+[
+"Foot Reflexology (45 min)",
+"ফুট রিফ্লেক্সোলজি (৪৫ মিনিট)",
+2000,
+null,
+9146381,
+1,
+"session",
+45,
+[
+"Warm foot soak",
+"Pressure-point massage",
+"Herbal balm"
+],
+[
+"গরম পানিতে পা ভেজানো",
+"প্রেশার পয়েন্ট ম্যাসাজ",
+"হারবাল বাম"
+],
+{}
+],
+[
+"Signature Facial",
+"সিগনেচার ফেসিয়াল",
+3000,
+null,
+33607393,
+1,
+"session",
+60,
+[
+"Cleanse, exfoliate and mask",
+"Face and shoulder massage",
+"Suited to your skin type"
+],
+[
+"ক্লিনজ, এক্সফোলিয়েট ও মাস্ক",
+"মুখ ও কাঁধের ম্যাসাজ",
+"আপনার ত্বকের ধরন অনুযায়ী"
+],
+{}
+],
+[
+"Couple Spa Package (2 hours)",
+"কাপল স্পা প্যাকেজ (২ ঘণ্টা)",
+9000,
+11000,
+7598363,
+2,
+"package",
+120,
+[
+"Massage for two",
+"Herbal tea",
+"Private couple room"
+],
+[
+"দুজনের ম্যাসাজ",
+"হারবাল চা",
+"আলাদা কাপল রুম"
+],
+{}
+],
+[
+"Manicure & Pedicure Spa",
+"ম্যানিকিউর ও পেডিকিউর স্পা",
+2500,
+null,
+161737,
+1,
+"session",
+75,
+[
+"Soak, scrub and massage",
+"Nail shaping and polish",
+"Hand and foot mask"
+],
+[
+"ভেজানো, স্ক্রাব ও ম্যাসাজ",
+"নখের আকৃতি ও পলিশ",
+"হাত ও পায়ের মাস্ক"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 60,
+"open": "11:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "nails",
+"name": "Polish Nail Studio",
+"name_bn": "পলিশ নেইল স্টুডিও",
+"tagline": "Gel nails, nail art, extensions and spa pedicure",
+"tagline_bn": "জেল নেইল, নেইল আর্ট, এক্সটেনশন ও স্পা পেডিকিউর",
+"primary": "#831843",
+"accent": "#f3a6c8",
+"mode": "appointment",
+"cats": [
+"Manicure",
+"Nail Art",
+"Pedicure"
+],
+"cats_bn": [
+"ম্যানিকিউর",
+"নেইল আর্ট",
+"পেডিকিউর"
+],
+"catPhotos": [
+7446914,
+4965824,
+34930123
+],
+"hero": [
+22668317,
+3997384,
+4530187
+],
+"middle": [
+34997566,
+4677845
+],
+"items": [
+[
+"Classic Manicure",
+"ক্লাসিক ম্যানিকিউর",
+800,
+null,
+7446914,
+0,
+"session",
+40,
+[
+"Shaping and cuticle care",
+"Hand massage",
+"Regular polish"
+],
+[
+"নখের আকৃতি ও কিউটিকল কেয়ার",
+"হাতের ম্যাসাজ",
+"সাধারণ পলিশ"
+],
+{}
+],
+[
+"Gel Polish Manicure",
+"জেল পলিশ ম্যানিকিউর",
+1500,
+null,
+4677846,
+0,
+"session",
+60,
+[
+"Long-lasting gel colour",
+"Chip-free for 3 weeks",
+"100+ shades"
+],
+[
+"দীর্ঘস্থায়ী জেল রং",
+"৩ সপ্তাহ পর্যন্ত টেকে",
+"১০০+ শেড"
+],
+{}
+],
+[
+"Custom Nail Art (10 nails)",
+"কাস্টম নেইল আর্ট (১০ নখ)",
+2000,
+null,
+5484948,
+1,
+"session",
+90,
+[
+"Hand-painted designs",
+"Stones and glitter",
+"Bring your own reference"
+],
+[
+"হাতে আঁকা ডিজাইন",
+"স্টোন ও গ্লিটার",
+"নিজের পছন্দের ছবি দেখাতে পারেন"
+],
+{}
+],
+[
+"Acrylic Extensions",
+"অ্যাক্রিলিক এক্সটেনশন",
+3000,
+3500,
+10632142,
+1,
+"session",
+120,
+[
+"Full set extensions",
+"Shape of your choice",
+"Gel colour included"
+],
+[
+"পুরো সেট এক্সটেনশন",
+"পছন্দমতো আকৃতি",
+"জেল রংসহ"
+],
+{}
+],
+[
+"Spa Pedicure",
+"স্পা পেডিকিউর",
+1200,
+null,
+34930123,
+2,
+"session",
+60,
+[
+"Foot soak and scrub",
+"Callus care",
+"Massage and polish"
+],
+[
+"পা ভেজানো ও স্ক্রাব",
+"শক্ত চামড়ার যত্ন",
+"ম্যাসাজ ও পলিশ"
+],
+{}
+],
+[
+"Bridal Nails Package",
+"ব্রাইডাল নেইল প্যাকেজ",
+4000,
+null,
+34997574,
+1,
+"package",
+150,
+[
+"Gel extensions with bridal art",
+"Spa pedicure",
+"Touch-up before the event"
+],
+[
+"ব্রাইডাল আর্টসহ জেল এক্সটেনশন",
+"স্পা পেডিকিউর",
+"অনুষ্ঠানের আগে টাচ-আপ"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "11:00",
+"close": "20:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "mehendi",
+"name": "Mehedi Rang by Tania",
+"name_bn": "মেহেদি রং বাই তানিয়া",
+"tagline": "Bridal and party mehendi designs, at your home",
+"tagline_bn": "বাসায় গিয়ে ব্রাইডাল ও পার্টি মেহেদি ডিজাইন",
+"primary": "#7c2d12",
+"accent": "#ca8a04",
+"mode": "package",
+"cats": [
+"Bridal Mehendi",
+"Party Mehendi",
+"Group Packages"
+],
+"cats_bn": [
+"ব্রাইডাল মেহেদি",
+"পার্টি মেহেদি",
+"গ্রুপ প্যাকেজ"
+],
+"catPhotos": [
+17416761,
+2643557,
+33469015
+],
+"hero": [
+36354615,
+21568655,
+38147796
+],
+"middle": [
+30417961,
+12872530
+],
+"items": [
+[
+"Full Bridal Mehendi (hands & feet)",
+"ফুল ব্রাইডাল মেহেদি (হাত ও পা)",
+6000,
+7000,
+30370332,
+0,
+"package",
+240,
+[
+"Both hands to elbows and both feet",
+"Organic henna, dark stain",
+"Couple names hidden on request"
+],
+[
+"দুই হাত কনুই পর্যন্ত ও দুই পা",
+"অর্গানিক মেহেদি, গাঢ় রং",
+"চাইলে বর-কনের নাম লুকানো"
+],
+{}
+],
+[
+"Bridal Hands Only",
+"শুধু হাতে ব্রাইডাল মেহেদি",
+3500,
+null,
+17416761,
+0,
+"package",
+150,
+[
+"Both hands, front and back",
+"Organic henna",
+"Aftercare tips"
+],
+[
+"দুই হাত, সামনে ও পেছনে",
+"অর্গানিক মেহেদি",
+"পরবর্তী যত্নের টিপস"
+],
+{}
+],
+[
+"Party Mehendi (both hands)",
+"পার্টি মেহেদি (দুই হাত)",
+800,
+null,
+2643556,
+1,
+"session",
+40,
+[
+"Elegant party design",
+"Front of both hands",
+"Quick drying"
+],
+[
+"মার্জিত পার্টি ডিজাইন",
+"দুই হাতের সামনে",
+"দ্রুত শুকায়"
+],
+{}
+],
+[
+"Simple Arabic Design",
+"সিম্পল অ্যারাবিক ডিজাইন",
+500,
+null,
+4161384,
+1,
+"session",
+30,
+[
+"Bold Arabic patterns",
+"One or both hands",
+"Great for Eid"
+],
+[
+"বোল্ড অ্যারাবিক নকশা",
+"এক বা দুই হাত",
+"ঈদের জন্য দারুণ"
+],
+{}
+],
+[
+"Holud Group Package (10 guests)",
+"হলুদ গ্রুপ প্যাকেজ (১০ জন)",
+5000,
+null,
+33469015,
+2,
+"package",
+180,
+[
+"Party designs for 10 guests",
+"2 artists",
+"At your venue"
+],
+[
+"১০ জন অতিথির পার্টি ডিজাইন",
+"২ জন আর্টিস্ট",
+"আপনার ভেন্যুতে"
+],
+{}
+],
+[
+"Groom Mehendi",
+"বরের মেহেদি",
+500,
+null,
+24486697,
+1,
+"session",
+20,
+[
+"Minimal palm design",
+"Name or initials",
+"Natural henna"
+],
+[
+"সাধারণ হাতের তালুর ডিজাইন",
+"নাম বা আদ্যক্ষর",
+"প্রাকৃতিক মেহেদি"
+],
+{}
+]
+],
+"bk": {
+"per_day": 2,
+"time_options": [
+"Morning",
+"Afternoon",
+"Evening"
+],
+"time_options_bn": [
+"সকাল",
+"দুপুর",
+"সন্ধ্যা"
+],
+"ask_address": true
+}
+},
+{
+"key": "yoga",
+"name": "Prana Yoga Studio",
+"name_bn": "প্রাণ ইয়োগা স্টুডিও",
+"tagline": "Yoga, meditation and breathing classes for every level",
+"tagline_bn": "সব স্তরের জন্য ইয়োগা, মেডিটেশন ও শ্বাসের ব্যায়ামের ক্লাস",
+"primary": "#3f6212",
+"accent": "#e2b04a",
+"mode": "enroll",
+"cats": [
+"Group Classes",
+"Private Sessions",
+"Workshops"
+],
+"cats_bn": [
+"গ্রুপ ক্লাস",
+"প্রাইভেট সেশন",
+"ওয়ার্কশপ"
+],
+"catPhotos": [
+8436610,
+29490926,
+8436617
+],
+"hero": [
+23095854,
+39190418,
+8436626
+],
+"middle": [
+8436710,
+31743029
+],
+"items": [
+[
+"Morning Hatha Yoga",
+"সকালের হঠ যোগ",
+3000,
+null,
+8436684,
+0,
+"month",
+60,
+[
+"12 classes a month",
+"Mats provided",
+"Beginner friendly"
+],
+[
+"মাসে ১২টি ক্লাস",
+"ম্যাট দেওয়া হয়",
+"নতুনদের জন্য উপযোগী"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 7:00 AM",
+"Sun · Tue · Thu — 7:00 AM"
+]
+}
+],
+[
+"Evening Flow Yoga",
+"সন্ধ্যার ফ্লো যোগ",
+3000,
+null,
+39190415,
+0,
+"month",
+60,
+[
+"12 classes a month",
+"Strength and flexibility",
+"All levels"
+],
+[
+"মাসে ১২টি ক্লাস",
+"শক্তি ও নমনীয়তা",
+"সব স্তরের জন্য"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 6:30 PM",
+"Sun · Tue · Thu — 6:30 PM"
+]
+}
+],
+[
+"Women-only Yoga",
+"শুধু নারীদের যোগ",
+3500,
+null,
+3822668,
+0,
+"month",
+60,
+[
+"Female instructor",
+"Small group",
+"Hormone-balance focus"
+],
+[
+"নারী প্রশিক্ষক",
+"ছোট গ্রুপ",
+"হরমোন ভারসাম্যে গুরুত্ব"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 10:00 AM"
+]
+}
+],
+[
+"Private Yoga Session",
+"প্রাইভেট যোগ সেশন",
+2500,
+null,
+29490926,
+1,
+"session",
+60,
+[
+"One-to-one coaching",
+"At the studio or at home",
+"Plan made for you"
+],
+[
+"একক প্রশিক্ষণ",
+"স্টুডিওতে বা বাসায়",
+"আপনার জন্য বানানো পরিকল্পনা"
+],
+{
+"batches": [
+"Flexible time — we will call you"
+]
+}
+],
+[
+"Meditation & Breathwork (4 weeks)",
+"মেডিটেশন ও ব্রিদওয়ার্ক (৪ সপ্তাহ)",
+2500,
+null,
+8436617,
+2,
+"course",
+60,
+[
+"4 weekly sessions",
+"Stress and sleep techniques",
+"Guided audio included"
+],
+[
+"সাপ্তাহিক ৪টি সেশন",
+"মানসিক চাপ ও ঘুমের কৌশল",
+"গাইডেড অডিওসহ"
+],
+{
+"batches": [
+"Every Friday — 8:00 AM"
+]
+}
+],
+[
+"Prenatal Yoga",
+"গর্ভকালীন যোগ",
+4000,
+null,
+18087454,
+0,
+"month",
+60,
+[
+"Safe poses for pregnancy",
+"Breathing for labour",
+"Doctor clearance required"
+],
+[
+"গর্ভাবস্থায় নিরাপদ আসন",
+"প্রসবের জন্য শ্বাসের ব্যায়াম",
+"ডাক্তারের অনুমতি প্রয়োজন"
+],
+{
+"batches": [
+"Sun · Tue · Thu — 11:00 AM"
+]
+}
+]
+],
+"bk": {}
+}
+]
+},
+{
+"key": "education",
+"name": "Education & Training",
+"name_bn": "শিক্ষা ও প্রশিক্ষণ",
+"font": "clean",
+"layout": "tech",
+"kind": "service",
+"niches": [
+{
+"key": "coaching",
+"name": "Alpha Coaching Center",
+"name_bn": "আলফা কোচিং সেন্টার",
+"tagline": "SSC, HSC and admission coaching with proven results",
+"tagline_bn": "এসএসসি, এইচএসসি ও ভর্তি কোচিং — প্রমাণিত ফলাফল",
+"primary": "#1e3a8a",
+"accent": "#f59e0b",
+"mode": "enroll",
+"cats": [
+"SSC",
+"HSC",
+"Admission"
+],
+"cats_bn": [
+"এসএসসি",
+"এইচএসসি",
+"ভর্তি"
+],
+"catPhotos": [
+13806035,
+34526414,
+20670596
+],
+"hero": [
+34526414,
+8617994,
+34162713
+],
+"middle": [
+16420473,
+18506736
+],
+"items": [
+[
+"SSC Science Full Course",
+"এসএসসি বিজ্ঞান পূর্ণ কোর্স",
+3000,
+null,
+13806035,
+0,
+"month",
+0,
+[
+"Physics, Chemistry, Biology and Math",
+"Weekly exams",
+"Printed lecture sheets"
+],
+[
+"পদার্থ, রসায়ন, জীববিজ্ঞান ও গণিত",
+"সাপ্তাহিক পরীক্ষা",
+"ছাপানো লেকচার শিট"
+],
+{
+"batches": [
+"Batch A — Sat · Mon · Wed, 4 PM",
+"Batch B — Sun · Tue · Thu, 4 PM"
+]
+}
+],
+[
+"SSC Math & Higher Math",
+"এসএসসি গণিত ও উচ্চতর গণিত",
+2000,
+null,
+31155018,
+0,
+"month",
+0,
+[
+"Chapter-wise classes",
+"Solve sheets",
+"Model tests"
+],
+[
+"অধ্যায়ভিত্তিক ক্লাস",
+"সমাধান শিট",
+"মডেল টেস্ট"
+],
+{
+"batches": [
+"Batch A — Sat · Tue, 6 PM",
+"Batch B — Sun · Wed, 6 PM"
+]
+}
+],
+[
+"HSC Physics, Chemistry, Math",
+"এইচএসসি পদার্থ, রসায়ন, গণিত",
+4500,
+null,
+34526416,
+1,
+"month",
+0,
+[
+"Expert teachers from top universities",
+"Weekly exams with ranking",
+"Doubt-clearing sessions"
+],
+[
+"শীর্ষ বিশ্ববিদ্যালয়ের অভিজ্ঞ শিক্ষক",
+"র‍্যাংকিংসহ সাপ্তাহিক পরীক্ষা",
+"সমস্যা সমাধানের সেশন"
+],
+{
+"batches": [
+"Morning batch — 8 AM",
+"Evening batch — 5 PM"
+]
+}
+],
+[
+"HSC ICT Crash Course",
+"এইচএসসি আইসিটি ক্র্যাশ কোর্স",
+3000,
+null,
+9158761,
+1,
+"course",
+0,
+[
+"24 classes in 2 months",
+"Programming made simple",
+"Board question solve"
+],
+[
+"২ মাসে ২৪টি ক্লাস",
+"সহজভাবে প্রোগ্রামিং",
+"বোর্ড প্রশ্ন সমাধান"
+],
+{
+"batches": [
+"Fri — 10 AM",
+"Sat — 7 PM"
+]
+}
+],
+[
+"Medical Admission Program",
+"মেডিকেল ভর্তি প্রোগ্রাম",
+25000,
+30000,
+8197508,
+2,
+"course",
+0,
+[
+"Full syllabus in 4 months",
+"60+ model tests",
+"Printed books included"
+],
+[
+"৪ মাসে পূর্ণ সিলেবাস",
+"৬০+ মডেল টেস্ট",
+"ছাপানো বইসহ"
+],
+{
+"batches": [
+"Regular batch — starts the 1st of every month",
+"Weekend batch — Fri · Sat"
+]
+}
+],
+[
+"University (Ka Unit) Admission",
+"বিশ্ববিদ্যালয় (ক ইউনিট) ভর্তি",
+18000,
+null,
+20670596,
+2,
+"course",
+0,
+[
+"Subject-wise classes",
+"Weekly mock exams",
+"Mentor support"
+],
+[
+"বিষয়ভিত্তিক ক্লাস",
+"সাপ্তাহিক মক পরীক্ষা",
+"মেন্টর সাপোর্ট"
+],
+{
+"batches": [
+"Morning batch",
+"Evening batch"
+]
+}
+]
+],
+"bk": {}
+},
+{
+"key": "skills",
+"name": "SkillUp Academy",
+"name_bn": "স্কিলআপ একাডেমি",
+"tagline": "Job-ready courses in design, coding, marketing and freelancing",
+"tagline_bn": "ডিজাইন, কোডিং, মার্কেটিং ও ফ্রিল্যান্সিংয়ে চাকরির উপযোগী কোর্স",
+"primary": "#4c1d95",
+"accent": "#22c55e",
+"mode": "enroll",
+"cats": [
+"Design",
+"Development",
+"Marketing"
+],
+"cats_bn": [
+"ডিজাইন",
+"ডেভেলপমেন্ট",
+"মার্কেটিং"
+],
+"catPhotos": [
+16313504,
+326514,
+6476260
+],
+"hero": [
+16313516,
+5905878,
+12902944
+],
+"middle": [
+20456575,
+7971537
+],
+"items": [
+[
+"Graphic Design Masterclass",
+"গ্রাফিক ডিজাইন মাস্টারক্লাস",
+8500,
+12000,
+7315755,
+0,
+"course",
+0,
+[
+"3 months, 36 live classes",
+"Photoshop, Illustrator and branding",
+"Portfolio and freelancing guide"
+],
+[
+"৩ মাস, ৩৬টি লাইভ ক্লাস",
+"ফটোশপ, ইলাস্ট্রেটর ও ব্র্যান্ডিং",
+"পোর্টফোলিও ও ফ্রিল্যান্সিং গাইড"
+],
+{
+"batches": [
+"Online — Sat · Mon · Wed, 9 PM",
+"Offline — Fri, 10 AM"
+]
+}
+],
+[
+"UI/UX Design",
+"ইউআই/ইউএক্স ডিজাইন",
+12000,
+null,
+16313504,
+0,
+"course",
+0,
+[
+"Figma from scratch",
+"Real app and website projects",
+"Case-study portfolio"
+],
+[
+"শুরু থেকে ফিগমা",
+"আসল অ্যাপ ও ওয়েবসাইট প্রজেক্ট",
+"কেস স্টাডি পোর্টফোলিও"
+],
+{
+"batches": [
+"Online — Sun · Tue · Thu, 9 PM"
+]
+}
+],
+[
+"Web Development (MERN)",
+"ওয়েব ডেভেলপমেন্ট (MERN)",
+18000,
+22000,
+326514,
+1,
+"course",
+0,
+[
+"HTML to React and Node.js",
+"5 real projects",
+"Job placement support"
+],
+[
+"এইচটিএমএল থেকে রিঅ্যাক্ট ও নোড.জেএস",
+"৫টি বাস্তব প্রজেক্ট",
+"চাকরিতে সহায়তা"
+],
+{
+"batches": [
+"Online — Sat · Mon · Wed, 8 PM",
+"Offline — Fri · Sat, 3 PM"
+]
+}
+],
+[
+"Digital Marketing & Facebook Ads",
+"ডিজিটাল মার্কেটিং ও ফেসবুক অ্যাড",
+9000,
+null,
+6476260,
+2,
+"course",
+0,
+[
+"Facebook and Instagram ads",
+"Pixel, CAPI and analytics",
+"Live campaign practice"
+],
+[
+"ফেসবুক ও ইনস্টাগ্রাম অ্যাড",
+"পিক্সেল, CAPI ও অ্যানালিটিক্স",
+"লাইভ ক্যাম্পেইন প্র্যাকটিস"
+],
+{
+"batches": [
+"Online — Sun · Tue, 9 PM"
+]
+}
+],
+[
+"Video Editing & YouTube",
+"ভিডিও এডিটিং ও ইউটিউব",
+7500,
+null,
+7971543,
+0,
+"course",
+0,
+[
+"Premiere Pro and CapCut",
+"Reels and YouTube editing",
+"Channel growth basics"
+],
+[
+"প্রিমিয়ার প্রো ও ক্যাপকাট",
+"রিলস ও ইউটিউব এডিটিং",
+"চ্যানেল বাড়ানোর মৌলিক বিষয়"
+],
+{
+"batches": [
+"Online — Mon · Thu, 9 PM"
+]
+}
+],
+[
+"Freelancing Starter Course",
+"ফ্রিল্যান্সিং স্টার্টার কোর্স",
+5000,
+null,
+5905880,
+2,
+"course",
+0,
+[
+"Fiverr and Upwork profiles",
+"Winning proposals",
+"Getting paid to Bangladesh"
+],
+[
+"ফাইভার ও আপওয়ার্ক প্রোফাইল",
+"কাজ পাওয়ার প্রপোজাল",
+"বাংলাদেশে টাকা আনা"
+],
+{
+"batches": [
+"Online — Fri, 8 PM"
+]
+}
+]
+],
+"bk": {}
+},
+{
+"key": "ielts",
+"name": "Speak Easy IELTS & English",
+"name_bn": "স্পিক ইজি আইইএলটিএস অ্যান্ড ইংলিশ",
+"tagline": "IELTS preparation and spoken English with expert trainers",
+"tagline_bn": "অভিজ্ঞ ট্রেইনারের সাথে আইইএলটিএস প্রস্তুতি ও স্পোকেন ইংলিশ",
+"primary": "#7f1d1d",
+"accent": "#fbbf24",
+"mode": "enroll",
+"cats": [
+"IELTS",
+"Spoken English",
+"Online Classes"
+],
+"cats_bn": [
+"আইইএলটিএস",
+"স্পোকেন ইংলিশ",
+"অনলাইন ক্লাস"
+],
+"catPhotos": [
+16420457,
+34526411,
+5212666
+],
+"hero": [
+7972963,
+31367502,
+16420473
+],
+"middle": [
+6146981,
+7972966
+],
+"items": [
+[
+"IELTS Full Preparation (2 months)",
+"আইইএলটিএস পূর্ণ প্রস্তুতি (২ মাস)",
+12000,
+null,
+16420457,
+0,
+"course",
+0,
+[
+"All 4 modules with band strategies",
+"6 full mock tests",
+"Speaking practice every week"
+],
+[
+"ব্যান্ড কৌশলসহ ৪টি মডিউল",
+"৬টি পূর্ণ মক টেস্ট",
+"প্রতি সপ্তাহে স্পিকিং প্র্যাকটিস"
+],
+{
+"batches": [
+"Morning — 10 AM",
+"Evening — 7 PM"
+]
+}
+],
+[
+"IELTS Mock Test",
+"আইইএলটিএস মক টেস্ট",
+1500,
+null,
+20670596,
+0,
+"test",
+0,
+[
+"Real exam conditions",
+"Band score report",
+"Writing and speaking feedback"
+],
+[
+"আসল পরীক্ষার মতো পরিবেশ",
+"ব্যান্ড স্কোর রিপোর্ট",
+"রাইটিং ও স্পিকিং ফিডব্যাক"
+],
+{
+"batches": [
+"Every Friday — 10 AM"
+]
+}
+],
+[
+"Spoken English (3 months)",
+"স্পোকেন ইংলিশ (৩ মাস)",
+7000,
+null,
+34526411,
+1,
+"course",
+0,
+[
+"Speak with confidence",
+"Grammar made easy",
+"Presentation practice"
+],
+[
+"আত্মবিশ্বাসের সাথে কথা বলা",
+"সহজ গ্রামার",
+"প্রেজেন্টেশন প্র্যাকটিস"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 6 PM",
+"Sun · Tue · Thu — 6 PM"
+]
+}
+],
+[
+"Kids English Club",
+"কিডস ইংলিশ ক্লাব",
+3000,
+null,
+40807444,
+1,
+"month",
+0,
+[
+"Ages 7–12",
+"Games, stories and phonics",
+"Monthly progress report"
+],
+[
+"বয়স ৭–১২",
+"খেলা, গল্প ও ফোনিক্স",
+"মাসিক অগ্রগতি রিপোর্ট"
+],
+{
+"batches": [
+"Fri · Sat — 10 AM"
+]
+}
+],
+[
+"Online IELTS Live Course",
+"অনলাইন আইইএলটিএস লাইভ কোর্স",
+9000,
+null,
+5212666,
+2,
+"course",
+0,
+[
+"Live Zoom classes",
+"Recorded lessons",
+"Online mock tests"
+],
+[
+"লাইভ জুম ক্লাস",
+"রেকর্ড করা লেসন",
+"অনলাইন মক টেস্ট"
+],
+{
+"batches": [
+"Online — 9 PM"
+]
+}
+],
+[
+"One-to-One Speaking Coaching",
+"একক স্পিকিং কোচিং",
+1500,
+null,
+5905711,
+2,
+"session",
+45,
+[
+"Personal trainer",
+"Cue-card practice",
+"Instant feedback"
+],
+[
+"ব্যক্তিগত ট্রেইনার",
+"কিউ-কার্ড প্র্যাকটিস",
+"সাথে সাথে ফিডব্যাক"
+],
+{
+"batches": [
+"Flexible time — we will call you"
+]
+}
+]
+],
+"bk": {}
+},
+{
+"key": "quran",
+"name": "Nur Quran Academy",
+"name_bn": "নূর কুরআন একাডেমি",
+"tagline": "Online and offline Quran learning for children and adults",
+"tagline_bn": "শিশু ও বড়দের জন্য অনলাইন ও অফলাইনে কুরআন শিক্ষা",
+"primary": "#14532d",
+"accent": "#ca8a04",
+"mode": "enroll",
+"cats": [
+"Kids Classes",
+"Adult Classes",
+"Online"
+],
+"cats_bn": [
+"শিশুদের ক্লাস",
+"বড়দের ক্লাস",
+"অনলাইন"
+],
+"catPhotos": [
+28823663,
+36280167,
+7956916
+],
+"hero": [
+36188877,
+28823661,
+8164567
+],
+"middle": [
+31743462,
+36519373
+],
+"items": [
+[
+"Noorani Qaida for Kids",
+"শিশুদের নূরানী কায়দা",
+1500,
+null,
+13549654,
+0,
+"month",
+0,
+[
+"Arabic letters and pronunciation",
+"Daily duas",
+"Gentle teachers"
+],
+[
+"আরবি হরফ ও উচ্চারণ",
+"দৈনন্দিন দোয়া",
+"স্নেহশীল শিক্ষক"
+],
+{
+"batches": [
+"Sat–Thu — 5:00 PM",
+"Sat–Thu — 7:00 AM"
+]
+}
+],
+[
+"Quran Reading with Tajweed",
+"তাজবিদসহ কুরআন তিলাওয়াত",
+2000,
+null,
+34548784,
+1,
+"month",
+0,
+[
+"Correct makhraj and tajweed",
+"Recitation practice",
+"For all ages"
+],
+[
+"শুদ্ধ মাখরাজ ও তাজবিদ",
+"তিলাওয়াত অনুশীলন",
+"সব বয়সের জন্য"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 8 PM",
+"Sun · Tue · Thu — 8 PM"
+]
+}
+],
+[
+"Hifz Program",
+"হিফজ প্রোগ্রাম",
+5000,
+null,
+9325745,
+0,
+"month",
+0,
+[
+"Daily memorisation plan",
+"Revision system",
+"Monthly assessment"
+],
+[
+"দৈনিক মুখস্থের পরিকল্পনা",
+"রিভিশন পদ্ধতি",
+"মাসিক মূল্যায়ন"
+],
+{
+"batches": [
+"Morning — Fajr to 10 AM"
+]
+}
+],
+[
+"Online Quran Class (1-to-1)",
+"অনলাইন কুরআন ক্লাস (একক)",
+3000,
+null,
+7956916,
+2,
+"month",
+30,
+[
+"Live video class",
+"Choose your time",
+"12 classes a month"
+],
+[
+"লাইভ ভিডিও ক্লাস",
+"নিজের সময় বেছে নিন",
+"মাসে ১২টি ক্লাস"
+],
+{
+"batches": [
+"Choose your time — the teacher will call you"
+]
+}
+],
+[
+"Female Teacher for Sisters",
+"বোনদের জন্য নারী শিক্ষক",
+2500,
+null,
+36521597,
+1,
+"month",
+0,
+[
+"Female teacher only",
+"Online or at home",
+"Tajweed and duas"
+],
+[
+"শুধু নারী শিক্ষক",
+"অনলাইনে বা বাসায়",
+"তাজবিদ ও দোয়া"
+],
+{
+"batches": [
+"Sat · Mon · Wed — 11 AM"
+]
+}
+],
+[
+"Arabic Language Basics",
+"আরবি ভাষার প্রাথমিক পাঠ",
+2500,
+null,
+31293058,
+1,
+"month",
+0,
+[
+"Reading and simple grammar",
+"Quranic vocabulary",
+"Weekly quiz"
+],
+[
+"পড়া ও সহজ ব্যাকরণ",
+"কুরআনের শব্দভান্ডার",
+"সাপ্তাহিক কুইজ"
+],
+{
+"batches": [
+"Fri — 10 AM"
+]
+}
+]
+],
+"bk": {}
+},
+{
+"key": "driving",
+"name": "Safe Drive Driving School",
+"name_bn": "সেফ ড্রাইভ ড্রাইভিং স্কুল",
+"tagline": "Car driving lessons with licensed instructors and licence support",
+"tagline_bn": "লাইসেন্সধারী ইনস্ট্রাক্টরের কাছে গাড়ি চালানো শিখুন, লাইসেন্স সহায়তাসহ",
+"primary": "#1f2937",
+"accent": "#facc15",
+"mode": "enroll",
+"cats": [
+"Car Courses",
+"Practice Sessions",
+"Licence Support"
+],
+"cats_bn": [
+"কার কোর্স",
+"প্র্যাকটিস সেশন",
+"লাইসেন্স সহায়তা"
+],
+"catPhotos": [
+227730,
+9518016,
+37112146
+],
+"hero": [
+227730,
+9518021,
+9518029
+],
+"middle": [
+9518017,
+6817037
+],
+"items": [
+[
+"Basic Car Driving (20 classes)",
+"বেসিক কার ড্রাইভিং (২০ ক্লাস)",
+12000,
+null,
+9518024,
+0,
+"course",
+60,
+[
+"Dual-control training car",
+"Traffic rules class",
+"Parking and reversing"
+],
+[
+"ডুয়াল-কন্ট্রোল ট্রেনিং কার",
+"ট্রাফিক নিয়মের ক্লাস",
+"পার্কিং ও রিভার্স"
+],
+{
+"batches": [
+"Morning — 7 to 8 AM",
+"Evening — 4 to 5 PM"
+]
+}
+],
+[
+"Advanced City Driving (10 classes)",
+"অ্যাডভান্সড সিটি ড্রাইভিং (১০ ক্লাস)",
+8000,
+null,
+9518030,
+0,
+"course",
+60,
+[
+"Busy-road confidence",
+"Lane discipline",
+"Night driving"
+],
+[
+"ব্যস্ত রাস্তায় আত্মবিশ্বাস",
+"লেন মেনে চলা",
+"রাতে গাড়ি চালানো"
+],
+{
+"batches": [
+"Morning — 7 to 8 AM",
+"Evening — 6 to 7 PM"
+]
+}
+],
+[
+"Ladies Driving Course",
+"নারীদের ড্রাইভিং কোর্স",
+13000,
+null,
+8550826,
+0,
+"course",
+60,
+[
+"Female-friendly instructors",
+"Pickup from home",
+"20 classes"
+],
+[
+"নারীবান্ধব ইনস্ট্রাক্টর",
+"বাসা থেকে পিকআপ",
+"২০টি ক্লাস"
+],
+{
+"batches": [
+"Morning — 10 to 11 AM"
+]
+}
+],
+[
+"Practice Session (1 hour)",
+"প্র্যাকটিস সেশন (১ ঘণ্টা)",
+1000,
+null,
+9518246,
+1,
+"session",
+60,
+[
+"Practise with an instructor",
+"Your weak points covered",
+"Pay per session"
+],
+[
+"ইনস্ট্রাক্টরের সাথে অনুশীলন",
+"দুর্বল জায়গাগুলোতে কাজ",
+"প্রতি সেশন হিসেবে পেমেন্ট"
+],
+{
+"batches": [
+"Flexible time — we will call you"
+]
+}
+],
+[
+"Driving Licence Support",
+"ড্রাইভিং লাইসেন্স সহায়তা",
+4000,
+null,
+37112146,
+2,
+"service",
+0,
+[
+"Learner application",
+"Written and field test preparation",
+"BRTA guidance"
+],
+[
+"লার্নার আবেদন",
+"লিখিত ও মাঠ পরীক্ষার প্রস্তুতি",
+"বিআরটিএ নির্দেশনা"
+],
+{
+"batches": [
+"Start any day"
+]
+}
+],
+[
+"Highway Driving Package",
+"হাইওয়ে ড্রাইভিং প্যাকেজ",
+6000,
+null,
+9518018,
+1,
+"package",
+180,
+[
+"2 highway trips",
+"Overtaking and speed control",
+"Safety checklist"
+],
+[
+"২টি হাইওয়ে ট্রিপ",
+"ওভারটেকিং ও গতি নিয়ন্ত্রণ",
+"নিরাপত্তা চেকলিস্ট"
+],
+{
+"batches": [
+"Friday — 7 AM"
+]
+}
+]
+],
+"bk": {}
+},
+{
+"key": "music",
+"name": "Sur o Chhondo Music Academy",
+"name_bn": "সুর ও ছন্দ মিউজিক একাডেমি",
+"tagline": "Guitar, ukulele, vocal and music theory classes",
+"tagline_bn": "গিটার, ইউকুলেলে, গান ও সংগীত তত্ত্বের ক্লাস",
+"primary": "#581c87",
+"accent": "#f97316",
+"mode": "enroll",
+"cats": [
+"Instruments",
+"Vocal",
+"Kids"
+],
+"cats_bn": [
+"বাদ্যযন্ত্র",
+"গান",
+"শিশুদের"
+],
+"catPhotos": [
+7520985,
+7521054,
+7715210
+],
+"hero": [
+7520930,
+7521049,
+7520984
+],
+"middle": [
+8190785,
+27152233
+],
+"items": [
+[
+"Guitar for Beginners",
+"নতুনদের গিটার",
+2500,
+null,
+7520985,
+0,
+"month",
+60,
+[
+"8 classes a month",
+"Chords and strumming",
+"Play your first song in 4 weeks"
+],
+[
+"মাসে ৮টি ক্লাস",
+"কর্ড ও স্ট্রামিং",
+"৪ সপ্তাহে প্রথম গান বাজানো"
+],
+{
+"batches": [
+"Fri — 10 AM",
+"Sat — 5 PM"
+]
+}
+],
+[
+"Advanced Guitar",
+"অ্যাডভান্সড গিটার",
+3500,
+null,
+7521075,
+0,
+"month",
+60,
+[
+"Lead and solos",
+"Scales and theory",
+"Recording practice"
+],
+[
+"লিড ও সোলো",
+"স্কেল ও তত্ত্ব",
+"রেকর্ডিং প্র্যাকটিস"
+],
+{
+"batches": [
+"Sat — 7 PM"
+]
+}
+],
+[
+"Vocal Training (Rabindra & Nazrul)",
+"গানের প্রশিক্ষণ (রবীন্দ্র ও নজরুল)",
+3000,
+null,
+7521054,
+1,
+"month",
+60,
+[
+"Swar and breathing practice",
+"Song-by-song lessons",
+"Stage performance"
+],
+[
+"স্বর ও শ্বাসের অনুশীলন",
+"গান ধরে ধরে শেখা",
+"মঞ্চে পরিবেশনা"
+],
+{
+"batches": [
+"Fri — 4 PM",
+"Mon — 6 PM"
+]
+}
+],
+[
+"Ukulele for Kids",
+"শিশুদের ইউকুলেলে",
+2000,
+null,
+7715210,
+2,
+"month",
+45,
+[
+"Ages 6–12",
+"Fun songs and rhythm games",
+"Small groups"
+],
+[
+"বয়স ৬–১২",
+"মজার গান ও ছন্দের খেলা",
+"ছোট গ্রুপ"
+],
+{
+"batches": [
+"Fri — 11 AM"
+]
+}
+],
+[
+"Online Guitar Lessons",
+"অনলাইন গিটার লেসন",
+2500,
+null,
+7520968,
+0,
+"month",
+45,
+[
+"Live video classes",
+"Lesson recordings",
+"Practice plan"
+],
+[
+"লাইভ ভিডিও ক্লাস",
+"লেসনের রেকর্ডিং",
+"অনুশীলনের পরিকল্পনা"
+],
+{
+"batches": [
+"Online — Tue · Thu, 9 PM"
+]
+}
+],
+[
+"Private 1-to-1 Lesson",
+"প্রাইভেট একক লেসন",
+1500,
+null,
+7520987,
+1,
+"session",
+60,
+[
+"Any instrument or vocal",
+"Your own pace",
+"Book single sessions"
+],
+[
+"যেকোনো বাদ্যযন্ত্র বা গান",
+"নিজের গতিতে শেখা",
+"একক সেশন বুক করুন"
+],
+{
+"batches": [
+"Flexible time — we will call you"
+]
+}
+]
+],
+"bk": {}
+}
+]
+},
+{
+"key": "travel",
+"name": "Travel & Stays",
+"name_bn": "ভ্রমণ ও থাকার ব্যবস্থা",
+"font": "warm",
+"layout": "fresh",
+"kind": "service",
+"niches": [
+{
+"key": "resort",
+"name": "Meghbari Resort",
+"name_bn": "মেঘবাড়ি রিসোর্ট",
+"tagline": "Pool villas and cottages close to nature",
+"tagline_bn": "প্রকৃতির কাছে পুল ভিলা ও কটেজ",
+"primary": "#14532d",
+"accent": "#d97706",
+"mode": "stay",
+"cats": [
+"Villas",
+"Cottages",
+"Day Packages"
+],
+"cats_bn": [
+"ভিলা",
+"কটেজ",
+"ডে প্যাকেজ"
+],
+"catPhotos": [
+2259226,
+17004835,
+635126
+],
+"hero": [
+8680959,
+27429704,
+6126944
+],
+"middle": [
+18884372,
+261101
+],
+"items": [
+[
+"Pool Villa (2 guests)",
+"পুল ভিলা (২ জন)",
+15000,
+18000,
+2259226,
+0,
+"night",
+0,
+[
+"King bed and private pool",
+"Breakfast for 2",
+"Late checkout on request"
+],
+[
+"কিং বেড ও প্রাইভেট পুল",
+"২ জনের নাস্তা",
+"চাইলে দেরিতে চেকআউট"
+],
+{
+"capacity": 3
+}
+],
+[
+"Honeymoon Suite",
+"হানিমুন স্যুট",
+18000,
+null,
+8680959,
+0,
+"night",
+0,
+[
+"Infinity-pool view",
+"Room decoration",
+"Candle-light dinner"
+],
+[
+"ইনফিনিটি পুল ভিউ",
+"রুম সাজানো",
+"ক্যান্ডেল-লাইট ডিনার"
+],
+{
+"capacity": 2
+}
+],
+[
+"Garden Cottage (2 guests)",
+"গার্ডেন কটেজ (২ জন)",
+8000,
+null,
+17004835,
+1,
+"night",
+0,
+[
+"Garden-facing cottage",
+"Breakfast for 2",
+"Pool access"
+],
+[
+"বাগানমুখী কটেজ",
+"২ জনের নাস্তা",
+"পুল ব্যবহারের সুবিধা"
+],
+{
+"capacity": 6
+}
+],
+[
+"Family Cottage (4 guests)",
+"ফ্যামিলি কটেজ (৪ জন)",
+12000,
+null,
+34675733,
+1,
+"night",
+0,
+[
+"2 bedrooms",
+"Breakfast for 4",
+"Kids play area"
+],
+[
+"২টি বেডরুম",
+"৪ জনের নাস্তা",
+"শিশুদের খেলার জায়গা"
+],
+{
+"capacity": 4
+}
+],
+[
+"Day Long Package",
+"ডে লং প্যাকেজ",
+2500,
+null,
+635126,
+2,
+"person",
+0,
+[
+"10 AM to 6 PM",
+"Lunch and evening snacks",
+"Pool and games"
+],
+[
+"সকাল ১০টা থেকে সন্ধ্যা ৬টা",
+"দুপুরের খাবার ও বিকেলের নাস্তা",
+"পুল ও খেলাধুলা"
+],
+{
+"mode": "package",
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Corporate Retreat (20 people)",
+"কর্পোরেট রিট্রিট (২০ জন)",
+120000,
+null,
+7748791,
+2,
+"package",
+0,
+[
+"1 night for 20 guests",
+"Conference room and BBQ",
+"Team activities"
+],
+[
+"২০ জনের ১ রাত",
+"কনফারেন্স রুম ও বারবিকিউ",
+"টিম অ্যাক্টিভিটি"
+],
+{
+"mode": "package"
+}
+]
+],
+"bk": {
+"checkin": "2:00 PM",
+"checkout": "12:00 PM"
+}
+},
+{
+"key": "tours",
+"name": "Ghurni Tours & Travels",
+"name_bn": "ঘূর্ণি ট্যুরস অ্যান্ড ট্রাভেলস",
+"tagline": "Group tours to Sajek, Cox's Bazar, the Sundarbans and abroad",
+"tagline_bn": "সাজেক, কক্সবাজার, সুন্দরবনসহ দেশ-বিদেশে গ্রুপ ট্যুর",
+"primary": "#0c4a6e",
+"accent": "#f97316",
+"mode": "package",
+"cats": [
+"Bangladesh Tours",
+"International",
+"Custom Trips"
+],
+"cats_bn": [
+"দেশের ট্যুর",
+"আন্তর্জাতিক",
+"কাস্টম ট্রিপ"
+],
+"catPhotos": [
+9943233,
+13570626,
+5329534
+],
+"hero": [
+9943233,
+7348752,
+9943054
+],
+"middle": [
+3811863,
+37879986
+],
+"items": [
+[
+"Sajek Valley 3-Day Tour",
+"সাজেক ভ্যালি ৩ দিনের ট্যুর",
+7500,
+8500,
+9943051,
+0,
+"person",
+0,
+[
+"AC bus, resort stay and all meals",
+"Guide and entry tickets",
+"Departs every Thursday night"
+],
+[
+"এসি বাস, রিসোর্টে থাকা ও সব খাবার",
+"গাইড ও প্রবেশ টিকিট",
+"প্রতি বৃহস্পতিবার রাতে যাত্রা"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Cox's Bazar Beach Tour (3 days)",
+"কক্সবাজার সমুদ্র ট্যুর (৩ দিন)",
+8500,
+null,
+8020618,
+0,
+"person",
+0,
+[
+"Sea-view hotel",
+"Inani and Himchari trip",
+"Breakfast and dinner"
+],
+[
+"সমুদ্রমুখী হোটেল",
+"ইনানী ও হিমছড়ি ভ্রমণ",
+"নাস্তা ও রাতের খাবার"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Sundarbans Launch Tour (3 days)",
+"সুন্দরবন লঞ্চ ট্যুর (৩ দিন)",
+9500,
+null,
+6762403,
+0,
+"person",
+0,
+[
+"AC cabin on a tourist launch",
+"Forest guide and guard",
+"All meals"
+],
+[
+"ট্যুরিস্ট লঞ্চে এসি কেবিন",
+"বন গাইড ও গার্ড",
+"সব খাবার"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Nepal 5-Day Package",
+"নেপাল ৫ দিনের প্যাকেজ",
+38000,
+42000,
+5098286,
+1,
+"person",
+0,
+[
+"Return air ticket",
+"Kathmandu and Pokhara hotels",
+"Sightseeing with guide"
+],
+[
+"আসা-যাওয়ার বিমান টিকিট",
+"কাঠমান্ডু ও পোখারায় হোটেল",
+"গাইডসহ ভ্রমণ"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Thailand 5-Day Package",
+"থাইল্যান্ড ৫ দিনের প্যাকেজ",
+45000,
+null,
+36584992,
+1,
+"person",
+0,
+[
+"Bangkok and Pattaya",
+"Hotel with breakfast",
+"Coral island tour"
+],
+[
+"ব্যাংকক ও পাতায়া",
+"নাস্তাসহ হোটেল",
+"কোরাল আইল্যান্ড ট্যুর"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Custom Family Trip",
+"কাস্টম পারিবারিক ট্রিপ",
+0,
+null,
+36729290,
+2,
+"from",
+0,
+[
+"Tell us where and when",
+"Hotels, transport and guide",
+"Quote within 24 hours"
+],
+[
+"কোথায় ও কবে যাবেন জানান",
+"হোটেল, যাতায়াত ও গাইড",
+"২৪ ঘণ্টার মধ্যে কোটেশন"
+],
+{
+"mode": "inquiry",
+"por": true
+}
+]
+],
+"bk": {
+"per_day": 40,
+"qty_label": "Travellers",
+"qty_label_bn": "ভ্রমণকারীর সংখ্যা",
+"date_label": "Travel date",
+"date_label_bn": "ভ্রমণের তারিখ"
+}
+},
+{
+"key": "hajj",
+"name": "Al-Safa Hajj & Umrah",
+"name_bn": "আল-সাফা হজ অ্যান্ড উমরাহ",
+"tagline": "Government-approved Hajj and Umrah packages with full support",
+"tagline_bn": "সরকার অনুমোদিত হজ ও উমরাহ প্যাকেজ, পূর্ণ সহায়তাসহ",
+"primary": "#064e3b",
+"accent": "#c9a227",
+"mode": "package",
+"cats": [
+"Umrah",
+"Hajj",
+"Visa & Tickets"
+],
+"cats_bn": [
+"উমরাহ",
+"হজ",
+"ভিসা ও টিকিট"
+],
+"catPhotos": [
+36954374,
+32290182,
+4118058
+],
+"hero": [
+19603975,
+11895059,
+34246980
+],
+"middle": [
+18996539,
+30225439
+],
+"items": [
+[
+"Economy Umrah (14 days)",
+"ইকোনমি উমরাহ (১৪ দিন)",
+145000,
+null,
+36954381,
+0,
+"person",
+0,
+[
+"Return air ticket and visa",
+"Hotel within 800 m of the Haram",
+"Ziyarah with guide"
+],
+[
+"আসা-যাওয়ার টিকিট ও ভিসা",
+"হারামের ৮০০ মিটারের মধ্যে হোটেল",
+"গাইডসহ জিয়ারাহ"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Premium Umrah (10 days)",
+"প্রিমিয়াম উমরাহ (১০ দিন)",
+210000,
+null,
+34956761,
+0,
+"person",
+0,
+[
+"5-star hotel near the Haram",
+"Direct flight",
+"Experienced muallim"
+],
+[
+"হারামের কাছে ৫-তারকা হোটেল",
+"সরাসরি ফ্লাইট",
+"অভিজ্ঞ মুয়াল্লিম"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Ramadan Umrah (15 days)",
+"রমজানে উমরাহ (১৫ দিন)",
+240000,
+null,
+34956775,
+0,
+"person",
+0,
+[
+"Last 10 days of Ramadan",
+"Iftar and sehri arranged",
+"Hotel near the Haram"
+],
+[
+"রমজানের শেষ ১০ দিন",
+"ইফতার ও সেহরির ব্যবস্থা",
+"হারামের কাছে হোটেল"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Hajj Package (General)",
+"হজ প্যাকেজ (সাধারণ)",
+690000,
+null,
+35321316,
+1,
+"person",
+0,
+[
+"Government-approved package",
+"Mina and Arafat tents",
+"Training before travel"
+],
+[
+"সরকার অনুমোদিত প্যাকেজ",
+"মিনা ও আরাফাতে তাঁবু",
+"যাত্রার আগে প্রশিক্ষণ"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Hajj Package (Special)",
+"হজ প্যাকেজ (স্পেশাল)",
+950000,
+null,
+40483736,
+1,
+"person",
+0,
+[
+"Hotel close to the Haram",
+"Upgraded Mina tents",
+"Dedicated group leader"
+],
+[
+"হারামের কাছে হোটেল",
+"উন্নত মিনার তাঁবু",
+"নিজস্ব গ্রুপ লিডার"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Umrah Visa Only",
+"শুধু উমরাহ ভিসা",
+32000,
+null,
+31763113,
+2,
+"person",
+0,
+[
+"Visa processing",
+"Insurance included",
+"Ready in 7 working days"
+],
+[
+"ভিসা প্রসেসিং",
+"ইন্স্যুরেন্সসহ",
+"৭ কর্মদিবসে প্রস্তুত"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+]
+],
+"bk": {
+"per_day": 100,
+"qty_label": "Travellers",
+"qty_label_bn": "যাত্রীর সংখ্যা",
+"date_label": "Preferred travel month",
+"date_label_bn": "পছন্দের যাত্রার সময়"
+}
+},
+{
+"key": "car-rental",
+"name": "DriveEasy Rent-a-Car",
+"name_bn": "ড্রাইভইজি রেন্ট-এ-কার",
+"tagline": "Cars and microbuses with drivers for any trip, by the day",
+"tagline_bn": "যেকোনো ভ্রমণের জন্য ড্রাইভারসহ গাড়ি ও মাইক্রোবাস — দিন হিসেবে ভাড়া",
+"primary": "#111827",
+"accent": "#2563eb",
+"mode": "stay",
+"cats": [
+"Cars",
+"Microbuses",
+"Airport & Events"
+],
+"cats_bn": [
+"কার",
+"মাইক্রোবাস",
+"এয়ারপোর্ট ও অনুষ্ঠান"
+],
+"catPhotos": [
+12960439,
+18029633,
+97079
+],
+"hero": [
+164634,
+4411070,
+5751181
+],
+"middle": [
+40937237,
+7446974
+],
+"items": [
+[
+"Sedan with Driver (in Dhaka)",
+"ড্রাইভারসহ সেডান (ঢাকার ভেতরে)",
+4500,
+null,
+12960439,
+0,
+"day",
+0,
+[
+"Toyota Axio or Premio",
+"Driver and fuel within the city",
+"10 hours / 100 km"
+],
+[
+"টয়োটা এক্সিও বা প্রিমিও",
+"শহরের ভেতরে ড্রাইভার ও জ্বালানি",
+"১০ ঘণ্টা / ১০০ কিমি"
+],
+{
+"capacity": 5
+}
+],
+[
+"Premium Sedan with Driver",
+"ড্রাইভারসহ প্রিমিয়াম সেডান",
+7000,
+null,
+12463311,
+0,
+"day",
+0,
+[
+"Luxury sedan",
+"Uniformed driver",
+"Ideal for guests and events"
+],
+[
+"বিলাসবহুল সেডান",
+"ইউনিফর্মধারী ড্রাইভার",
+"অতিথি ও অনুষ্ঠানের জন্য উপযুক্ত"
+],
+{
+"capacity": 2
+}
+],
+[
+"Noah / Microbus (10 seats)",
+"নোয়াহ / মাইক্রোবাস (১০ সিট)",
+6500,
+null,
+18029633,
+1,
+"day",
+0,
+[
+"AC microbus",
+"Family and group trips",
+"Driver included"
+],
+[
+"এসি মাইক্রোবাস",
+"পরিবার ও গ্রুপ ভ্রমণ",
+"ড্রাইভারসহ"
+],
+{
+"capacity": 4
+}
+],
+[
+"Hiace (14 seats) Out of Dhaka",
+"হাইয়েস (১৪ সিট) ঢাকার বাইরে",
+9000,
+null,
+7446974,
+1,
+"day",
+0,
+[
+"Long-distance trips",
+"Experienced highway driver",
+"Fuel and tolls extra"
+],
+[
+"দূরের ভ্রমণ",
+"অভিজ্ঞ হাইওয়ে ড্রাইভার",
+"জ্বালানি ও টোল আলাদা"
+],
+{
+"capacity": 3
+}
+],
+[
+"Airport Pickup / Drop",
+"এয়ারপোর্ট পিকআপ / ড্রপ",
+2500,
+null,
+97075,
+2,
+"trip",
+0,
+[
+"Meet and greet at arrivals",
+"Flight tracking",
+"Within Dhaka city"
+],
+[
+"অ্যারাইভালে অভ্যর্থনা",
+"ফ্লাইট ট্র্যাকিং",
+"ঢাকা শহরের ভেতরে"
+],
+{
+"mode": "package"
+}
+],
+[
+"Decorated Wedding Car",
+"সাজানো বিয়ের গাড়ি",
+12000,
+null,
+37828110,
+2,
+"day",
+0,
+[
+"Fresh flower decoration",
+"Premium car with driver",
+"8 hours"
+],
+[
+"তাজা ফুলের সাজ",
+"ড্রাইভারসহ প্রিমিয়াম গাড়ি",
+"৮ ঘণ্টা"
+],
+{
+"capacity": 2
+}
+]
+],
+"bk": {
+"checkin": "Pickup time",
+"ask_address": true,
+"time_options": [
+"Morning (8 AM)",
+"Noon (12 PM)",
+"Evening (5 PM)"
+],
+"time_options_bn": [
+"সকাল (৮টা)",
+"দুপুর (১২টা)",
+"সন্ধ্যা (৫টা)"
+]
+}
+},
+{
+"key": "study-abroad",
+"name": "Global Path Study Abroad",
+"name_bn": "গ্লোবাল পাথ স্টাডি অ্যাব্রোড",
+"tagline": "Admission, scholarship and visa support for the UK, Canada, Australia and more",
+"tagline_bn": "ইউকে, কানাডা, অস্ট্রেলিয়াসহ বিদেশে ভর্তি, স্কলারশিপ ও ভিসা সহায়তা",
+"primary": "#1e3a8a",
+"accent": "#dc2626",
+"mode": "appointment",
+"cats": [
+"Counselling",
+"Admission",
+"Visa"
+],
+"cats_bn": [
+"কাউন্সেলিং",
+"ভর্তি",
+"ভিসা"
+],
+"catPhotos": [
+7972742,
+6147143,
+8106665
+],
+"hero": [
+7944181,
+35487174,
+38846535
+],
+"middle": [
+7972737,
+36985997
+],
+"items": [
+[
+"Free Counselling Session",
+"ফ্রি কাউন্সেলিং সেশন",
+0,
+null,
+7972742,
+0,
+"session",
+30,
+[
+"Country and course advice",
+"Budget and scholarship options",
+"At the office or online"
+],
+[
+"দেশ ও কোর্স বাছাইয়ের পরামর্শ",
+"খরচ ও স্কলারশিপের অপশন",
+"অফিসে বা অনলাইনে"
+],
+{}
+],
+[
+"University Admission Processing",
+"বিশ্ববিদ্যালয়ে ভর্তি প্রসেসিং",
+30000,
+null,
+6147143,
+1,
+"service",
+30,
+[
+"Up to 5 university applications",
+"Document check",
+"Offer-letter follow-up"
+],
+[
+"৫টি পর্যন্ত বিশ্ববিদ্যালয়ে আবেদন",
+"কাগজপত্র যাচাই",
+"অফার লেটার ফলো-আপ"
+],
+{}
+],
+[
+"Scholarship Application Support",
+"স্কলারশিপ আবেদন সহায়তা",
+15000,
+null,
+8106623,
+1,
+"service",
+30,
+[
+"Scholarship shortlist",
+"Essay review",
+"Deadline tracking"
+],
+[
+"স্কলারশিপের তালিকা",
+"রচনা পর্যালোচনা",
+"সময়সীমা অনুসরণ"
+],
+{}
+],
+[
+"UK Student Visa Processing",
+"ইউকে স্টুডেন্ট ভিসা প্রসেসিং",
+25000,
+null,
+7713343,
+2,
+"service",
+30,
+[
+"CAS and financial document check",
+"Visa application form",
+"Interview preparation"
+],
+[
+"CAS ও আর্থিক কাগজ যাচাই",
+"ভিসা আবেদন ফর্ম",
+"ইন্টারভিউ প্রস্তুতি"
+],
+{}
+],
+[
+"Canada Study Permit Processing",
+"কানাডা স্টাডি পারমিট প্রসেসিং",
+35000,
+null,
+7944181,
+2,
+"service",
+30,
+[
+"SDS and non-SDS files",
+"GIC and tuition guidance",
+"Biometrics booking"
+],
+[
+"SDS ও নন-SDS ফাইল",
+"GIC ও টিউশন নির্দেশনা",
+"বায়োমেট্রিক বুকিং"
+],
+{}
+],
+[
+"SOP & CV Writing",
+"এসওপি ও সিভি লেখা",
+5000,
+null,
+16420473,
+1,
+"service",
+30,
+[
+"Personalised statement of purpose",
+"Academic CV",
+"2 rounds of edits"
+],
+[
+"ব্যক্তিগত স্টেটমেন্ট অব পারপাস",
+"একাডেমিক সিভি",
+"২ বার সংশোধন"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "19:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "guesthouse",
+"name": "Nibash Guest House",
+"name_bn": "নিবাস গেস্ট হাউস",
+"tagline": "Clean, safe rooms in the city for business and family stays",
+"tagline_bn": "ব্যবসায়িক ও পারিবারিক সফরে শহরে পরিচ্ছন্ন ও নিরাপদ রুম",
+"primary": "#7c2d12",
+"accent": "#0ea5e9",
+"mode": "stay",
+"cats": [
+"Rooms",
+"Suites",
+"Long Stay"
+],
+"cats_bn": [
+"রুম",
+"স্যুট",
+"দীর্ঘ মেয়াদে থাকা"
+],
+"catPhotos": [
+28011238,
+34496701,
+39894364
+],
+"hero": [
+36916378,
+39894345,
+31146633
+],
+"middle": [
+34496715,
+36767624
+],
+"items": [
+[
+"Standard Single Room",
+"স্ট্যান্ডার্ড সিঙ্গেল রুম",
+2500,
+null,
+27638174,
+0,
+"night",
+0,
+[
+"Single bed, AC and Wi-Fi",
+"Free breakfast",
+"24-hour reception"
+],
+[
+"সিঙ্গেল বেড, এসি ও ওয়াই-ফাই",
+"ফ্রি নাস্তা",
+"২৪ ঘণ্টা রিসেপশন"
+],
+{
+"capacity": 6
+}
+],
+[
+"Deluxe Double Room",
+"ডিলাক্স ডাবল রুম",
+3500,
+4000,
+34496701,
+0,
+"night",
+0,
+[
+"Queen bed",
+"Breakfast for 2",
+"City view"
+],
+[
+"কুইন বেড",
+"২ জনের নাস্তা",
+"শহরের দৃশ্য"
+],
+{
+"capacity": 8
+}
+],
+[
+"Family Room (4 guests)",
+"ফ্যামিলি রুম (৪ জন)",
+5000,
+null,
+7745929,
+0,
+"night",
+0,
+[
+"2 double beds",
+"Breakfast for 4",
+"Balcony"
+],
+[
+"২টি ডাবল বেড",
+"৪ জনের নাস্তা",
+"বারান্দা"
+],
+{
+"capacity": 3
+}
+],
+[
+"Executive Suite",
+"এক্সিকিউটিভ স্যুট",
+7500,
+null,
+14750394,
+1,
+"night",
+0,
+[
+"Separate living area",
+"Mini fridge and coffee maker",
+"Airport pickup"
+],
+[
+"আলাদা বসার জায়গা",
+"মিনি ফ্রিজ ও কফি মেকার",
+"এয়ারপোর্ট পিকআপ"
+],
+{
+"capacity": 2
+}
+],
+[
+"Business Room with Workspace",
+"ওয়ার্কস্পেসসহ বিজনেস রুম",
+4000,
+null,
+28011238,
+1,
+"night",
+0,
+[
+"Work desk",
+"Fast Wi-Fi",
+"Meeting room access"
+],
+[
+"কাজের ডেস্ক",
+"দ্রুতগতির ওয়াই-ফাই",
+"মিটিং রুম ব্যবহারের সুবিধা"
+],
+{
+"capacity": 4
+}
+],
+[
+"Monthly Stay",
+"মাসিক থাকা",
+60000,
+null,
+18801062,
+2,
+"month",
+0,
+[
+"Furnished room",
+"Weekly cleaning",
+"Utilities included"
+],
+[
+"আসবাবসহ রুম",
+"সাপ্তাহিক পরিষ্কার",
+"বিদ্যুৎ-পানি বিলসহ"
+],
+{
+"mode": "package"
+}
+]
+],
+"bk": {
+"checkin": "1:00 PM",
+"checkout": "12:00 PM"
+}
+}
+]
+},
+{
+"key": "home-services",
+"name": "Home Services & Repair",
+"name_bn": "হোম সার্ভিস ও রিপেয়ার",
+"font": "modern",
+"layout": "fresh",
+"kind": "service",
+"niches": [
+{
+"key": "ac-service",
+"name": "CoolFix AC Service",
+"name_bn": "কুলফিক্স এসি সার্ভিস",
+"tagline": "AC servicing, gas refill, installation and repair at your home",
+"tagline_bn": "বাসায় এসে এসি সার্ভিসিং, গ্যাস রিফিল, ইনস্টলেশন ও রিপেয়ার",
+"primary": "#075985",
+"accent": "#f59e0b",
+"mode": "appointment",
+"cats": [
+"Servicing",
+"Repair",
+"Installation"
+],
+"cats_bn": [
+"সার্ভিসিং",
+"রিপেয়ার",
+"ইনস্টলেশন"
+],
+"catPhotos": [
+5463575,
+33671149,
+7347538
+],
+"hero": [
+5463575,
+32497161,
+5463580
+],
+"middle": [
+33958627,
+5463583
+],
+"items": [
+[
+"AC Basic Servicing (1–2 ton)",
+"এসি বেসিক সার্ভিসিং (১–২ টন)",
+1200,
+null,
+5463581,
+0,
+"unit",
+60,
+[
+"Filter and coil cleaning",
+"Drain pipe check",
+"Cooling test"
+],
+[
+"ফিল্টার ও কয়েল পরিষ্কার",
+"ড্রেন পাইপ চেক",
+"কুলিং টেস্ট"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"AC Master Service (jet wash)",
+"এসি মাস্টার সার্ভিস (জেট ওয়াশ)",
+2000,
+2500,
+5463576,
+0,
+"unit",
+90,
+[
+"Indoor and outdoor jet wash",
+"Gas pressure check",
+"30-day service warranty"
+],
+[
+"ইনডোর ও আউটডোর জেট ওয়াশ",
+"গ্যাস প্রেশার চেক",
+"৩০ দিনের সার্ভিস ওয়ারেন্টি"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Gas Refill (full)",
+"গ্যাস রিফিল (পূর্ণ)",
+4500,
+null,
+6471912,
+1,
+"unit",
+90,
+[
+"Leak test and repair",
+"Full gas refill",
+"3-month warranty"
+],
+[
+"লিক টেস্ট ও মেরামত",
+"পূর্ণ গ্যাস রিফিল",
+"৩ মাসের ওয়ারেন্টি"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"AC Repair & Diagnosis",
+"এসি রিপেয়ার ও সমস্যা নির্ণয়",
+800,
+null,
+33671149,
+1,
+"visit",
+60,
+[
+"Technician visit and diagnosis",
+"Quote before any repair",
+"Visit fee adjusted in the bill"
+],
+[
+"টেকনিশিয়ানের ভিজিট ও সমস্যা নির্ণয়",
+"মেরামতের আগে খরচ জানানো",
+"ভিজিট ফি বিলে সমন্বয়"
+],
+{}
+],
+[
+"New AC Installation",
+"নতুন এসি ইনস্টলেশন",
+3500,
+null,
+7347538,
+2,
+"unit",
+150,
+[
+"Indoor and outdoor unit fitting",
+"Up to 10 ft pipe included",
+"Test run"
+],
+[
+"ইনডোর ও আউটডোর ইউনিট লাগানো",
+"১০ ফুট পর্যন্ত পাইপসহ",
+"টেস্ট রান"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"AC Shifting (uninstall + install)",
+"এসি শিফটিং (খোলা + লাগানো)",
+5000,
+null,
+5463587,
+2,
+"unit",
+180,
+[
+"Safe uninstall",
+"Gas saved during shifting",
+"Install at the new place"
+],
+[
+"নিরাপদে খোলা",
+"শিফটিংয়ের সময় গ্যাস সংরক্ষণ",
+"নতুন জায়গায় লাগানো"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+]
+],
+"bk": {
+"slot_minutes": 120,
+"open": "09:00",
+"close": "19:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 3,
+"at_home": true,
+"qty_label": "Number of ACs",
+"qty_label_bn": "এসির সংখ্যা"
+}
+},
+{
+"key": "cleaning",
+"name": "Sparkle Home Cleaning",
+"name_bn": "স্পার্কল হোম ক্লিনিং",
+"tagline": "Professional home, office and deep cleaning",
+"tagline_bn": "বাসা, অফিস ও ডিপ ক্লিনিং — প্রফেশনাল টিমের মাধ্যমে",
+"primary": "#be123c",
+"accent": "#facc15",
+"mode": "appointment",
+"cats": [
+"Home Cleaning",
+"Deep Cleaning",
+"Office Cleaning"
+],
+"cats_bn": [
+"বাসা পরিষ্কার",
+"ডিপ ক্লিনিং",
+"অফিস পরিষ্কার"
+],
+"catPhotos": [
+6195274,
+6197108,
+6195131
+],
+"hero": [
+6196685,
+6195129,
+6195277
+],
+"middle": [
+6197122,
+6196223
+],
+"items": [
+[
+"Regular Home Cleaning (2 bedroom)",
+"নিয়মিত বাসা পরিষ্কার (২ বেডরুম)",
+2500,
+null,
+6195274,
+0,
+"visit",
+180,
+[
+"Dusting, mopping and vacuuming",
+"Kitchen and bathroom wipe-down",
+"2 trained cleaners"
+],
+[
+"ধুলা মোছা, মপিং ও ভ্যাকুয়াম",
+"রান্নাঘর ও বাথরুম মোছা",
+"২ জন প্রশিক্ষিত ক্লিনার"
+],
+{}
+],
+[
+"Full Home Deep Cleaning",
+"পুরো বাসার ডিপ ক্লিনিং",
+6500,
+7500,
+6195125,
+1,
+"from",
+360,
+[
+"Every room, top to bottom",
+"Machine scrubbing",
+"Eco-friendly chemicals"
+],
+[
+"প্রতিটি রুম, উপর থেকে নিচ",
+"মেশিনে ঘষে পরিষ্কার",
+"পরিবেশবান্ধব কেমিক্যাল"
+],
+{}
+],
+[
+"Kitchen Deep Cleaning",
+"রান্নাঘর ডিপ ক্লিনিং",
+3000,
+null,
+6196692,
+1,
+"service",
+180,
+[
+"Grease and hood cleaning",
+"Cabinets inside and out",
+"Sink and tiles"
+],
+[
+"তেল-চর্বি ও হুড পরিষ্কার",
+"কেবিনেটের ভেতর-বাইরে",
+"সিংক ও টাইলস"
+],
+{}
+],
+[
+"Bathroom Deep Cleaning",
+"বাথরুম ডিপ ক্লিনিং",
+1500,
+null,
+9462105,
+1,
+"unit",
+90,
+[
+"Stain and scale removal",
+"Disinfection",
+"Fittings shine"
+],
+[
+"দাগ ও ময়লার স্তর তোলা",
+"জীবাণুমুক্ত করা",
+"ফিটিংস ঝকঝকে করা"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Sofa & Carpet Shampoo",
+"সোফা ও কার্পেট শ্যাম্পু",
+2500,
+null,
+6196694,
+0,
+"service",
+120,
+[
+"Shampoo and extraction",
+"Stain treatment",
+"Quick drying"
+],
+[
+"শ্যাম্পু ও পানি টেনে তোলা",
+"দাগের চিকিৎসা",
+"দ্রুত শুকানো"
+],
+{}
+],
+[
+"Office Cleaning",
+"অফিস পরিষ্কার",
+5000,
+null,
+6195131,
+2,
+"visit",
+240,
+[
+"Desks, floors and washrooms",
+"Before or after office hours",
+"Monthly contracts available"
+],
+[
+"ডেস্ক, মেঝে ও ওয়াশরুম",
+"অফিস সময়ের আগে বা পরে",
+"মাসিক চুক্তির সুবিধা"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 180,
+"open": "08:00",
+"close": "17:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 2,
+"at_home": true
+}
+},
+{
+"key": "pest",
+"name": "PestAway Pest Control",
+"name_bn": "পেস্টঅ্যাওয়ে পেস্ট কন্ট্রোল",
+"tagline": "Cockroach, termite, mosquito and rodent control",
+"tagline_bn": "তেলাপোকা, উইপোকা, মশা ও ইঁদুর নিয়ন্ত্রণ",
+"primary": "#365314",
+"accent": "#eab308",
+"mode": "appointment",
+"cats": [
+"Home Treatment",
+"Termite",
+"Commercial"
+],
+"cats_bn": [
+"বাসার ট্রিটমেন্ট",
+"উইপোকা",
+"বাণিজ্যিক"
+],
+"catPhotos": [
+4176548,
+18087296,
+32055757
+],
+"hero": [
+32055757,
+16851694,
+4894608
+],
+"middle": [
+4176548,
+16851694
+],
+"items": [
+[
+"Cockroach Control (gel)",
+"তেলাপোকা নিয়ন্ত্রণ (জেল)",
+2000,
+null,
+27033323,
+0,
+"service",
+60,
+[
+"Odourless gel treatment",
+"Safe for children and pets",
+"3-month warranty"
+],
+[
+"গন্ধহীন জেল ট্রিটমেন্ট",
+"শিশু ও পোষা প্রাণীর জন্য নিরাপদ",
+"৩ মাসের ওয়ারেন্টি"
+],
+{}
+],
+[
+"General Pest Control (2 bedroom)",
+"সাধারণ পেস্ট কন্ট্রোল (২ বেডরুম)",
+3500,
+null,
+4176548,
+0,
+"service",
+90,
+[
+"Cockroaches, ants and spiders",
+"Spray and gel",
+"Follow-up visit"
+],
+[
+"তেলাপোকা, পিঁপড়া ও মাকড়সা",
+"স্প্রে ও জেল",
+"পুনরায় ভিজিট"
+],
+{}
+],
+[
+"Termite Treatment",
+"উইপোকা ট্রিটমেন্ট",
+8000,
+null,
+18087296,
+1,
+"from",
+240,
+[
+"Drill-fill-seal method",
+"Wooden furniture treatment",
+"1-year warranty"
+],
+[
+"ড্রিল-ফিল-সিল পদ্ধতি",
+"কাঠের আসবাবের ট্রিটমেন্ট",
+"১ বছরের ওয়ারেন্টি"
+],
+{}
+],
+[
+"Mosquito Fogging",
+"মশার ফগিং",
+2500,
+null,
+16851694,
+0,
+"service",
+60,
+[
+"Indoor and outdoor fogging",
+"Larva treatment",
+"Monthly plans available"
+],
+[
+"ঘরে-বাইরে ফগিং",
+"লার্ভা ধ্বংস",
+"মাসিক প্ল্যানের সুবিধা"
+],
+{}
+],
+[
+"Rodent Control",
+"ইঁদুর নিয়ন্ত্রণ",
+3000,
+null,
+69221,
+0,
+"service",
+60,
+[
+"Bait stations and traps",
+"Entry points sealed",
+"2 follow-up visits"
+],
+[
+"বেইট স্টেশন ও ফাঁদ",
+"ঢোকার পথ বন্ধ করা",
+"২টি পুনরায় ভিজিট"
+],
+{}
+],
+[
+"Office & Warehouse Treatment",
+"অফিস ও গুদাম ট্রিটমেন্ট",
+10000,
+null,
+32055757,
+2,
+"from",
+240,
+[
+"Site inspection",
+"Custom treatment plan",
+"Service report"
+],
+[
+"সাইট পরিদর্শন",
+"প্রয়োজন অনুযায়ী পরিকল্পনা",
+"সার্ভিস রিপোর্ট"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 120,
+"open": "09:00",
+"close": "18:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 2,
+"at_home": true
+}
+},
+{
+"key": "movers",
+"name": "EasyShift Movers",
+"name_bn": "ইজিশিফট মুভারস",
+"tagline": "House and office shifting with packing, truck and labour",
+"tagline_bn": "প্যাকিং, ট্রাক ও লেবারসহ বাসা ও অফিস শিফটিং",
+"primary": "#9a3412",
+"accent": "#1d4ed8",
+"mode": "package",
+"cats": [
+"House Shifting",
+"Office Shifting",
+"Packing"
+],
+"cats_bn": [
+"বাসা শিফটিং",
+"অফিস শিফটিং",
+"প্যাকিং"
+],
+"catPhotos": [
+4554242,
+4246086,
+7203883
+],
+"hero": [
+4554249,
+7203775,
+4569338
+],
+"middle": [
+4246110,
+7464509
+],
+"items": [
+[
+"1–2 Room House Shifting",
+"১–২ রুমের বাসা শিফটিং",
+8000,
+null,
+4498126,
+0,
+"from",
+0,
+[
+"Covered pickup truck",
+"4 trained movers",
+"Loading and unloading"
+],
+[
+"ঢাকনাওয়ালা পিকআপ ট্রাক",
+"৪ জন প্রশিক্ষিত শ্রমিক",
+"ওঠানো ও নামানো"
+],
+{}
+],
+[
+"3–4 Room House Shifting",
+"৩–৪ রুমের বাসা শিফটিং",
+15000,
+18000,
+4246086,
+0,
+"from",
+0,
+[
+"Large covered truck",
+"6 movers",
+"Furniture wrapping"
+],
+[
+"বড় ঢাকনাওয়ালা ট্রাক",
+"৬ জন শ্রমিক",
+"আসবাব মোড়ানো"
+],
+{}
+],
+[
+"Office Shifting",
+"অফিস শিফটিং",
+25000,
+null,
+4568710,
+1,
+"from",
+0,
+[
+"Weekend or night move",
+"IT equipment packing",
+"Labelled boxes"
+],
+[
+"ছুটির দিনে বা রাতে শিফটিং",
+"আইটি যন্ত্রপাতি প্যাকিং",
+"লেবেলযুক্ত বাক্স"
+],
+{}
+],
+[
+"Packing Service Only",
+"শুধু প্যাকিং সার্ভিস",
+4000,
+null,
+7203849,
+2,
+"service",
+0,
+[
+"Boxes, bubble wrap and tape",
+"Fragile items handled",
+"2 packers"
+],
+[
+"বাক্স, বাবল র‍্যাপ ও টেপ",
+"ভঙ্গুর জিনিস সাবধানে",
+"২ জন প্যাকার"
+],
+{}
+],
+[
+"Mini Pickup with Labour",
+"লেবারসহ মিনি পিকআপ",
+3500,
+null,
+4568693,
+0,
+"trip",
+0,
+[
+"Small moves inside the city",
+"2 labourers",
+"Up to 4 hours"
+],
+[
+"শহরের ভেতরে ছোট শিফটিং",
+"২ জন শ্রমিক",
+"৪ ঘণ্টা পর্যন্ত"
+],
+{}
+],
+[
+"Furniture Dismantle & Fitting",
+"আসবাব খোলা ও লাগানো",
+2500,
+null,
+4554377,
+2,
+"service",
+0,
+[
+"Beds, wardrobes and tables",
+"Carpenter on site",
+"Fitting at the new home"
+],
+[
+"খাট, আলমারি ও টেবিল",
+"সাইটে কাঠমিস্ত্রি",
+"নতুন বাসায় লাগানো"
+],
+{}
+]
+],
+"bk": {
+"per_day": 3,
+"ask_address": true,
+"time_options": [
+"Morning (8 AM)",
+"Afternoon (2 PM)",
+"Night (9 PM)"
+],
+"time_options_bn": [
+"সকাল (৮টা)",
+"দুপুর (২টা)",
+"রাত (৯টা)"
+],
+"date_label": "Shifting date",
+"date_label_bn": "শিফটিংয়ের তারিখ"
+}
+},
+{
+"key": "device-repair",
+"name": "FixHub Mobile & Laptop Care",
+"name_bn": "ফিক্সহাব মোবাইল অ্যান্ড ল্যাপটপ কেয়ার",
+"tagline": "Screen, battery and board repair with warranty",
+"tagline_bn": "ওয়ারেন্টিসহ স্ক্রিন, ব্যাটারি ও বোর্ড রিপেয়ার",
+"primary": "#1e293b",
+"accent": "#22c55e",
+"mode": "appointment",
+"cats": [
+"Mobile",
+"Laptop",
+"Data & Software"
+],
+"cats_bn": [
+"মোবাইল",
+"ল্যাপটপ",
+"ডাটা ও সফটওয়্যার"
+],
+"catPhotos": [
+6755075,
+28379994,
+544900
+],
+"hero": [
+6755056,
+6755092,
+31862950
+],
+"middle": [
+10568286,
+6755050
+],
+"items": [
+[
+"Mobile Screen Replacement",
+"মোবাইল স্ক্রিন পরিবর্তন",
+2500,
+null,
+1388947,
+0,
+"from",
+60,
+[
+"Original or high-quality screen",
+"Done while you wait",
+"3-month warranty"
+],
+[
+"অরিজিনাল বা উন্নত মানের স্ক্রিন",
+"অপেক্ষা করলেই হয়ে যায়",
+"৩ মাসের ওয়ারেন্টি"
+],
+{}
+],
+[
+"Battery Replacement",
+"ব্যাটারি পরিবর্তন",
+1500,
+null,
+32942100,
+0,
+"from",
+45,
+[
+"Genuine-capacity battery",
+"Battery health test",
+"6-month warranty"
+],
+[
+"প্রকৃত ক্ষমতার ব্যাটারি",
+"ব্যাটারি হেলথ টেস্ট",
+"৬ মাসের ওয়ারেন্টি"
+],
+{}
+],
+[
+"Charging Port Repair",
+"চার্জিং পোর্ট রিপেয়ার",
+800,
+null,
+6755053,
+0,
+"from",
+45,
+[
+"Port cleaning or replacement",
+"Fast-charge test",
+"1-month warranty"
+],
+[
+"পোর্ট পরিষ্কার বা পরিবর্তন",
+"ফাস্ট চার্জ টেস্ট",
+"১ মাসের ওয়ারেন্টি"
+],
+{}
+],
+[
+"Laptop Servicing & Cleaning",
+"ল্যাপটপ সার্ভিসিং ও পরিষ্কার",
+1500,
+null,
+28379994,
+1,
+"service",
+90,
+[
+"Fan and heatsink cleaning",
+"Thermal paste",
+"Performance check"
+],
+[
+"ফ্যান ও হিটসিংক পরিষ্কার",
+"থার্মাল পেস্ট",
+"পারফরম্যান্স চেক"
+],
+{}
+],
+[
+"Motherboard Repair",
+"মাদারবোর্ড রিপেয়ার",
+3000,
+null,
+6755137,
+1,
+"from",
+0,
+[
+"Chip-level diagnosis",
+"Quote before repair",
+"No fix, no fee"
+],
+[
+"চিপ-লেভেলে সমস্যা নির্ণয়",
+"মেরামতের আগে খরচ জানানো",
+"ঠিক না হলে টাকা নেই"
+],
+{}
+],
+[
+"Software & Data Recovery",
+"সফটওয়্যার ও ডাটা রিকভারি",
+1000,
+null,
+544900,
+2,
+"from",
+60,
+[
+"Windows or Android reinstall",
+"Photo and file recovery",
+"Virus removal"
+],
+[
+"উইন্ডোজ বা অ্যান্ড্রয়েড রিইনস্টল",
+"ছবি ও ফাইল উদ্ধার",
+"ভাইরাস দূর করা"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 4
+}
+},
+{
+"key": "laundry",
+"name": "FreshFold Laundry",
+"name_bn": "ফ্রেশফোল্ড লন্ড্রি",
+"tagline": "Wash, dry clean and iron with free pickup and delivery",
+"tagline_bn": "ফ্রি পিকআপ ও ডেলিভারিসহ ওয়াশ, ড্রাই ক্লিন ও আয়রন",
+"primary": "#0369a1",
+"accent": "#facc15",
+"mode": "appointment",
+"cats": [
+"Wash & Fold",
+"Dry Clean",
+"Ironing"
+],
+"cats_bn": [
+"ওয়াশ ও ফোল্ড",
+"ড্রাই ক্লিন",
+"আয়রন"
+],
+"catPhotos": [
+2927523,
+8774409,
+10565611
+],
+"hero": [
+9669475,
+8774452,
+14361266
+],
+"middle": [
+8774640,
+5591587
+],
+"items": [
+[
+"Wash & Fold",
+"ওয়াশ ও ফোল্ড",
+120,
+null,
+2927523,
+0,
+"kg",
+0,
+[
+"Machine wash and dry",
+"Neatly folded",
+"Ready in 48 hours"
+],
+[
+"মেশিনে ধোয়া ও শুকানো",
+"সুন্দরভাবে ভাঁজ করা",
+"৪৮ ঘণ্টায় প্রস্তুত"
+],
+{
+"qty": true,
+"min_qty": 3
+}
+],
+[
+"Dry Clean — Suit",
+"ড্রাই ক্লিন — স্যুট",
+450,
+null,
+8774373,
+1,
+"piece",
+0,
+[
+"2-piece suit",
+"Steam press",
+"Hanger packing"
+],
+[
+"২ পিসের স্যুট",
+"স্টিম প্রেস",
+"হ্যাঙ্গারে প্যাকিং"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Dry Clean — Saree / Panjabi",
+"ড্রাই ক্লিন — শাড়ি / পাঞ্জাবি",
+300,
+null,
+8774513,
+1,
+"piece",
+0,
+[
+"Delicate fabric care",
+"Stain treatment",
+"Folded and packed"
+],
+[
+"নরম কাপড়ের যত্ন",
+"দাগের চিকিৎসা",
+"ভাঁজ করে প্যাক"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Ironing",
+"আয়রন",
+20,
+null,
+10565611,
+2,
+"piece",
+0,
+[
+"Shirts, pants and kameez",
+"Crisp finish",
+"Minimum 10 pieces"
+],
+[
+"শার্ট, প্যান্ট ও কামিজ",
+"ঝকঝকে ফিনিশ",
+"কমপক্ষে ১০ পিস"
+],
+{
+"qty": true,
+"min_qty": 10
+}
+],
+[
+"Bedsheet & Curtain Wash",
+"বেডশিট ও পর্দা ধোয়া",
+250,
+null,
+27177591,
+0,
+"piece",
+0,
+[
+"Large-load machines",
+"Fresh fragrance",
+"Ironed and folded"
+],
+[
+"বড় মেশিনে ধোয়া",
+"সতেজ সুগন্ধি",
+"আয়রন করে ভাঁজ"
+],
+{
+"qty": true,
+"min_qty": 1
+}
+],
+[
+"Monthly Family Plan",
+"মাসিক ফ্যামিলি প্ল্যান",
+3000,
+null,
+9669475,
+0,
+"month",
+0,
+[
+"Up to 30 kg wash and fold",
+"Weekly pickup",
+"Ironing for 30 pieces"
+],
+[
+"৩০ কেজি পর্যন্ত ওয়াশ ও ফোল্ড",
+"সাপ্তাহিক পিকআপ",
+"৩০ পিস আয়রন"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 60,
+"open": "09:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"per_slot": 4,
+"at_home": true,
+"date_label": "Pickup date",
+"date_label_bn": "পিকআপের তারিখ",
+"qty_label": "Quantity",
+"qty_label_bn": "পরিমাণ"
+}
+}
+]
+},
+{
+"key": "professional",
+"name": "Professionals & Agencies",
+"name_bn": "প্রফেশনাল ও এজেন্সি",
+"font": "clean",
+"layout": "classic",
+"kind": "service",
+"niches": [
+{
+"key": "portfolio",
+"name": "Arif Hossain — Designer",
+"name_bn": "আরিফ হোসেন — ডিজাইনার",
+"tagline": "Brand identity, social media design and UI for growing businesses",
+"tagline_bn": "বাড়তে থাকা ব্যবসার জন্য ব্র্যান্ড আইডেন্টিটি, সোশ্যাল মিডিয়া ডিজাইন ও ইউআই",
+"primary": "#111827",
+"accent": "#f97316",
+"mode": "inquiry",
+"cats": [
+"Branding",
+"Social Media",
+"UI Design"
+],
+"cats_bn": [
+"ব্র্যান্ডিং",
+"সোশ্যাল মিডিয়া",
+"ইউআই ডিজাইন"
+],
+"catPhotos": [
+7147720,
+4623113,
+326514
+],
+"hero": [
+7315755,
+20456575,
+29485989
+],
+"middle": [
+30499766,
+9414330
+],
+"items": [
+[
+"Logo & Brand Identity",
+"লোগো ও ব্র্যান্ড আইডেন্টিটি",
+15000,
+null,
+7147720,
+0,
+"from",
+0,
+[
+"3 logo concepts",
+"Colour and typography guide",
+"Business card and social kit"
+],
+[
+"৩টি লোগো কনসেপ্ট",
+"রং ও টাইপোগ্রাফি গাইড",
+"ভিজিটিং কার্ড ও সোশ্যাল কিট"
+],
+{}
+],
+[
+"Social Media Design (30 posts)",
+"সোশ্যাল মিডিয়া ডিজাইন (৩০টি পোস্ট)",
+12000,
+null,
+4623113,
+1,
+"month",
+0,
+[
+"30 branded posts",
+"Story and cover designs",
+"2 revision rounds"
+],
+[
+"৩০টি ব্র্যান্ডেড পোস্ট",
+"স্টোরি ও কভার ডিজাইন",
+"২ বার সংশোধন"
+],
+{}
+],
+[
+"Website UI Design",
+"ওয়েবসাইট ইউআই ডিজাইন",
+25000,
+null,
+326514,
+2,
+"from",
+0,
+[
+"Up to 6 pages in Figma",
+"Desktop and mobile layouts",
+"Developer hand-off"
+],
+[
+"ফিগমায় ৬ পৃষ্ঠা পর্যন্ত",
+"ডেস্কটপ ও মোবাইল লেআউট",
+"ডেভেলপারের জন্য হ্যান্ড-অফ"
+],
+{}
+],
+[
+"Product Packaging Design",
+"প্রোডাক্ট প্যাকেজিং ডিজাইন",
+10000,
+null,
+7675023,
+0,
+"from",
+0,
+[
+"Box or label design",
+"Print-ready files",
+"3D mock-up"
+],
+[
+"বক্স বা লেবেল ডিজাইন",
+"প্রিন্টের উপযোগী ফাইল",
+"৩ডি মকআপ"
+],
+{}
+],
+[
+"Discovery Call (30 min)",
+"ডিসকভারি কল (৩০ মিনিট)",
+0,
+null,
+16313660,
+2,
+"session",
+30,
+[
+"Talk about your project",
+"Timeline and budget",
+"Free, no obligation"
+],
+[
+"আপনার প্রজেক্ট নিয়ে আলোচনা",
+"সময় ও বাজেট",
+"ফ্রি, কোনো বাধ্যবাধকতা নেই"
+],
+{
+"mode": "appointment"
+}
+],
+[
+"Monthly Design Retainer",
+"মাসিক ডিজাইন রিটেইনার",
+30000,
+null,
+34155027,
+1,
+"month",
+0,
+[
+"Unlimited design requests",
+"48-hour turnaround",
+"Dedicated designer"
+],
+[
+"সীমাহীন ডিজাইন অনুরোধ",
+"৪৮ ঘণ্টায় ডেলিভারি",
+"নিজস্ব ডিজাইনার"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "11:00",
+"close": "20:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 1
+}
+},
+{
+"key": "agency",
+"name": "GrowthLab Digital Agency",
+"name_bn": "গ্রোথল্যাব ডিজিটাল এজেন্সি",
+"tagline": "Facebook ads, SEO, websites and content that grow sales",
+"tagline_bn": "বিক্রি বাড়াতে ফেসবুক অ্যাড, এসইও, ওয়েবসাইট ও কনটেন্ট",
+"primary": "#1e1b4b",
+"accent": "#22c55e",
+"mode": "inquiry",
+"cats": [
+"Advertising",
+"Web & SEO",
+"Content"
+],
+"cats_bn": [
+"বিজ্ঞাপন",
+"ওয়েব ও এসইও",
+"কনটেন্ট"
+],
+"catPhotos": [
+6476260,
+7688102,
+9034719
+],
+"hero": [
+6476785,
+3184311,
+7710141
+],
+"middle": [
+7688329,
+7710074
+],
+"items": [
+[
+"Facebook & Instagram Ads Management",
+"ফেসবুক ও ইনস্টাগ্রাম অ্যাড ম্যানেজমেন্ট",
+15000,
+null,
+6476260,
+0,
+"month",
+0,
+[
+"Campaign setup and targeting",
+"Pixel and Conversions API",
+"Weekly report"
+],
+[
+"ক্যাম্পেইন সেটআপ ও টার্গেটিং",
+"পিক্সেল ও কনভার্শন এপিআই",
+"সাপ্তাহিক রিপোর্ট"
+],
+{}
+],
+[
+"Google Ads Management",
+"গুগল অ্যাড ম্যানেজমেন্ট",
+15000,
+null,
+7688360,
+0,
+"month",
+0,
+[
+"Search and YouTube campaigns",
+"Keyword research",
+"Conversion tracking"
+],
+[
+"সার্চ ও ইউটিউব ক্যাম্পেইন",
+"কীওয়ার্ড রিসার্চ",
+"কনভার্শন ট্র্যাকিং"
+],
+{}
+],
+[
+"SEO Package",
+"এসইও প্যাকেজ",
+20000,
+null,
+7876706,
+1,
+"month",
+0,
+[
+"Technical and on-page SEO",
+"4 blog articles",
+"Ranking report"
+],
+[
+"টেকনিক্যাল ও অন-পেজ এসইও",
+"৪টি ব্লগ আর্টিকেল",
+"র‍্যাংকিং রিপোর্ট"
+],
+{}
+],
+[
+"Business Website",
+"বিজনেস ওয়েবসাইট",
+40000,
+null,
+3184292,
+1,
+"from",
+0,
+[
+"Up to 8 pages",
+"Mobile friendly and fast",
+"1 year of support"
+],
+[
+"৮ পৃষ্ঠা পর্যন্ত",
+"মোবাইলবান্ধব ও দ্রুত",
+"১ বছরের সাপোর্ট"
+],
+{}
+],
+[
+"Content & Video Production",
+"কনটেন্ট ও ভিডিও প্রোডাকশন",
+25000,
+null,
+7710150,
+2,
+"month",
+0,
+[
+"8 reels a month",
+"Script and shoot",
+"Captions and editing"
+],
+[
+"মাসে ৮টি রিলস",
+"স্ক্রিপ্ট ও শুটিং",
+"ক্যাপশন ও এডিটিং"
+],
+{}
+],
+[
+"Free Marketing Audit",
+"ফ্রি মার্কেটিং অডিট",
+0,
+null,
+7710142,
+0,
+"session",
+30,
+[
+"Review of your ads and page",
+"Quick wins list",
+"30-minute call"
+],
+[
+"আপনার অ্যাড ও পেজের পর্যালোচনা",
+"দ্রুত উন্নতির তালিকা",
+"৩০ মিনিটের কল"
+],
+{
+"mode": "appointment"
+}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "19:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "lawyer",
+"name": "Adalot Legal Associates",
+"name_bn": "আদালত লিগ্যাল অ্যাসোসিয়েটস",
+"tagline": "Advocates for family, property, company and criminal matters",
+"tagline_bn": "পারিবারিক, জমি, কোম্পানি ও ফৌজদারি বিষয়ের আইনজীবী",
+"primary": "#1f2937",
+"accent": "#b8860b",
+"mode": "appointment",
+"cats": [
+"Consultation",
+"Property & Family",
+"Company Law"
+],
+"cats_bn": [
+"পরামর্শ",
+"জমি ও পরিবার",
+"কোম্পানি আইন"
+],
+"catPhotos": [
+8112112,
+5668806,
+7876144
+],
+"hero": [
+7876144,
+5668806,
+7876197
+],
+"middle": [
+8112198,
+6077296
+],
+"items": [
+[
+"Legal Consultation (30 min)",
+"আইনি পরামর্শ (৩০ মিনিট)",
+2000,
+null,
+8112112,
+0,
+"session",
+30,
+[
+"Meet a senior advocate",
+"Clear next steps",
+"In person or by video"
+],
+[
+"সিনিয়র আইনজীবীর সাথে সাক্ষাৎ",
+"পরবর্তী করণীয় স্পষ্টভাবে",
+"সরাসরি বা ভিডিওতে"
+],
+{}
+],
+[
+"Property Document Verification",
+"জমির কাগজ যাচাই",
+8000,
+null,
+8112126,
+1,
+"from",
+30,
+[
+"Deed and mutation check",
+"Record search",
+"Written opinion"
+],
+[
+"দলিল ও নামজারি যাচাই",
+"রেকর্ড অনুসন্ধান",
+"লিখিত মতামত"
+],
+{}
+],
+[
+"Family & Divorce Matters",
+"পারিবারিক ও তালাক সংক্রান্ত বিষয়",
+10000,
+null,
+7876094,
+1,
+"from",
+30,
+[
+"Confidential advice",
+"Notices and filings",
+"Court representation"
+],
+[
+"গোপনীয় পরামর্শ",
+"নোটিশ ও মামলা দায়ের",
+"আদালতে প্রতিনিধিত্ব"
+],
+{}
+],
+[
+"Company Registration (RJSC)",
+"কোম্পানি নিবন্ধন (আরজেএসসি)",
+25000,
+null,
+4427501,
+2,
+"service",
+30,
+[
+"Name clearance",
+"MoA and AoA drafting",
+"Incorporation certificate"
+],
+[
+"নামের ছাড়পত্র",
+"মেমোরেন্ডাম ও আর্টিকেলস তৈরি",
+"নিবন্ধন সনদ"
+],
+{}
+],
+[
+"Trade Licence & TIN Support",
+"ট্রেড লাইসেন্স ও টিআইএন সহায়তা",
+6000,
+null,
+8111876,
+2,
+"service",
+30,
+[
+"Trade licence application",
+"e-TIN registration",
+"Document checklist"
+],
+[
+"ট্রেড লাইসেন্সের আবেদন",
+"ই-টিআইএন নিবন্ধন",
+"কাগজপত্রের তালিকা"
+],
+{}
+],
+[
+"Legal Notice Drafting",
+"লিগ্যাল নোটিশ তৈরি",
+5000,
+null,
+7781900,
+0,
+"service",
+30,
+[
+"Drafted by an advocate",
+"Sent by registered post",
+"Follow-up advice"
+],
+[
+"আইনজীবী কর্তৃক প্রস্তুত",
+"রেজিস্টার্ড ডাকে প্রেরণ",
+"পরবর্তী পরামর্শ"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "16:00",
+"close": "21:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 1
+}
+},
+{
+"key": "tax",
+"name": "Hisab Tax & Accounting",
+"name_bn": "হিসাব ট্যাক্স অ্যান্ড অ্যাকাউন্টিং",
+"tagline": "Income tax returns, VAT and bookkeeping for people and businesses",
+"tagline_bn": "ব্যক্তি ও ব্যবসার আয়কর রিটার্ন, ভ্যাট ও হিসাবরক্ষণ",
+"primary": "#14532d",
+"accent": "#2563eb",
+"mode": "appointment",
+"cats": [
+"Income Tax",
+"VAT & Company",
+"Bookkeeping"
+],
+"cats_bn": [
+"আয়কর",
+"ভ্যাট ও কোম্পানি",
+"হিসাবরক্ষণ"
+],
+"catPhotos": [
+8297220,
+6779567,
+6779226
+],
+"hero": [
+8297076,
+7654131,
+8297069
+],
+"middle": [
+6779226,
+33175651
+],
+"items": [
+[
+"Individual Tax Return",
+"ব্যক্তিগত আয়কর রিটার্ন",
+3000,
+null,
+8297220,
+0,
+"service",
+30,
+[
+"Return prepared and filed",
+"Investment rebate planning",
+"Acknowledgement copy"
+],
+[
+"রিটার্ন প্রস্তুত ও দাখিল",
+"বিনিয়োগ রেয়াতের পরিকল্পনা",
+"প্রাপ্তিস্বীকারপত্রের কপি"
+],
+{}
+],
+[
+"e-TIN Registration",
+"ই-টিআইএন নিবন্ধন",
+1000,
+null,
+8297034,
+0,
+"service",
+15,
+[
+"Online registration",
+"Certificate in 1 day",
+"For individuals and businesses"
+],
+[
+"অনলাইনে নিবন্ধন",
+"১ দিনে সনদ",
+"ব্যক্তি ও ব্যবসার জন্য"
+],
+{}
+],
+[
+"Business Tax Return",
+"ব্যবসার আয়কর রিটার্ন",
+15000,
+null,
+6694492,
+1,
+"from",
+30,
+[
+"Accounts review",
+"Return preparation",
+"Tax office follow-up"
+],
+[
+"হিসাব পর্যালোচনা",
+"রিটার্ন প্রস্তুত",
+"কর অফিসে ফলো-আপ"
+],
+{}
+],
+[
+"VAT Registration & Monthly Return",
+"ভ্যাট নিবন্ধন ও মাসিক রিটার্ন",
+5000,
+null,
+6779567,
+1,
+"month",
+30,
+[
+"BIN registration",
+"Monthly VAT return",
+"Deadline reminders"
+],
+[
+"বিআইএন নিবন্ধন",
+"মাসিক ভ্যাট রিটার্ন",
+"সময়সীমার রিমাইন্ডার"
+],
+{}
+],
+[
+"Monthly Bookkeeping",
+"মাসিক হিসাবরক্ষণ",
+8000,
+null,
+7654132,
+2,
+"month",
+0,
+[
+"Sales, expenses and bank entries",
+"Monthly profit report",
+"Year-end accounts"
+],
+[
+"বিক্রি, খরচ ও ব্যাংক এন্ট্রি",
+"মাসিক লাভের রিপোর্ট",
+"বছর শেষের হিসাব"
+],
+{}
+],
+[
+"Tax Consultation (30 min)",
+"কর পরামর্শ (৩০ মিনিট)",
+1000,
+null,
+8296977,
+0,
+"session",
+30,
+[
+"Ask any tax question",
+"Return checklist",
+"In person or online"
+],
+[
+"যেকোনো কর-সংক্রান্ত প্রশ্ন",
+"রিটার্নের চেকলিস্ট",
+"সরাসরি বা অনলাইনে"
+],
+{}
+]
+],
+"bk": {
+"slot_minutes": 30,
+"open": "10:00",
+"close": "19:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 2
+}
+},
+{
+"key": "interior",
+"name": "Ghor Interior Studio",
+"name_bn": "ঘর ইন্টেরিয়র স্টুডিও",
+"tagline": "Interior design and complete fit-out for homes and offices",
+"tagline_bn": "বাসা ও অফিসের ইন্টেরিয়র ডিজাইন ও সম্পূর্ণ কাজ",
+"primary": "#3f3f46",
+"accent": "#c2a57a",
+"mode": "inquiry",
+"cats": [
+"Residential",
+"Kitchen",
+"Commercial"
+],
+"cats_bn": [
+"আবাসিক",
+"কিচেন",
+"বাণিজ্যিক"
+],
+"catPhotos": [
+31737841,
+9757618,
+34549311
+],
+"hero": [
+33685860,
+41389905,
+35189707
+],
+"middle": [
+38310837,
+33685863
+],
+"items": [
+[
+"Full Apartment Interior",
+"পুরো ফ্ল্যাটের ইন্টেরিয়র",
+1200,
+null,
+31737841,
+0,
+"sqft",
+0,
+[
+"3D design and material board",
+"Furniture, ceiling and lighting",
+"Project manager on site"
+],
+[
+"৩ডি ডিজাইন ও ম্যাটেরিয়াল বোর্ড",
+"আসবাব, সিলিং ও লাইটিং",
+"সাইটে প্রজেক্ট ম্যানেজার"
+],
+{}
+],
+[
+"Modular Kitchen",
+"মডুলার কিচেন",
+250000,
+null,
+9757618,
+1,
+"from",
+0,
+[
+"Marine-board cabinets",
+"Quartz countertop",
+"Hood and hob fitting"
+],
+[
+"মেরিন বোর্ডের কেবিনেট",
+"কোয়ার্টজ কাউন্টারটপ",
+"হুড ও চুলা লাগানো"
+],
+{}
+],
+[
+"Living Room Makeover",
+"লিভিং রুম মেকওভার",
+150000,
+null,
+18108651,
+0,
+"from",
+0,
+[
+"TV wall and false ceiling",
+"Lighting design",
+"Soft furnishing"
+],
+[
+"টিভি ওয়াল ও ফলস সিলিং",
+"লাইটিং ডিজাইন",
+"পর্দা ও কুশন"
+],
+{}
+],
+[
+"Bedroom Design",
+"বেডরুম ডিজাইন",
+120000,
+null,
+28853343,
+0,
+"from",
+0,
+[
+"Bed, wardrobe and side tables",
+"Wall panelling",
+"Warm lighting"
+],
+[
+"খাট, আলমারি ও সাইড টেবিল",
+"ওয়াল প্যানেলিং",
+"উষ্ণ লাইটিং"
+],
+{}
+],
+[
+"Office Interior",
+"অফিস ইন্টেরিয়র",
+1500,
+null,
+34549311,
+2,
+"sqft",
+0,
+[
+"Workstations and meeting rooms",
+"Branding walls",
+"Turnkey delivery"
+],
+[
+"ওয়ার্কস্টেশন ও মিটিং রুম",
+"ব্র্যান্ডিং ওয়াল",
+"সম্পূর্ণ প্রস্তুত হস্তান্তর"
+],
+{}
+],
+[
+"3D Design Consultation",
+"৩ডি ডিজাইন পরামর্শ",
+5000,
+null,
+33685860,
+0,
+"session",
+60,
+[
+"Site visit and measurement",
+"Concept discussion",
+"Fee adjusted in the project"
+],
+[
+"সাইট ভিজিট ও মাপ নেওয়া",
+"কনসেপ্ট নিয়ে আলোচনা",
+"ফি প্রজেক্টে সমন্বয়"
+],
+{
+"mode": "appointment"
+}
+]
+],
+"bk": {
+"slot_minutes": 60,
+"open": "11:00",
+"close": "19:00",
+"days": [
+0,
+1,
+2,
+3,
+4,
+6
+],
+"per_slot": 1
+}
+},
+{
+"key": "real-estate",
+"name": "Neer Properties",
+"name_bn": "নীড় প্রপার্টিজ",
+"tagline": "Apartments for sale and rent in prime locations",
+"tagline_bn": "প্রাইম লোকেশনে ফ্ল্যাট বিক্রি ও ভাড়া",
+"primary": "#0f172a",
+"accent": "#d97706",
+"mode": "inquiry",
+"cats": [
+"For Sale",
+"For Rent",
+"Commercial"
+],
+"cats_bn": [
+"বিক্রয়",
+"ভাড়া",
+"বাণিজ্যিক"
+],
+"catPhotos": [
+14846410,
+9308434,
+24814754
+],
+"hero": [
+14846410,
+39475721,
+6699988
+],
+"middle": [
+28537915,
+38022580
+],
+"items": [
+[
+"3 Bed Apartment — Bashundhara (1,650 sft)",
+"৩ বেড ফ্ল্যাট — বসুন্ধরা (১,৬৫০ বর্গফুট)",
+15500000,
+null,
+11631278,
+0,
+"",
+0,
+[
+"3 beds, 3 baths, 3 balconies",
+"Car parking and lift",
+"Ready to move in"
+],
+[
+"৩ বেড, ৩ বাথ, ৩ বারান্দা",
+"কার পার্কিং ও লিফট",
+"উঠার জন্য প্রস্তুত"
+],
+{}
+],
+[
+"2 Bed Apartment — Mirpur (1,100 sft)",
+"২ বেড ফ্ল্যাট — মিরপুর (১,১০০ বর্গফুট)",
+8500000,
+null,
+18153132,
+0,
+"",
+0,
+[
+"South-facing",
+"Near the metro station",
+"Handover in 6 months"
+],
+[
+"দক্ষিণমুখী",
+"মেট্রো স্টেশনের কাছে",
+"৬ মাসে হস্তান্তর"
+],
+{}
+],
+[
+"Duplex Penthouse — Gulshan",
+"ডুপ্লেক্স পেন্টহাউস — গুলশান",
+65000000,
+null,
+17719719,
+0,
+"",
+0,
+[
+"4 beds with rooftop terrace",
+"Gym and pool",
+"2 car parks"
+],
+[
+"ছাদ টেরেসসহ ৪ বেড",
+"জিম ও পুল",
+"২টি কার পার্কিং"
+],
+{}
+],
+[
+"3 Bed Flat for Rent — Dhanmondi",
+"৩ বেড ফ্ল্যাট ভাড়া — ধানমন্ডি",
+45000,
+null,
+9308434,
+1,
+"month",
+0,
+[
+"Family flat with lift",
+"Generator and gas",
+"Available from next month"
+],
+[
+"লিফটসহ পারিবারিক ফ্ল্যাট",
+"জেনারেটর ও গ্যাস",
+"আগামী মাস থেকে খালি"
+],
+{}
+],
+[
+"Furnished Studio for Rent",
+"আসবাবসহ স্টুডিও ভাড়া",
+25000,
+null,
+237371,
+1,
+"month",
+0,
+[
+"Fully furnished",
+"AC and Wi-Fi",
+"Ideal for professionals"
+],
+[
+"সম্পূর্ণ আসবাবসহ",
+"এসি ও ওয়াই-ফাই",
+"চাকরিজীবীদের জন্য উপযুক্ত"
+],
+{}
+],
+[
+"Commercial Floor — Banani (3,000 sft)",
+"বাণিজ্যিক ফ্লোর — বনানী (৩,০০০ বর্গফুট)",
+0,
+null,
+24814754,
+2,
+"",
+0,
+[
+"Open-plan floor",
+"Main-road frontage",
+"Sale or long-term lease"
+],
+[
+"খোলা ফ্লোর",
+"মূল সড়কের পাশে",
+"বিক্রয় বা দীর্ঘমেয়াদি লিজ"
+],
+{
+"por": true
+}
+]
+],
+"bk": {
+"ask_visit": true
+}
+}
+]
+}
+]

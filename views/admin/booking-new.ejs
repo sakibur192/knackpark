@@ -1,0 +1,25 @@
+<%- include('_top') %>
+<div class="card" style="max-width:760px">
+  <h2 style="margin-top:0">Add a booking</h2>
+  <p class="muted">For bookings that come by phone, Messenger or walk-in. It shows on the calendar and blocks the time for online customers.</p>
+  <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+  <form method="post" action="<%= base %>/admin/bookings/new"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Service</label><select name="item" id="bkItem" required><% items.forEach(i=>{ const m=(i.booking||{}).mode||cfg.mode; %><option value="<%= i.id %>" data-mode="<%= m %>" data-batches="<%= ((i.booking||{}).batches||[]).join('|') %>" <%= form.item===i.id?'selected':'' %>><%= i.name %> — <%= money(Number(i.sale_price)&&Number(i.sale_price)<Number(i.price)?i.sale_price:i.price) %></option><% }) %></select>
+    <% if (!items.length) { %><p class="muted">Add a service first in <a href="<%= base %>/admin/products/new">Services</a>.</p><% } %>
+    <div class="row">
+      <div data-f="date"><label>Date / check-in</label><input type="date" name="date" value="<%= form.date||'' %>"></div>
+      <div data-f="end"><label>Check-out</label><input type="date" name="end" value="<%= form.end||'' %>"></div>
+      <div data-f="time"><label>Time</label><% if ((cfg.time_options||[]).length) { %><select name="time"><option value=""></option><% cfg.time_options.forEach(x=>{ %><option <%= form.time===x?'selected':'' %>><%= x %></option><% }) %></select><% } else { %><input type="time" name="time" value="<%= form.time||'' %>"><% } %></div>
+      <div data-f="batch"><label>Batch</label><select name="batch" id="bkBatch"></select></div>
+      <div><label>Quantity / people</label><input name="qty" value="<%= form.qty||1 %>" inputmode="numeric"></div>
+    </div>
+    <div class="row"><div><label>Customer name</label><input name="name" value="<%= form.name||'' %>" required></div><div><label>Mobile</label><input name="phone" value="<%= form.phone||'' %>" required inputmode="tel"></div></div>
+    <label>Address (if you go to the customer)</label><input name="address" value="<%= form.address||'' %>">
+    <label>Note</label><textarea name="note" rows="2"><%= form.note||'' %></textarea>
+    <div class="row"><div><label>Price (leave empty for the normal price)</label><input name="price" value="<%= form.price!=null?form.price:'' %>" inputmode="numeric"></div><div><label>Already paid (৳)</label><input name="paid" value="<%= form.paid||'' %>" inputmode="numeric"></div>
+      <div><label>Status</label><select name="status"><option value="confirmed" <%= form.status!=='pending'?'selected':'' %>>Confirmed</option><option value="pending" <%= form.status==='pending'?'selected':'' %>>Requested</option></select></div></div>
+    <button class="btn" style="margin-top:14px">Save booking</button>
+  </form>
+</div>
+<script nonce="<%= nonce %>">(function(){var s=document.getElementById('bkItem');if(!s)return;var bs=document.getElementById('bkBatch');function u(){var o=s.options[s.selectedIndex];if(!o)return;var m=o.dataset.mode;document.querySelector('[data-f=end]').style.display=m==='stay'?'':'none';document.querySelector('[data-f=batch]').style.display=m==='enroll'?'':'none';document.querySelector('[data-f=time]').style.display=(m==='stay'||m==='enroll'||m==='inquiry')?'none':'';bs.innerHTML='';(o.dataset.batches||'').split('|').filter(Boolean).forEach(function(b){var x=document.createElement('option');x.textContent=b;bs.appendChild(x)})}s.addEventListener('change',u);u()})();</script>
+<%- include('_bottom') %>

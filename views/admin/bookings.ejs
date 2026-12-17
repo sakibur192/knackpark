@@ -1,0 +1,48 @@
+<%- include('_top') %>
+<% const qs=(o)=>new URLSearchParams(Object.fromEntries(Object.entries({...query,...o}).filter(([k,v])=>v!==undefined&&v!==''&&k!=='page'&&k!=='export'))).toString();
+   const fd=(d)=>{ const s=dateOf(d); if(!s) return '—'; const x=new Date(s+'T00:00:00Z'); return x.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',timeZone:'UTC'}); };
+   const y=+month.slice(0,4), mo=+month.slice(5,7); const prevM=new Date(Date.UTC(y,mo-2,1)).toISOString().slice(0,7), nextM=new Date(Date.UTC(y,mo,1)).toISOString().slice(0,7);
+   const startW=new Date(first+'T00:00:00Z').getUTCDay(); const days=+last.slice(8,10); %>
+<div class="flex" style="justify-content:space-between;gap:10px;margin-bottom:12px">
+  <div class="tabs" style="margin:0">
+    <a href="?<%= qs({view:'upcoming',date:''}) %>" class="<%= view==='upcoming'&&!query.date?'on':'' %>">Upcoming (<%= counts.upcoming %>)</a>
+    <a href="?<%= qs({view:'today',date:''}) %>" class="<%= view==='today'?'on':'' %>">Today (<%= counts.today %>)</a>
+    <a href="?<%= qs({view:'pending',date:''}) %>" class="<%= view==='pending'?'on':'' %>">Need confirming (<%= counts.pending %>)</a>
+    <% if (counts.requests) { %><a href="?<%= qs({view:'requests',date:''}) %>" class="<%= view==='requests'?'on':'' %>">Quote requests (<%= counts.requests %>)</a><% } %>
+    <a href="?<%= qs({view:'past',date:''}) %>" class="<%= view==='past'?'on':'' %>">Past</a>
+    <a href="?<%= qs({view:'all',date:''}) %>" class="<%= view==='all'?'on':'' %>">All</a>
+  </div>
+  <div class="flex"><a class="btn gray" href="?<%= qs({export:1}) %>"><i class="ico i-download"></i> CSV</a><a class="btn" href="<%= base %>/admin/bookings/new"><i class="ico i-plus"></i> New booking</a></div>
+</div>
+<div class="bk-admin">
+  <div class="card bk-cal">
+    <div class="flex" style="justify-content:space-between;margin-bottom:10px"><a class="btn gray sm" href="?<%= qs({m:prevM}) %>" aria-label="Previous month"><i class="ico i-chevron-left"></i></a><b><%= new Date(first+'T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}) %></b><a class="btn gray sm" href="?<%= qs({m:nextM}) %>" aria-label="Next month"><i class="ico i-chevron-right"></i></a></div>
+    <div class="calg"><% ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(w=>{ %><span class="wd"><%= w %></span><% }) %>
+      <% for (let i=0;i<startW;i++){ %><span></span><% } %>
+      <% for (let d=1; d<=days; d++){ const ds=month+'-'+String(d).padStart(2,'0'); const c=cal[ds]; const closed=!(cfg.days||[]).includes(new Date(ds+'T00:00:00Z').getUTCDay()); %>
+        <a href="?<%= qs({date:ds,view:'all',m:month}) %>" class="day <%= ds===today?'today':'' %> <%= query.date===ds?'sel':'' %> <%= closed?'closed':'' %> <%= c?'has':'' %>" title="<%= c ? c.names : '' %>"><b><%= d %></b><% if (c) { %><i><%= c.n %></i><% if (c.p) { %><em><%= c.p %> new</em><% } %><% } %></a>
+      <% } %>
+    </div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Click a day to see its bookings. Grey days are closed (Settings → Business & bookings).</p>
+  </div>
+  <div class="card" style="min-width:0">
+    <form class="flex" method="get" style="margin-bottom:12px"><input type="hidden" name="view" value="<%= view %>"><% if (query.date) { %><input type="hidden" name="date" value="<%= query.date %>"><% } %>
+      <input name="q" placeholder="Booking no, phone or name" value="<%= query.q||'' %>" style="width:220px">
+      <select name="item" style="width:220px"><option value="">All services</option><% items.forEach(i=>{ %><option value="<%= i.id %>" <%= String(query.item)===String(i.id)?'selected':'' %>><%= i.name %></option><% }) %></select>
+      <select name="status" style="width:150px"><option value="">Any status</option><% Object.entries(STATUS).forEach(([k,l])=>{ %><option value="<%= k %>" <%= query.status===k?'selected':'' %>><%= l %></option><% }) %></select>
+      <button class="btn gray">Filter</button></form>
+    <% if (query.date) { %><p><b><%= fd(query.date) %></b> · <a href="?<%= qs({date:''}) %>" class="muted">show all dates</a> · <a href="<%= base %>/admin/bookings/new?date=<%= query.date %>">+ add a booking on this day</a></p><% } %>
+    <div class="tbl"><table><thead><tr><th>When</th><th>Service</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+    <% if (!rows.length) { %><tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No bookings here yet.</td></tr><% } %>
+    <% rows.forEach(o=>{ const B=o.booking||{}; %><tr>
+      <td><b><%= B.mode==='inquiry' && !o.booking_date ? 'Request' : fd(o.booking_date) %></b><div class="muted" style="font-size:12px"><%= B.mode==='stay' && o.booking_end ? '→ '+fd(o.booking_end)+' · '+(B.nights||1)+' night(s)' : (B.time_label||B.batch||'') %></div></td>
+      <td><%= B.item_name %><% if (B.qty>1) { %> <span class="muted">× <%= B.qty %></span><% } %><div class="muted" style="font-size:12px">#<%= o.order_no %> · <%= fmtDate(o.created_at) %></div></td>
+      <td><%= o.name %><div class="muted" style="font-size:12px"><a href="tel:<%= o.phone %>"><%= o.phone %></a></div></td>
+      <td><%= Number(o.total) ? money(o.total) : '—' %><% if (Number(o.advance_paid)) { %><div class="muted" style="font-size:12px">paid <%= money(o.advance_paid) %></div><% } else if (o.payment_trx) { %><div style="font-size:12px;color:#b45309">TrxID to check</div><% } %></td>
+      <td><span class="pill <%= o.status %>"><%= STATUS[o.status]||o.status %></span></td>
+      <td><a class="btn gray sm" href="<%= base %>/admin/bookings/<%= o.id %>">Open</a></td></tr><% }) %>
+    </tbody></table></div>
+    <% if (pages>1) { %><div class="flex" style="margin-top:12px"><% for (let i=1;i<=pages;i++){ %><a class="btn <%= i===page?'':'gray' %> sm" href="?<%= qs({}) %>&page=<%= i %>"><%= i %></a><% } %></div><% } %>
+  </div>
+</div>
+<%- include('_bottom') %>

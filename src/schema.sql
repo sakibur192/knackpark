@@ -674,3 +674,16 @@ CREATE TABLE IF NOT EXISTS pa_event_log (
 );
 CREATE INDEX IF NOT EXISTS ix_pa_event_log_at ON pa_event_log(at DESC);
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS attribution JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- ===== v2.0: service businesses & bookings =====
+-- products.item_type: 'product' (sold through the cart, delivered by courier) or 'service' (booked online)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS item_type TEXT NOT NULL DEFAULT 'product';
+-- booking details of a service: {mode, unit, unit_bn, unit_label, minutes, includes[], includes_bn[], batches[], capacity, qty, min_qty, por, at_home}
+ALTER TABLE products ADD COLUMN IF NOT EXISTS booking JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- orders.kind: 'order' (cart checkout) or 'booking' (service booking)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'order';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_date DATE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_end DATE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_time TEXT;
+CREATE INDEX IF NOT EXISTS ix_orders_booking ON orders(tenant_id, kind, booking_date);

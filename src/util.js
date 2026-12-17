@@ -73,7 +73,7 @@ function paginate(req, perPage = 25) {
   return { page, limit: perPage, offset: (page - 1) * perPage };
 }
 
-const LIST_FIELDS = new Set(['parts', 'ids', 'perms', 'paths', 'clear', 'pid', 'qty', 'v_id', 'v_name', 'v_price', 'v_stock', 'cost', 'plan_ids', 'periods', 'faq_q', 'faq_a', 'faq_q_bn', 'faq_a_bn', 'feat_t', 'feat_d', 'feat_i', 'feat_t_bn', 'feat_d_bn', 'tm_name', 'tm_role', 'tm_text', 'stat_v', 'stat_l', 'step_t', 'step_d', 'sections', 'tags', 'tpl_name', 'tpl_text', 'ids']);
+const LIST_FIELDS = new Set(['parts', 'ids', 'perms', 'paths', 'clear', 'pid', 'qty', 'v_id', 'v_name', 'v_price', 'v_stock', 'cost', 'plan_ids', 'periods', 'faq_q', 'faq_a', 'faq_q_bn', 'faq_a_bn', 'feat_t', 'feat_d', 'feat_i', 'feat_t_bn', 'feat_d_bn', 'tm_name', 'tm_role', 'tm_text', 'stat_v', 'stat_l', 'step_t', 'step_d', 'sections', 'tags', 'tpl_name', 'tpl_text', 'ids', 'bk_days', 'field', 'fl_label', 'fl_label_bn', 'fl_options', 'fl_req', 'fl_type']);
 function sanitizeInput(obj, isQuery) {
   if (!obj || typeof obj !== 'object') return;
   for (const k of Object.keys(obj)) {

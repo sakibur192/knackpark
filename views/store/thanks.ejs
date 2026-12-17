@@ -1,4 +1,19 @@
 <%- include('_head') %>
+<% if (o.kind==='booking') { const B=o.booking||{}; const inq=B.mode==='inquiry'; const ev=inq?'Lead':(B.mode==='enroll'?'SubmitApplication':'Schedule'); %>
+<div class="wrap" style="max-width:760px;padding:40px 18px">
+  <div class="panel svc-done">
+    <div class="svc-done-ic"><i class="ico i-calendar-check"></i></div>
+    <h1><%= t('thank_you',{n:o.name}) %></h1>
+    <p><%- t(inq?'request_placed':'booking_placed',{o:'<b>#'+o.order_no+'</b>',p:'<b>'+o.phone+'</b>'}).replace(/<(?!\/?b>)/g,'&lt;') %></p>
+    <% if (!inq) { %><div class="steps"><div class="done"><%= t('requested') %></div><div class="<%= o.status==='confirmed'?'done':'' %>"><%= t('confirmed') %></div><div><%= t('completed') %></div></div><% } %>
+  </div>
+  <%- include('_booking_summary', { o, items }) %>
+  <% const cm = lang==='bn' ? (biz.cfg.confirm_msg_bn||biz.cfg.confirm_msg) : biz.cfg.confirm_msg; if (cm) { %><div class="panel" style="margin-top:16px"><p style="margin:0;white-space:pre-line"><%= cm %></p></div><% } %>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_booking') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('back_to_services') %></a></div>
+</div>
+<script nonce="<%= nonce %>">if(window.gtag)gtag('event','<%= inq?'generate_lead':'purchase' %>',{transaction_id:'<%= o.order_no %>',currency:'BDT',value:<%= Number(o.total) %>});if(window.fbq)fbq('track','<%= ev %>',{value:<%= Number(o.total) %>,currency:'BDT',content_ids:<%- js(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('<%= inq?'SubmitForm':'PlaceAnOrder' %>',{value:<%= Number(o.total) %>,currency:'BDT'});</script>
+<%- include('_foot') %>
+<% } else { %>
 <div class="wrap" style="max-width:760px;padding:40px 18px">
   <div class="panel" style="text-align:center">
     <div style="font-size:56px"><i class="ico i-sparkles"></i></div>
@@ -17,3 +32,4 @@
 </div>
 <script nonce="<%= nonce %>">if(window.gtag)gtag('event','purchase',{transaction_id:'<%= o.order_no %>',currency:'BDT',value:<%= Number(o.total) %>,shipping:<%= Number(o.delivery_charge||0) %>,items:<%- js(items.map(i=>({item_id:String(i.product_id),item_name:i.name,price:Number(i.price),quantity:i.qty}))) %>});if(window.fbq)fbq('track','Purchase',{value:<%= Number(o.total) %>,currency:'BDT',content_type:'product',content_ids:<%- js(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('CompletePayment',{value:<%= Number(o.total) %>,currency:'BDT'});</script>
 <%- include('_foot') %>
+<% } %>

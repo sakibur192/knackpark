@@ -1,3 +1,19 @@
+<% if (p.item_type==='service') { const _bk=p.booking||{}, _BN=lang==='bn', _fp=finalPrice(p), _off=offPct(p), _u=unitOf(p,lang), _inc=((_BN&&(_bk.includes_bn||[]).length)?_bk.includes_bn:_bk.includes)||[], _free=!_bk.por&&Number(p.price)===0, _por=_bk.por||(_bk.mode==='inquiry'&&!Number(p.price)); %>
+<div class="card svc-card">
+  <a class="img" href="<%= base %>/product/<%= p.slug %>">
+    <% if (_off) { %><span class="tag badge">-<%= num(_off) %>%</span><% } %>
+    <% const _im = pimg(p), _ss = srcset(_im); %><img src="<%= _ss ? _im.replace(/\.webp$/,'-400.webp') : _im %>" <% if (_ss) { %>srcset="<%= _ss %>" sizes="(max-width:640px) 100vw, 380px"<% } %> alt="<%= L(p,'name') %>" loading="lazy" decoding="async" width="400" height="300">
+  </a>
+  <div class="body">
+    <a href="<%= base %>/product/<%= p.slug %>"><h3><%= L(p,'name') %></h3></a>
+    <% if (_inc.length) { %><ul class="svc-mini"><% _inc.slice(0,3).forEach(x=>{ %><li><i class="ico i-check"></i><%= x %></li><% }) %></ul><% } %>
+    <div class="svc-cardfoot">
+      <div class="price"><% if (_por) { %><b class="svc-por"><%= t('price_on_request') %></b><% } else if (_free) { %><b><%= t('free_service') %></b><% } else { %><% if (_bk.unit==='from') { %><small class="muted"><%= lang==='bn'?'শুরু':'From' %></small> <% } %><b><%= money(_fp) %></b><% if (_off) { %><s><%= money(p.price) %></s><% } %><% if (_u && _bk.unit!=='from') { %><small class="svc-unit"><%= _u %></small><% } %><% } %></div>
+      <a class="btn" href="<%= base %>/product/<%= p.slug %>#book"><%= t('book_now') %></a>
+    </div>
+  </div>
+</div>
+<% } else { %>
 <% const off = offPct(p); const fp = finalPrice(p); const flashOn = p.flash_ends_at && new Date(p.flash_ends_at) > new Date(); %>
 <div class="card">
   <a class="img" href="<%= base %>/product/<%= p.slug %>">
@@ -18,3 +34,4 @@
     <% } else { %><button class="btn" disabled><%= t('sold_out') %></button><% } %>
   </div>
 </div>
+<% } %>

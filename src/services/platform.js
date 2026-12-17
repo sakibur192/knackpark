@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS = {
   brand_color: '#7c3aed',
   brand_color2: '#f97316',
   seo_title: '',
-  seo_description: 'Create your own e-commerce website in Bangladesh in 5 minutes. 56 themes, courier, bKash/Nagad, Meta Pixel, fake-order protection.',
+  seo_description: 'Create your own e-commerce website in Bangladesh in 5 minutes. 98 themes for shops and service businesses, online booking, courier, bKash/Nagad, Meta Pixel, fake-order protection.',
   og_image: '',
   social_facebook: '',
   social_youtube: '',
@@ -72,7 +72,7 @@ const LANDING_DEFAULT = {
     subtitle: 'Pick one of {themes} ready designs, add your products, and start taking orders with cash on delivery, bKash, Nagad, courier booking and Meta Pixel — all from your phone.',
     cta: 'Create my store', cta2: 'See a live demo', image: ''
   },
-  stats: [{ v: '56', l: 'Ready themes' }, { v: '14', l: 'Couriers' }, { v: '5 min', l: 'To go live' }, { v: '24/7', l: 'Store open' }],
+  stats: [{ v: '98', l: 'Ready themes' }, { v: '14', l: 'Couriers' }, { v: '5 min', l: 'To go live' }, { v: '24/7', l: 'Store open' }],
   steps: [
     { t: 'Sign up', d: 'Store name, phone, password. Your store gets its own address instantly.' },
     { t: 'Pick a theme', d: 'Fashion, beauty, gadgets, food, home, jewellery and more. Change colors and logo anytime.' },

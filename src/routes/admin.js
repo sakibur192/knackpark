@@ -121,7 +121,9 @@ r.use(async (req, res, next) => {
     res.locals.BN = res.locals.langMode === 'both';
     res.locals.localStoreUrl = res.locals.base || '/';
     res.locals.daysLeft = req.tenant.expires_at ? Math.ceil((new Date(req.tenant.expires_at) - Date.now()) / 86400000) : null;
-    res.locals.pendingOrders = (await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND status='pending'`, [T(req)])).n;
+    const pc = await req.tdb.one(`SELECT count(*) FILTER (WHERE kind<>'booking')::int o, count(*) FILTER (WHERE kind='booking')::int b FROM orders WHERE tenant_id=$1 AND status='pending'`, [T(req)]);
+    res.locals.pendingOrders = pc.o; res.locals.pendingBookings = pc.b;
+    res.locals.biz = req.ctx.biz;
     next();
   } catch (e) { next(e); }
 });
@@ -188,7 +190,11 @@ async function productForm(req, res, p, error) {
   const tid = T(req);
   const cats = (await req.tdb.q('SELECT id,name FROM categories WHERE tenant_id=$1 ORDER BY name', [tid])).rows;
   const variants = p && p.id ? (await req.tdb.q('SELECT * FROM product_variants WHERE tenant_id=$1 AND product_id=$2 ORDER BY id', [tid, p.id])).rows : [];
-  res.render('admin/product-form', { title: p && p.id ? 'Edit product' : 'Add product', p: p || { status: 'active', track_stock: true, low_stock_at: 5, images: [] }, cats, variants, error });
+  const svcDefault = req.ctx.biz.type === 'service';
+  const bs = require('../services/booking');
+  const isSvc = p ? p.item_type === 'service' : svcDefault;
+  res.render('admin/product-form', { title: p && p.id ? (isSvc ? 'Edit service' : 'Edit product') : (isSvc ? 'Add service' : 'Add product'),
+    p: p || { status: 'active', track_stock: !svcDefault, low_stock_at: 5, images: [], item_type: svcDefault ? 'service' : 'product', booking: {} }, cats, variants, error, UNITS: bs.UNITS, MODES: bs.MODES });
 }
 r.get('/products/new', mw.perm('products'), (req, res, next) => productForm(req, res, null, null).catch(next));
 r.get('/products/:id(\\d+)', mw.perm('products'), async (req, res, next) => {
@@ -207,13 +213,23 @@ async function saveProduct(req, res, id) {
     short_desc: String(b.short_desc || '').slice(0, 400), description: U.sanitizeHtml(b.description || '').slice(0, 20000),
     price: U.num(b.price), sale_price: b.sale_price === '' || b.sale_price == null ? null : U.num(b.sale_price), cost_price: b.cost_price === '' ? null : U.num(b.cost_price),
     stock: U.int(b.stock), track_stock: !!b.track_stock, low_stock_at: U.int(b.low_stock_at, 5), allow_preorder: !!b.allow_preorder,
-    featured: !!b.featured, status: b.status === 'hidden' ? 'hidden' : 'active', flash_ends_at: b.flash_ends_at ? new Date(b.flash_ends_at + '+06:00') : null
+    featured: !!b.featured, status: b.status === 'hidden' ? 'hidden' : 'active', flash_ends_at: b.flash_ends_at ? new Date(b.flash_ends_at + '+06:00') : null,
+    item_type: b.item_type === 'service' ? 'service' : 'product'
   };
+  const lines = (v, n = 20) => String(v || '').split(/\r?\n/).map((x) => x.trim().slice(0, 160)).filter(Boolean).slice(0, n);
+  const bsvc = require('../services/booking');
+  f.booking = f.item_type === 'service' ? {
+    mode: bsvc.MODES[b.bk_mode] ? b.bk_mode : undefined, unit: bsvc.UNITS[b.bk_unit] ? b.bk_unit : '', unit_label: String(b.bk_unit_label || '').trim().slice(0, 40) || undefined, unit_bn: String(b.bk_unit_bn || '').trim().slice(0, 40) || undefined,
+    minutes: Math.max(0, Math.min(1440, U.int(b.bk_minutes, 0))), includes: lines(b.bk_includes), includes_bn: lines(b.bk_includes_bn), batches: lines(b.bk_batches, 30),
+    capacity: Math.max(0, U.int(b.bk_capacity, 0)) || undefined, qty: !!b.bk_qty || undefined, min_qty: Math.max(1, U.int(b.bk_min_qty, 1)), por: !!b.bk_por || undefined, at_home: !!b.bk_at_home || undefined
+  } : {};
+  if (f.item_type === 'service') { f.track_stock = false; f.allow_preorder = false; }
   const existing = id ? await req.tdb.one('SELECT * FROM products WHERE tenant_id=$1 AND id=$2', [tid, id]) : null;
   if (id && !existing) return res.go('/admin/products');
   const back = (err) => productForm(req, res, { ...(existing || {}), ...f, images: existing ? existing.images : [] }, err);
   if (f.name.length < 2) return back('Product name is required.');
-  if (f.price <= 0) return back('Price must be more than 0.');
+  if (f.price <= 0 && f.item_type !== 'service') return back('Price must be more than 0.');
+  if (f.price < 0) return back('Price cannot be negative.');
   if (f.sale_price != null && f.sale_price >= f.price) return back('Sale price must be lower than the regular price.');
   if (!id) {
     const n = (await req.tdb.one('SELECT count(*)::int n FROM products WHERE tenant_id=$1', [tid])).n;
@@ -251,14 +267,14 @@ async function saveProduct(req, res, id) {
   if (id) {
     await req.tdb.q(`UPDATE products SET name=$1,slug=$2,category_id=$3,sku=$4,short_desc=$5,description=$6,price=$7,sale_price=$8,cost_price=$9,stock=$10,track_stock=$11,
       low_stock_at=$12,allow_preorder=$13,featured=$14,status=$15,flash_ends_at=$16,images=$17,videos=$20,is_sample=false,updated_at=now(),
-      name_bn=COALESCE($21,name_bn),short_desc_bn=COALESCE($22,short_desc_bn),description_bn=COALESCE($23,description_bn) WHERE tenant_id=$18 AND id=$19`,
-    [f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), tid, id, JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn]);
+      name_bn=COALESCE($21,name_bn),short_desc_bn=COALESCE($22,short_desc_bn),description_bn=COALESCE($23,description_bn),item_type=$24,booking=$25 WHERE tenant_id=$18 AND id=$19`,
+    [f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), tid, id, JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn, f.item_type, JSON.stringify(f.booking)]);
     if (b.bn_present) await req.tdb.q('UPDATE products SET name_bn=$1, short_desc_bn=$2, description_bn=$3 WHERE tenant_id=$4 AND id=$5', [f.name_bn, f.short_desc_bn, f.description_bn, tid, id]);
     if (existing.stock !== f.stock) await req.tdb.q('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, id, f.stock - existing.stock, 'manual edit', req.user.name]);
   } else {
-    pid = (await req.tdb.one(`INSERT INTO products(tenant_id,name,slug,category_id,sku,short_desc,description,price,sale_price,cost_price,stock,track_stock,low_stock_at,allow_preorder,featured,status,flash_ends_at,images,videos,name_bn,short_desc_bn,description_bn)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING id`,
-    [tid, f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn])).id;
+    pid = (await req.tdb.one(`INSERT INTO products(tenant_id,name,slug,category_id,sku,short_desc,description,price,sale_price,cost_price,stock,track_stock,low_stock_at,allow_preorder,featured,status,flash_ends_at,images,videos,name_bn,short_desc_bn,description_bn,item_type,booking)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING id`,
+    [tid, f.name, slug, f.category_id, f.sku, f.short_desc, f.description, f.price, f.sale_price, f.cost_price, f.stock, f.track_stock, f.low_stock_at, f.allow_preorder, f.featured, f.status, f.flash_ends_at, JSON.stringify(images), JSON.stringify(videos), f.name_bn, f.short_desc_bn, f.description_bn, f.item_type, JSON.stringify(f.booking)])).id;
     if (f.stock) await req.tdb.q('INSERT INTO inventory_movements(tenant_id,product_id,change,reason,ref) VALUES ($1,$2,$3,$4,$5)', [tid, pid, f.stock, 'opening stock', req.user.name]);
   }
   // variants (size/color) with their own price and stock
@@ -281,7 +297,7 @@ async function saveProduct(req, res, id) {
     await req.tdb.q('UPDATE products SET stock=(SELECT COALESCE(sum(stock),0) FROM product_variants WHERE tenant_id=$1 AND product_id=$2) WHERE tenant_id=$1 AND id=$2', [tid, pid]);
   }
   await log(req, id ? 'product.update' : 'product.create', f.name);
-  req.flash('ok', 'Product saved.');
+  req.flash('ok', f.item_type === 'service' ? 'Service saved.' : 'Product saved.');
   res.go('/admin/products/' + pid);
 }
 const productMedia = mediaUpload.fields([{ name: 'images', maxCount: 20 }, { name: 'videos', maxCount: 5 }]);
@@ -568,7 +584,7 @@ const CALL_STATUSES = { '': '—', called_ok: 'Called — confirmed', no_answer:
 const secretsOf = async (req) => U.decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [T(req)])).secrets);
 function orderFilters(req) {
   const R = U.dateRange(req, 'all');
-  const params = [T(req)]; const where = ['tenant_id=$1'];
+  const params = [T(req)]; const where = ['tenant_id=$1', "kind<>'booking'"];
   const q = req.query;
   if (q.status) { params.push(q.status); where.push(`status=$${params.length}`); }
   if (q.q) { params.push('%' + q.q + '%'); where.push(`(order_no ILIKE $${params.length} OR phone ILIKE $${params.length} OR name ILIKE $${params.length} OR tracking_code ILIKE $${params.length} OR address ILIKE $${params.length})`); }
@@ -598,7 +614,7 @@ r.get('/orders', mw.perm('orders'), async (req, res, next) => {
         (SELECT string_agg(i.name || ' ×' || i.qty, ', ') FROM order_items i WHERE i.tenant_id=o.tenant_id AND i.order_id=o.id) AS items_text
       FROM orders o WHERE ${where.replace(/\btenant_id=\$1/, 'o.tenant_id=$1')} ORDER BY o.id DESC LIMIT $${p2.length - 1} OFFSET $${p2.length}`, p2)).rows;
     const cp = [tid]; const cw = R.key !== 'all' ? ' AND ' + U.rangeSql('created_at', R, cp) : '';
-    const counts = (await req.tdb.q(`SELECT status, count(*)::int n FROM orders WHERE tenant_id=$1${cw} GROUP BY status`, cp)).rows;
+    const counts = (await req.tdb.q(`SELECT status, count(*)::int n FROM orders WHERE tenant_id=$1 AND kind<>'booking'${cw} GROUP BY status`, cp)).rows;
     const secrets = await secretsOf(req);
     const districts = (await req.tdb.q(`SELECT DISTINCT district FROM orders WHERE tenant_id=$1 AND district IS NOT NULL ORDER BY 1 LIMIT 100`, [tid])).rows.map((x) => x.district);
     const staff = (await req.tdb.q('SELECT id, name FROM tenant_users WHERE tenant_id=$1 AND active ORDER BY name', [tid])).rows;
@@ -714,6 +730,7 @@ r.get('/orders/:id(\\d+)', mw.perm('orders'), async (req, res, next) => {
     const tid = T(req);
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [tid, req.params.id]);
     if (!o) return res.go('/admin/orders');
+    if (o.kind === 'booking') return res.go('/admin/bookings/' + o.id);
     const [items, events, history, blocks, staff] = await Promise.all([
       req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [tid, o.id]),
       req.tdb.q('SELECT * FROM order_events WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [tid, o.id]),
@@ -765,6 +782,15 @@ async function changeStatus(req, o, status, note) {
       shipped: `${S.store_name}: order #${o.order_no} has been shipped${o.tracking_code ? ' (tracking ' + o.tracking_code + ')' : ''}.`,
       delivered: `${S.store_name}: order #${o.order_no} delivered. Thank you for shopping with us!`
     };
+    if (o.kind === 'booking') {
+      const B = o.booking || {}, d = require('../services/booking').ymd(o.booking_date);
+      Object.assign(msgs, {
+        confirmed: `${S.store_name}: your booking #${o.order_no}${d ? ' for ' + d : ''}${B.time_label ? ' ' + B.time_label : ''} is confirmed. Thank you!`,
+        delivered: `${S.store_name}: thank you for choosing us! We hope to see you again.`,
+        cancelled: `${S.store_name}: booking #${o.order_no} has been cancelled. Call us if you need help.`
+      });
+      delete msgs.shipped;
+    }
     if (msgs[status]) sendSms(tid, o.phone, msgs[status]).catch(() => {});
   }
   await log(req, 'order.status', `#${o.order_no} ${o.status} -> ${status}`);
@@ -1180,12 +1206,18 @@ r.post('/reviews/add', mw.perm('products'), ...up(upload.single('image')), async
   } catch (e) { next(e); }
 });
 
+// ---------------- bookings (service businesses) ----------------
+require('./bookings')(r, { T, log, changeStatus, U, db });
+
 // ---------------- appearance (themes + customize) ----------------
 r.get('/appearance', mw.perm('settings'), async (req, res, next) => {
   try {
     const enabled = new Set((await db.q('SELECT key FROM themes WHERE enabled')).rows.map((x) => x.key));
     const st = await req.tdb.one('SELECT theme FROM store_settings WHERE tenant_id=$1', [T(req)]);
-    res.render('admin/appearance', { title: 'Appearance', themes: THEMES.filter((t) => enabled.has(t.key) || t.key === req.tenant.theme_key), categories: CATEGORIES, fonts: FONTS, overrides: st.theme || {}, cat: req.query.c || '' });
+    const T2 = require('../themes');
+    const cur = THEME_MAP[req.tenant.theme_key];
+    const kind = ['shop', 'service'].includes(req.query.k) ? req.query.k : ((cur && cur.kind) || 'shop');
+    res.render('admin/appearance', { title: 'Appearance', themes: THEMES.filter((t) => enabled.has(t.key) || t.key === req.tenant.theme_key), categories: CATEGORIES, fonts: FONTS, enFonts: T2.EN_FONTS, bnFonts: T2.BN_FONTS, kind, overrides: st.theme || {}, cat: req.query.c || '' });
   } catch (e) { next(e); }
 });
 r.post('/appearance/theme', mw.perm('settings'), async (req, res, next) => {
@@ -1194,6 +1226,14 @@ r.post('/appearance/theme', mw.perm('settings'), async (req, res, next) => {
     if (THEME_MAP[key]) {
       await db.q('UPDATE tenants SET theme_key=$1 WHERE id=$2', [key, T(req)]);
       if (req.body.reset) await req.tdb.q(`UPDATE store_settings SET theme = theme - 'colors' - 'fonts' - 'layout' - 'radius' - 'hero' WHERE tenant_id=$1`, [T(req)]);
+      // a service theme on a product store (or the other way round) also switches what the store sells, unless it sells both
+      const nk = THEME_MAP[key].kind === 'service' ? 'service' : 'shop';
+      if (req.ctx.biz.type !== 'both' && req.ctx.biz.type !== nk) {
+        const cur = (await req.tdb.one('SELECT data FROM store_settings WHERE tenant_id=$1', [T(req)])).data || {};
+        cur.biz_type = nk; cur.courier_enabled = nk === 'shop';
+        if (nk === 'service' && !(cur.booking && cur.booking.mode)) cur.booking = { ...(cur.booking || {}), mode: THEME_MAP[key].mode };
+        await req.tdb.q('UPDATE store_settings SET data=$1, theme = theme - \'sections\' WHERE tenant_id=$2', [JSON.stringify(cur), T(req)]);
+      }
       mw.bust(T(req));
       await log(req, 'theme.switch', key);
       req.flash('ok', `Theme changed to ${THEME_MAP[key].name}. Your products and settings are kept.`);
@@ -1209,16 +1249,17 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
     const hex = (v) => (/^#[0-9a-fA-F]{6}$/.test(v || '') ? v : undefined);
     o.colors = { primary: hex(b.c_primary), accent: hex(b.c_accent), bg: hex(b.c_bg), text: hex(b.c_text) };
     Object.keys(o.colors).forEach((k) => o.colors[k] === undefined && delete o.colors[k]);
-    const fontNames = [...new Set(Object.values(FONTS).flatMap((f) => [f.heading, f.body]).concat(['Hind Siliguri', 'Roboto', 'Raleway', 'Merriweather', 'DM Sans']))];
+    const T2 = require('../themes');
     o.fonts = {};
-    if (fontNames.includes(b.f_heading)) o.fonts.heading = b.f_heading;
-    if (fontNames.includes(b.f_body)) o.fonts.body = b.f_body;
+    if (T2.EN_FONTS.includes(b.f_heading)) o.fonts.heading = b.f_heading;
+    if (T2.EN_FONTS.includes(b.f_body)) o.fonts.body = b.f_body;
+    if (T2.BN_FONTS.includes(b.f_bn)) o.fonts.bn = b.f_bn;
     if (['classic', 'boutique', 'tech', 'fresh'].includes(b.layout)) o.layout = b.layout; else delete o.layout;
     o.radius = b.radius === '' ? undefined : Math.min(30, Math.max(0, U.int(b.radius)));
     o.hero = { title: String(b.hero_title || '').slice(0, 120) || undefined, subtitle: String(b.hero_subtitle || '').slice(0, 240) || undefined, cta: String(b.hero_cta || '').slice(0, 30) || undefined,
       title_bn: String(b.hero_title_bn || '').slice(0, 120) || undefined, subtitle_bn: String(b.hero_subtitle_bn || '').slice(0, 240) || undefined, cta_bn: String(b.hero_cta_bn || '').slice(0, 30) || undefined, image: (o.hero || {}).image };
     o.sections = {};
-    ['categories', 'flash', 'featured', 'middle', 'catrows', 'newest', 'promo', 'trust', 'reviews'].forEach((s) => { o.sections[s] = !!b['s_' + s]; });
+    ['categories', 'flash', 'featured', 'middle', 'catrows', 'newest', 'promo', 'trust', 'reviews', 'steps', 'gallery'].forEach((s) => { o.sections[s] = !!b['s_' + s]; });
     const pick = (v, list, d) => (list.includes(v) ? v : d);
     const order = String(b.order || '').split(',').map((x) => x.trim()).filter((k) => mw.OPT_DEFAULTS.order.includes(k));
     o.opts = {
@@ -1250,7 +1291,7 @@ r.get('/settings', mw.perm('settings'), async (req, res, next) => {
     const st = await req.tdb.one('SELECT data, secrets FROM store_settings WHERE tenant_id=$1', [T(req)]);
     const sec = U.decrypt(st.secrets);
     const has = Object.fromEntries(SECRET_KEYS.map((k) => [k, !!sec[k]]));
-    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || 'store', COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(sec), waTemplates: waTemplates(req) });
+    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || (req.ctx.biz.type === 'service' ? 'business' : 'store'), MODES: require('../services/booking').MODES, COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(sec), waTemplates: waTemplates(req) });
   } catch (e) { next(e); }
 });
 r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
@@ -1266,6 +1307,37 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
     }
     if (tab === 'store') { ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'facebook', 'instagram', 'youtube', 'tiktok', 'messenger', 'announcement', 'footer_text', 'showroom', 'emi_info'].forEach((k) => str(k, 400)); if (s.store_name) await db.q('UPDATE tenants SET name=$1 WHERE id=$2', [s.store_name, T(req)]); }
     if (tab === 'store' || tab === 'language') ['store_name_bn', 'tagline_bn', 'address_bn', 'announcement_bn', 'footer_text_bn', 'showroom_bn', 'emi_info_bn'].forEach((k) => { if (b[k] !== undefined) str(k, 400); });
+    if (tab === 'business') {
+      const BS = require('../services/booking');
+      s.biz_type = ['shop', 'service', 'both'].includes(b.biz_type) ? b.biz_type : 'shop';
+      s.courier_enabled = s.biz_type === 'service' ? false : !!b.courier_enabled;
+      const lines = (v, n = 12) => String(v || '').split(/\r?\n/).map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, n);
+      const hhmm = (v, d) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? v : d);
+      const labels = [].concat(b.fl_label || []), lbn = [].concat(b.fl_label_bn || []), types = [].concat(b.fl_type || []), opts = [].concat(b.fl_options || []), reqs = [].concat(b.fl_req || []);
+      s.booking = {
+        mode: BS.MODES[b.bk_mode] ? b.bk_mode : 'package',
+        days: [].concat(b.bk_days || []).map((x) => U.int(x, -1)).filter((x) => x >= 0 && x <= 6),
+        open: hhmm(b.bk_open, '10:00'), close: hhmm(b.bk_close, '20:00'),
+        slot_minutes: Math.min(480, Math.max(10, U.int(b.bk_slot_minutes, 30))), per_slot: Math.min(100, Math.max(1, U.int(b.bk_per_slot, 1))), per_day: Math.min(500, Math.max(1, U.int(b.bk_per_day, 3))),
+        min_notice_hours: Math.min(720, Math.max(0, U.int(b.bk_min_notice_hours, 2))), max_days: Math.min(730, Math.max(1, U.int(b.bk_max_days, 180))),
+        closed_dates: String(b.bk_closed_dates || '').split(/[\s,]+/).filter((x) => BS.validDate(x)).slice(0, 100),
+        time_options: lines(b.bk_time_options), time_options_bn: lines(b.bk_time_options_bn), time_required: !!b.bk_time_required,
+        checkin: String(b.bk_checkin || '').slice(0, 30), checkout: String(b.bk_checkout || '').slice(0, 30),
+        advance_type: b.bk_advance_type === 'fixed' ? 'fixed' : 'percent', advance_value: Math.max(0, U.num(b.bk_advance_value)), pay_later: !!b.bk_pay_later,
+        ask_address: !!b.bk_ask_address, at_home: !!b.bk_at_home, ask_email: !!b.bk_ask_email,
+        date_label: String(b.bk_date_label || '').slice(0, 40), date_label_bn: String(b.bk_date_label_bn || '').slice(0, 40),
+        qty_label: String(b.bk_qty_label || '').slice(0, 40), qty_label_bn: String(b.bk_qty_label_bn || '').slice(0, 40),
+        fields: labels.map((l, i) => ({ label: String(l || '').trim().slice(0, 80), label_bn: String(lbn[i] || '').trim().slice(0, 80), type: ['text', 'textarea', 'number', 'date', 'select'].includes(types[i]) ? types[i] : 'text', options: String(opts[i] || '').slice(0, 300), required: reqs[i] === '1' })).filter((f) => f.label).slice(0, 10),
+        confirm_msg: String(b.bk_confirm_msg || '').slice(0, 600), confirm_msg_bn: String(b.bk_confirm_msg_bn || '').slice(0, 600),
+        terms: String(b.bk_terms || '').slice(0, 800), terms_bn: String(b.bk_terms_bn || '').slice(0, 800),
+        auto_confirm: !!b.bk_auto_confirm, sms_on_booking: !!b.bk_sms
+      };
+      if (!s.booking.days.length) s.booking.days = [0, 1, 2, 3, 4, 5, 6];
+      // home page sections follow the business type the first time it changes
+      const th = await req.tdb.one('SELECT theme FROM store_settings WHERE tenant_id=$1', [T(req)]);
+      const o = th.theme || {};
+      if (!o.sections) { o.sections = { ...mw.SECTION_DEFAULTS[s.biz_type === 'service' ? 'service' : 'shop'] }; await req.tdb.q('UPDATE store_settings SET theme=$1 WHERE tenant_id=$2', [JSON.stringify(o), T(req)]); }
+    }
     if (tab === 'language') { s.lang_mode = ['en', 'bn', 'both'].includes(b.lang_mode) ? b.lang_mode : 'en'; s.default_lang = b.default_lang === 'bn' ? 'bn' : 'en'; delete s.lang; }
     if (tab === 'delivery') { s.delivery_inside = U.num(b.delivery_inside); s.delivery_outside = U.num(b.delivery_outside); s.free_delivery_above = U.num(b.free_delivery_above); str('inside_city', 40); str('delivery_note', 300); if (b.inside_city_bn !== undefined) str('inside_city_bn', 40); if (b.delivery_note_bn !== undefined) str('delivery_note_bn', 300); }
     if (tab === 'payments') { s.cod = !!b.cod; s.bkash = !!b.bkash; s.nagad = !!b.nagad; s.advance_delivery = !!b.advance_delivery; str('bkash_number', 20); str('nagad_number', 20); str('bkash_type', 20); str('payment_note', 300); if (b.payment_note_bn !== undefined) str('payment_note_bn', 300); }

@@ -32,7 +32,12 @@ function bust(tenantId) { tenantCache.delete(Number(tenantId)); busters.forEach(
 bust.on = (f) => busters.push(f);
 const LANDING_DESIGNS = { classic: 'Classic — picture beside the offer', bold: 'Bold offer — big headline, order form on the first screen', story: 'Story — full-screen photo, then picture-by-picture benefits', minimal: 'Minimal — one clean column, form right under the price', video: 'Video first — your product video on top' };
 const OPT_DEFAULTS = { landing: 'classic', hero_mode: 'auto', header: 'left', sticky: true, ann_bg: '', ann_fg: '', ratio: 'square', cols: 4, quick_add: true, cat_rows: true, cat_row_count: 4, slider_speed: 5,
-  order: ['hero', 'categories', 'flash', 'featured', 'middle', 'catrows', 'promo', 'newest', 'reviews', 'trust'] };
+  order: ['hero', 'categories', 'flash', 'featured', 'steps', 'middle', 'catrows', 'promo', 'newest', 'gallery', 'reviews', 'trust'] };
+// Home sections a new store starts with: shops show products, service businesses show packages, "how to book" and a gallery
+const SECTION_DEFAULTS = {
+  shop: { categories: true, flash: true, featured: true, middle: true, catrows: true, newest: true, promo: true, trust: true, reviews: true, steps: false, gallery: false },
+  service: { categories: true, flash: false, featured: true, middle: true, catrows: false, newest: false, promo: false, trust: true, reviews: true, steps: true, gallery: true }
+};
 
 async function buildContext(tenant) {
   const cached = tenantCache.get(tenant.id);
@@ -43,13 +48,13 @@ async function buildContext(tenant) {
   const base = THEME_MAP[tenant.theme_key] || THEME_MAP.saree;
   const o = st.theme || {};
   const theme = {
-    key: base.key, name: base.name, layout: o.layout || base.layout, category: base.category,
+    key: base.key, name: base.name, layout: o.layout || base.layout, category: base.category, kind: base.kind || 'shop', mode: base.mode, booking: base.booking || {},
     colors: { ...base.colors, ...(o.colors || {}) },
     fonts: { ...base.fonts, ...(o.fonts || {}) },
     radius: o.radius != null && o.radius !== '' ? Number(o.radius) : base.radius,
     hero: { ...base.hero, title: (st.data || {}).store_name || base.hero.title, title_bn: (st.data || {}).store_name_bn || (st.data || {}).store_name || base.hero.title_bn,
       ...Object.fromEntries(Object.entries(o.hero || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')) },
-    sections: { categories: true, flash: true, featured: true, middle: true, catrows: true, newest: true, promo: true, trust: true, reviews: true, ...(o.sections || {}) },
+    sections: { ...SECTION_DEFAULTS[(st.data || {}).biz_type === 'service' || (!(st.data || {}).biz_type && base.kind === 'service') ? 'service' : 'shop'], ...(o.sections || {}) },
     heroCustom: !!(o.hero && (o.hero.title || o.hero.title_bn)),
     opts: (() => { const x = { ...OPT_DEFAULTS, ...(o.opts || {}) }; const known = OPT_DEFAULTS.order; x.order = [...(x.order || []).filter((k) => known.includes(k)), ...known.filter((k) => !(x.order || []).includes(k))]; return x; })(),
     logo: o.logo || null, favicon: o.favicon || null, custom_css: o.custom_css || ''
@@ -57,7 +62,7 @@ async function buildContext(tenant) {
   const stockCredit = !!(await db.forTenant(tenant.id).q(`SELECT 1 FROM media_files m WHERE m.tenant_id=$1 AND m.credit IS NOT NULL AND (EXISTS (SELECT 1 FROM products p WHERE p.tenant_id=$1 AND p.images ? m.path) OR EXISTS (SELECT 1 FROM banners b WHERE b.tenant_id=$1 AND b.image=m.path) OR EXISTS (SELECT 1 FROM categories c WHERE c.tenant_id=$1 AND c.image=m.path)) LIMIT 1`, [tenant.id])).rowCount;
   const domains = (await db.q(`SELECT domain FROM tenant_domains WHERE tenant_id=$1 AND status IN ('verified','active') ORDER BY is_primary DESC, id`, [tenant.id])).rows;
   const ctx = {
-    tenant, plan, settings: st.data || {}, theme, stockCredit,
+    tenant, plan, settings: st.data || {}, theme, stockCredit, biz: require('./services/booking').biz(st.data || {}, theme),
     quotas: platform.quotas(tenant, plan), features: platform.features(tenant, plan),
     primaryUrl: domains[0] ? 'https://' + domains[0].domain : `https://${tenant.slug}.${config.platformDomain}`
   };
@@ -76,6 +81,7 @@ async function attachTenant(req, res, tenant, base) {
   res.locals.theme = ctx.theme;
   res.locals.tenant = tenant;
   res.locals.feat = ctx.features;
+  res.locals.biz = ctx.biz;
   res.locals.stockCredit = ctx.stockCredit;
   res.go = (p) => res.redirect(base + p);
 }
@@ -176,4 +182,4 @@ function locals(req, res, next) {
   next();
 }
 
-module.exports = { LANDING_DESIGNS, OPT_DEFAULTS, csrfGlobal, csrfCheck, resolveHost, resolveSlug, tenantAuth, perm, feature, superAuth, superRole, locals, bust, buildContext, attachTenant };
+module.exports = { LANDING_DESIGNS, OPT_DEFAULTS, SECTION_DEFAULTS, csrfGlobal, csrfCheck, resolveHost, resolveSlug, tenantAuth, perm, feature, superAuth, superRole, locals, bust, buildContext, attachTenant };
