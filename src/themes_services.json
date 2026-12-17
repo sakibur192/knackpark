@@ -42,8 +42,8 @@
 ],
 "items": [
 [
-"Classic Photography — 1 Photographer",
-"ক্লাসিক ফটোগ্রাফি — ১ জন ফটোগ্রাফার",
+"Standard P1 — 1 Photographer",
+"স্ট্যান্ডার্ড পি১ — ১ জন ফটোগ্রাফার",
 11999,
 null,
 16869840,
@@ -60,33 +60,63 @@ null,
 "৩০০+ এডিট করা ছবি, অনলাইন গ্যালারিতে",
 "১৫ দিনের মধ্যে ডেলিভারি"
 ],
-{}
+{
+"series": "Standard Series",
+"series_bn": "স্ট্যান্ডার্ড সিরিজ"
+}
 ],
 [
-"Premium Photography — 2 Photographers",
-"প্রিমিয়াম ফটোগ্রাফি — ২ জন ফটোগ্রাফার",
+"Standard PC11 — 1 Photo + 1 Cine",
+"স্ট্যান্ডার্ড পিসি১১ — ১ ফটো + ১ সিনে",
 19999,
-22999,
+null,
+31798269,
+2,
+"event",
+360,
+[
+"1 photographer + 1 cinematographer",
+"300+ photos and a 3-minute highlight film",
+"Full event video"
+],
+[
+"১ জন ফটোগ্রাফার + ১ জন সিনেমাটোগ্রাফার",
+"৩০০+ ছবি ও ৩ মিনিটের হাইলাইট ফিল্ম",
+"পুরো অনুষ্ঠানের ভিডিও"
+],
+{
+"series": "Standard Series",
+"series_bn": "স্ট্যান্ডার্ড সিরিজ"
+}
+],
+[
+"Premium P1 — 1 Top Photographer",
+"প্রিমিয়াম পি১ — ১ জন টপ ফটোগ্রাফার",
+14999,
+null,
 21560369,
 0,
 "event",
 480,
 [
-"Chief photographer + 1 senior",
-"600+ edited photos and a 40-page album",
-"Pre-event planning call"
+"1 top photographer, up to 8 hours",
+"400+ edited photos",
+"20-page photo album"
 ],
 [
-"চিফ ফটোগ্রাফার + ১ জন সিনিয়র",
-"৬০০+ এডিট করা ছবি ও ৪০ পৃষ্ঠার অ্যালবাম",
-"ইভেন্টের আগে প্ল্যানিং কল"
+"১ জন টপ ফটোগ্রাফার, ৮ ঘণ্টা পর্যন্ত",
+"৪০০+ এডিট করা ছবি",
+"২০ পৃষ্ঠার ফটো অ্যালবাম"
 ],
-{}
+{
+"series": "Premium Series",
+"series_bn": "প্রিমিয়াম সিরিজ"
+}
 ],
 [
-"Cinematic Film — 1 Cinematographer",
-"সিনেমাটিক ফিল্ম — ১ জন সিনেমাটোগ্রাফার",
-17999,
+"Premium C1 — 1 Cinematographer",
+"প্রিমিয়াম সি১ — ১ জন সিনেমাটোগ্রাফার",
+14999,
 null,
 30756163,
 1,
@@ -95,63 +125,168 @@ null,
 [
 "4K cinematic highlight film (4–5 min)",
 "Full event documentary video",
-"Drone shots on request"
+"Licensed background music"
 ],
 [
 "৪K সিনেমাটিক হাইলাইট ফিল্ম (৪–৫ মিনিট)",
 "পুরো অনুষ্ঠানের ডকুমেন্টারি ভিডিও",
-"চাইলে ড্রোন শট"
+"লাইসেন্সড ব্যাকগ্রাউন্ড মিউজিক"
 ],
-{}
+{
+"series": "Premium Series",
+"series_bn": "প্রিমিয়াম সিরিজ"
+}
 ],
 [
-"Signature Combo — Photo + Cine",
-"সিগনেচার কম্বো — ফটো + সিনে",
-34999,
-39999,
+"Premium PC21 — 2 Photo + 1 Cine",
+"প্রিমিয়াম পিসি২১ — ২ ফটো + ১ সিনে",
+27999,
+29999,
+37754302,
+2,
+"event",
+480,
+[
+"2 photographers + 1 cinematographer",
+"600+ photos, 40-page album",
+"Highlight film + full video"
+],
+[
+"২ জন ফটোগ্রাফার + ১ জন সিনেমাটোগ্রাফার",
+"৬০০+ ছবি, ৪০ পৃষ্ঠার অ্যালবাম",
+"হাইলাইট ফিল্ম + পুরো ভিডিও"
+],
+{
+"series": "Premium Series",
+"series_bn": "প্রিমিয়াম সিরিজ"
+}
+],
+[
+"Signature P2 — Chief + 1 Senior",
+"সিগনেচার পি২ — চিফ + ১ জন সিনিয়র",
+29999,
+null,
+16869840,
+0,
+"event",
+600,
+[
+"Chief photographer + 1 senior photographer",
+"800+ edited photos",
+"Premium 40-page album"
+],
+[
+"চিফ ফটোগ্রাফার + ১ জন সিনিয়র ফটোগ্রাফার",
+"৮০০+ এডিট করা ছবি",
+"প্রিমিয়াম ৪০ পৃষ্ঠার অ্যালবাম"
+],
+{
+"series": "Signature Series",
+"series_bn": "সিগনেচার সিরিজ"
+}
+],
+[
+"Signature PC22 — Chief, 1 Photo, 2 Cine",
+"সিগনেচার পিসি২২ — চিফ, ১ ফটো, ২ সিনে",
+44999,
+49999,
 37754302,
 2,
 "event",
 600,
 [
-"2 photographers + 2 cinematographers",
-"800+ photos, premium album, 2 films",
+"Chief photographer + 1 photographer + 2 cinematographers",
+"1,000+ photos, premium album, 2 films",
 "Same-day teaser for social media"
 ],
 [
-"২ জন ফটোগ্রাফার + ২ জন সিনেমাটোগ্রাফার",
-"৮০০+ ছবি, প্রিমিয়াম অ্যালবাম, ২টি ফিল্ম",
+"চিফ ফটোগ্রাফার + ১ জন ফটোগ্রাফার + ২ জন সিনেমাটোগ্রাফার",
+"১,০০০+ ছবি, প্রিমিয়াম অ্যালবাম, ২টি ফিল্ম",
 "একই দিনে সোশ্যাল মিডিয়ার টিজার"
 ],
-{}
+{
+"series": "Signature Series",
+"series_bn": "সিগনেচার সিরিজ"
+}
 ],
 [
-"Pre-Wedding Shoot",
-"প্রি-ওয়েডিং শুট",
-9999,
+"Rupkotha PC43 — Chief, 4 Photo, 3 Cine",
+"রূপকথা পিসি৪৩ — চিফ, ৪ ফটো, ৩ সিনে",
+69999,
 null,
-31798269,
+29486078,
+2,
+"event",
+720,
+[
+"Chief + 4 photographers + 3 cinematographers",
+"Drone, 2 albums and 3 films",
+"Coverage for big weddings (800+ guests)"
+],
+[
+"চিফ + ৪ জন ফটোগ্রাফার + ৩ জন সিনেমাটোগ্রাফার",
+"ড্রোন, ২টি অ্যালবাম ও ৩টি ফিল্ম",
+"বড় বিয়ের জন্য (৮০০+ অতিথি)"
+],
+{
+"series": "Rupkotha Series",
+"series_bn": "রূপকথা সিরিজ"
+}
+],
+[
+"Pre-Wedding — Only Photography",
+"প্রি-ওয়েডিং — শুধু ফটোগ্রাফি",
+7999,
+null,
+31798268,
 0,
 "package",
 240,
 [
+"1 senior photographer",
 "Outdoor shoot at 2 locations",
-"150 edited photos",
+"150 edited photos"
+],
+[
+"১ জন সিনিয়র ফটোগ্রাফার",
+"২টি লোকেশনে আউটডোর শুট",
+"১৫০টি এডিট করা ছবি"
+],
+{
+"series": "Pre/Post Wedding",
+"series_bn": "প্রি/পোস্ট ওয়েডিং"
+}
+],
+[
+"Pre-Wedding — Photo + Cine",
+"প্রি-ওয়েডিং — ফটো + সিনে",
+17999,
+null,
+35325795,
+2,
+"package",
+300,
+[
+"1 photographer + 1 cinematographer",
+"150 photos and a 2-minute film",
 "Styling and pose guidance"
 ],
 [
-"২টি লোকেশনে আউটডোর শুট",
-"১৫০টি এডিট করা ছবি",
+"১ জন ফটোগ্রাফার + ১ জন সিনেমাটোগ্রাফার",
+"১৫০টি ছবি ও ২ মিনিটের ফিল্ম",
 "স্টাইলিং ও পোজ গাইডেন্স"
 ],
-{}
+{
+"series": "Pre/Post Wedding",
+"series_bn": "প্রি/পোস্ট ওয়েডিং"
+}
 ],
 [
 "Holud & Mehendi Coverage",
 "হলুদ ও মেহেদি কভারেজ",
 8999,
 null,
-31798268,
+17057198,
 0,
 "event",
 240,
@@ -165,7 +300,34 @@ null,
 "২০০টি এডিট করা ছবি",
 "ক্যান্ডিড ও পারিবারিক ছবি"
 ],
-{}
+{
+"series": "Standard Series",
+"series_bn": "স্ট্যান্ডার্ড সিরিজ"
+}
+],
+[
+"Hindu Wedding — 2 Photo + 2 Cine",
+"হিন্দু বিবাহ — ২ ফটো + ২ সিনে",
+29999,
+null,
+35325793,
+2,
+"event",
+600,
+[
+"2 photographers + 2 cinematographers",
+"Gaye holud, biye and bou-bhat",
+"Album and highlight film"
+],
+[
+"২ জন ফটোগ্রাফার + ২ জন সিনেমাটোগ্রাফার",
+"গায়ে হলুদ, বিয়ে ও বউভাত",
+"অ্যালবাম ও হাইলাইট ফিল্ম"
+],
+{
+"series": "Hindu Wedding",
+"series_bn": "হিন্দু বিবাহ"
+}
 ]
 ],
 "bk": {

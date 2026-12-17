@@ -1,0 +1,7 @@
+<% const its=(d.items||[]).filter(x=>x.before&&x.after); if (its.length || editMode) { %>
+<section class="kb kb-ba" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true }) %>
+  <div class="ba-grid"><% its.forEach((it,i)=>{ %><figure class="ba" data-ba><img src="<%= bimg(it.after,1000) %>" alt="After" loading="lazy"><div class="ba-before"><img src="<%= bimg(it.before,1000) %>" alt="Before" loading="lazy"></div><input type="range" min="0" max="100" value="50" aria-label="Before / after"><span class="ba-l"><%= lang==='bn'?'আগে':'Before' %></span><span class="ba-r"><%= lang==='bn'?'পরে':'After' %></span><% if (tx(it,'caption')) { %><figcaption><%= tx(it,'caption') %></figcaption><% } %></figure><% }) %></div>
+  <% if (!its.length) { %><div class="kb-ph"><i class="ico i-sliders-horizontal"></i> <%= lang==='bn'?'আগে ও পরের ছবি জোড়ায় যোগ করুন':'Add before & after photo pairs' %></div><% } %>
+</div></section>
+<% } %>

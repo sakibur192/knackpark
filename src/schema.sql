@@ -687,3 +687,71 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_date DATE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_end DATE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_time TEXT;
 CREATE INDEX IF NOT EXISTS ix_orders_booking ON orders(tenant_id, kind, booking_date);
+
+-- ===== v2.1: page builder, portfolio, blog, contact inbox, richer analytics =====
+CREATE TABLE IF NOT EXISTS albums (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  title_bn TEXT,
+  slug TEXT NOT NULL,
+  kind TEXT,            -- album type used by the filter tabs, e.g. Photography / Cinematography
+  kind_bn TEXT,
+  description TEXT,
+  description_bn TEXT,
+  images JSONB NOT NULL DEFAULT '[]'::jsonb,
+  videos JSONB NOT NULL DEFAULT '[]'::jsonb,
+  event_date DATE,
+  location TEXT,
+  featured BOOLEAN NOT NULL DEFAULT false,
+  sort INT NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT true,
+  is_sample BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, slug)
+);
+CREATE TABLE IF NOT EXISTS posts (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  title_bn TEXT,
+  slug TEXT NOT NULL,
+  excerpt TEXT,
+  excerpt_bn TEXT,
+  body TEXT,
+  body_bn TEXT,
+  cover TEXT,
+  tags TEXT,
+  meta_title TEXT,
+  meta_description TEXT,
+  status TEXT NOT NULL DEFAULT 'published', -- published | draft
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  views INT NOT NULL DEFAULT 0,
+  is_sample BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, slug)
+);
+CREATE INDEX IF NOT EXISTS ix_posts_pub ON posts(tenant_id, status, published_at DESC);
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id SERIAL PRIMARY KEY,
+  tenant_id INT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  email TEXT,
+  subject TEXT,
+  message TEXT NOT NULL,
+  page TEXT,
+  source TEXT,
+  status TEXT NOT NULL DEFAULT 'new', -- new | read | replied | spam
+  ip TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_contact_messages ON contact_messages(tenant_id, status, created_at DESC);
+ALTER TABLE products ADD COLUMN IF NOT EXISTS meta_title TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS meta_description TEXT;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS bookings INT NOT NULL DEFAULT 0;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS booking_starts INT NOT NULL DEFAULT 0;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS leads INT NOT NULL DEFAULT 0;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS whatsapp_clicks INT NOT NULL DEFAULT 0;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS call_clicks INT NOT NULL DEFAULT 0;
+ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS messages INT NOT NULL DEFAULT 0;

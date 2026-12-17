@@ -1,0 +1,14 @@
+<%- include('_head') %>
+<% const im=a.images||[], vids=(a.videos||[]).filter(Boolean); %>
+<section class="kb kb-pagehead"><div class="wrap"><nav class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <a href="<%= base %>/portfolio"><%= lang==='bn'?'পোর্টফোলিও':'Portfolio' %></a> / <span><%= tx(a,'title') %></span></nav>
+  <span class="kb-eyebrow"><%= tx(a,'kind') %></span><h1><%= tx(a,'title') %></h1>
+  <p class="kb-sub"><%= [a.location, a.event_date ? new Date(a.event_date).toLocaleDateString(lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'long',year:'numeric'}) : '', num(im.length)+' '+(lang==='bn'?'টি ছবি':'photos')].filter(Boolean).join(' · ') %></p>
+  <% if (tx(a,'description')) { %><div class="al-desc"><% paras(tx(a,'description')).forEach(p=>{ %><p><%= p %></p><% }) %></div><% } %>
+</div></section>
+<section class="kb kb-gallery" style="padding-top:0"><div class="wrap">
+  <% if (vids.length) { %><div class="vd-grid n<%= Math.min(vids.length,2) %>" style="margin-bottom:24px"><% vids.forEach(u=>{ const y=ytId(u); %><figure class="vd-item"><div class="vd-frame"><% if (y) { %><button type="button" class="vd-play" data-yt="<%= y %>" aria-label="Play"><img src="https://i.ytimg.com/vi/<%= y %>/hqdefault.jpg" alt="" loading="lazy"><span><i class="ico i-play"></i></span></button><% } else if (fbVideo(u)) { %><iframe src="https://www.facebook.com/plugins/video.php?href=<%= encodeURIComponent(u) %>&show_text=false" loading="lazy" allowfullscreen></iframe><% } else { %><video src="<%= u %>" controls preload="metadata"></video><% } %></div></figure><% }) %></div><% } %>
+  <div class="gl gl-masonry"><% im.forEach((u,i)=>{ %><figure><a href="<%= bimg(u,1600) %>" data-lightbox="album" data-caption="<%= tx(a,'title') %>"><img src="<%= bimg(u,800) %>" alt="<%= tx(a,'title') %> <%= i+1 %>" loading="<%= i<4?'eager':'lazy' %>" decoding="async"></a></figure><% }) %></div>
+  <div class="al-cta"><div><h3><%= lang==='bn' ? 'আপনার অনুষ্ঠানও এমন সুন্দর হোক' : 'Want something like this?' %></h3><p class="muted"><%= lang==='bn' ? 'প্যাকেজ দেখে আজই তারিখ বুক করুন।' : 'See our packages and book your date today.' %></p></div><a class="btn lg" href="<%= base %>/shop"><%= biz&&biz.service ? (lang==='bn'?biz.M.cta_bn:biz.M.cta) : t('shop_now') %> <i class="ico i-arrow-right"></i></a></div>
+  <% if (more.length) { %><div class="kb-head" style="margin-top:40px"><div><h2><%= lang==='bn'?'আরও অ্যালবাম':'More albums' %></h2></div></div><div class="al-grid"><% more.forEach(m=>{ %><a class="al-card" href="<%= base %>/portfolio/<%= m.slug %>"><div class="al-cover"><% if ((m.images||[])[0]) { %><img src="<%= bimg(m.images[0],900) %>" alt="" loading="lazy"><% } %></div><div class="al-body"><h3><%= tx(m,'title') %></h3></div></a><% }) %></div><% } %>
+</div></section>
+<%- include('_foot') %>

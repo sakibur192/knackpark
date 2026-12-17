@@ -87,6 +87,20 @@ async function loadSample(tenantId, themeKey, singleProduct, langMode = 'en') {
       await c.query(`INSERT INTO pages(tenant_id,title,title_bn,slug,body,body_bn) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
         [tenantId, bnMain ? tb : t, tb, sl, bnMain ? bb : b, bb]);
     }
+    // sample portfolio albums and blog posts written for this kind of business (the owner edits or removes them)
+    const presets = require('../presets');
+    const albums = presets.albumsFor(themeKey);
+    for (let i = 0; i < albums.length; i++) {
+      const a = albums[i];
+      await c.query(`INSERT INTO albums(tenant_id,title,title_bn,slug,kind,kind_bn,images,featured,sort,is_sample) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true) ON CONFLICT (tenant_id, slug) DO NOTHING`,
+        [tenantId, bnMain ? a.title_bn : a.title, a.title_bn, slugify(a.title), bnMain ? a.kind_bn : a.kind, a.kind_bn, JSON.stringify(a.images), i < 3, i]);
+    }
+    const posts = presets.postsFor(themeKey);
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      await c.query(`INSERT INTO posts(tenant_id,title,title_bn,slug,excerpt,excerpt_bn,body,body_bn,cover,published_at,is_sample) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now() - ($10 || ' days')::interval, true) ON CONFLICT (tenant_id, slug) DO NOTHING`,
+        [tenantId, bnMain ? p.title_bn : p.title, p.title_bn, slugify(p.title), bnMain ? p.excerpt_bn : p.excerpt, p.excerpt_bn, bnMain ? p.body_bn : p.body, p.body_bn, p.cover, String(3 + i * 5)]);
+    }
   });
 }
 
@@ -245,6 +259,8 @@ async function clearSample(tenantId) {
   const tdb = db.forTenant(tenantId);
   await tdb.q('DELETE FROM products WHERE tenant_id=$1 AND is_sample=true', [tenantId]);
   await tdb.q(`DELETE FROM categories c WHERE tenant_id=$1 AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id=c.id)`, [tenantId]);
+  await tdb.q('DELETE FROM albums WHERE tenant_id=$1 AND is_sample', [tenantId]);
+  await tdb.q('DELETE FROM posts WHERE tenant_id=$1 AND is_sample', [tenantId]);
 }
 
 // Switch a store to another theme. Used by the store admin and the super admin, so both behave the same.
@@ -261,7 +277,7 @@ async function switchTheme(tenantId, key, { resetDesign = true, replaceSample = 
   const data = st.data || {}, design = st.theme || {};
   const kind = theme.kind === 'service' ? 'service' : 'shop';
   const was = data.biz_type || (THEME_MAP[t.theme_key] && THEME_MAP[t.theme_key].kind === 'service' ? 'service' : 'shop');
-  if (resetDesign) ['colors', 'fonts', 'layout', 'radius', 'hero'].forEach((k) => delete design[k]);
+  if (resetDesign) ['colors', 'fonts', 'layout', 'radius', 'hero', 'blocks', 'draft', 'nav'].forEach((k) => delete design[k]);
   if (was !== 'both' && was !== kind) {
     data.biz_type = kind; data.courier_enabled = kind === 'shop';
     if (kind === 'service') data.booking = { ...(data.booking || {}), mode: theme.mode };

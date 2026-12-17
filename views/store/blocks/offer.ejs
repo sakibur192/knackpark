@@ -1,0 +1,8 @@
+<% const ends=d.ends?new Date(String(d.ends).replace(' ','T')+(String(d.ends).length<=16?':00+06:00':'')):null; const live=ends && ends>new Date(); if (live || editMode) { const im=bimg(d.image,1200); %>
+<section class="kb kb-offer" data-kb="<%= b.id %>"><div class="wrap"><div class="of-box">
+  <div class="of-text"><% if (tx(d,'eyebrow')) { %><span class="kb-eyebrow"<%- ef('eyebrow') %>><%= tx(d,'eyebrow') %></span><% } %><h2<%- ef('title') %>><%= tx(d,'title') %></h2><p<%- ef('text') %>><%= tx(d,'text') %></p>
+    <% if (live) { %><div class="timer" data-countdown="<%= ends.toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div><% } else { %><p class="muted"><%= lang==='bn'?'অফারের শেষ সময় দিন (যেমন 2026-12-31 23:59)':'Set an end time (e.g. 2026-12-31 23:59) to show this offer' %></p><% } %>
+    <a class="btn lg" href="<%= d.link ? (d.link.startsWith('/')?base+d.link:d.link) : base+'/shop' %>"><%= tx(d,'btn') || t('shop_now') %></a></div>
+  <% if (im) { %><div class="of-img"><img src="<%= im %>" alt="" loading="lazy"></div><% } %>
+</div></div></section>
+<% } %>

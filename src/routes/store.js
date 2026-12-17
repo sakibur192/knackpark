@@ -19,6 +19,8 @@ const formLimiter = rateLimit({ windowMs: 10 * 60000, max: 40, standardHeaders: 
 
 const COLUMNS = 'id, name, name_bn, slug, price, sale_price, stock, track_stock, allow_preorder, images, videos, featured, flash_ends_at, short_desc, short_desc_bn, category_id, sold_count, created_at, low_stock_at, item_type, booking';
 const bookingSvc = require('../services/booking');
+const pb = require('../services/pagebuilder');
+const seo = require('../services/seo');
 
 function helpers(theme, base) {
   const c1 = theme.colors.primary.replace('#', ''), c2 = theme.colors.accent.replace('#', '');
@@ -58,7 +60,7 @@ function previewContext(t) {
   const store = { store_name: t.name, announcement: svc ? 'Book online in under a minute — we call you to confirm' : 'Cash on delivery all over Bangladesh', phone: '01XXXXXXXXX', whatsapp: '', delivery_inside: 70, delivery_outside: 130 };
   if (svc) { theme.kind = 'service'; theme.mode = t.mode; theme.booking = t.booking; theme.sections = { ...mw.SECTION_DEFAULTS.service }; }
   const biz = bookingSvc.biz({}, theme);
-  return {
+  const ctx = {
     theme, store, biz, tenant: { slug: 'preview', name: t.name }, feat: platform.ALL_ON, ctx: { features: platform.ALL_ON, plan: { single_product: false }, theme, biz },
     categories, products, flashItems: products.filter((p) => p.flash_ends_at), featured: products, newest: products,
     banners: (svc ? svcSlides(t) : [['New collection is here', 'Original products, delivered all over Bangladesh'], ['Up to 15% off this week', 'Limited stock — order before it runs out'], ['Cash on delivery', 'Check the product, then pay']])
@@ -68,6 +70,11 @@ function previewContext(t) {
     promos: [{ title: 'Free delivery', subtitle: 'On orders above ৳2,000 inside Dhaka' }, { title: 'Cash on delivery', subtitle: 'Pay when you receive your parcel' }],
     pages: [], cartCount: 0, customer: null, reviewsTop: [], srcset, ...helpers(theme, '/preview/' + t.key), ...i18n.make('en'), langMode: 'en'
   };
+  ctx.store.address = 'Dhaka, Bangladesh';
+  Object.assign(ctx, pb.helpers('en', false), { sanitize: sanitizeHtml, query: {}, pbTypes: pb.TYPES, pageBlocks: require('../presets').blocksFor(t.key) });
+  ctx.bd = pb.previewData(t, ctx);
+  ctx.hasAlbums = ctx.bd.albums.length > 0; ctx.hasPosts = ctx.bd.posts.length > 0;
+  return ctx;
 }
 r.previewContext = previewContext;
 // booking details of a sample service item (themes_services.json row)
@@ -75,7 +82,7 @@ function svcBooking(it) {
   if (!it) return {};
   const ex = it[10] || {};
   const b = { unit: it[6] || '', minutes: it[7] || 0, includes: it[8] || [], includes_bn: it[9] || [] };
-  ['mode', 'batches', 'capacity', 'qty', 'min_qty', 'por', 'at_home'].forEach((k) => { if (ex[k] !== undefined) b[k] = ex[k]; });
+  ['mode', 'batches', 'capacity', 'qty', 'min_qty', 'por', 'at_home', 'series', 'series_bn'].forEach((k) => { if (ex[k] !== undefined) b[k] = ex[k]; });
   return b;
 }
 r.svcBooking = svcBooking;
@@ -122,9 +129,14 @@ r.use(async (req, res, next) => {
     const tr = i18n.make(lang);
     Object.assign(res.locals, tr, { langMode: mode });
     req.t = tr.t;
+    // the visual editor loads the store with ?kp_edit=1 inside its preview frame
+    const edit = req.query.kp_edit === '1' && req.session && req.session.tuser && req.session.tuser.tenant_id === req.tenant.id && req.method === 'GET';
+    if (edit) { res.locals.editMode = true; res.locals.theme = pb.withDraft(req.ctx.theme); res.set('Cache-Control', 'no-store'); }
+    Object.assign(res.locals, pb.helpers(lang, edit));
+    res.locals.sanitize = sanitizeHtml; res.locals.query = req.query;
     res.locals.reqPath = req.originalUrl;
     res.locals.srcset = srcset;
-    if (req.method === 'GET' && !/^\/(api|lang|robots|sitemap|manifest|sw|admin)/.test(req.path) && (req.get('accept') || '').includes('text/html')) {
+    if (!edit && req.method === 'GET' && !/^\/(api|lang|robots|sitemap|manifest|sw|admin)/.test(req.path) && (req.get('accept') || '').includes('text/html')) {
       res.on('finish', () => { if (res.statusCode === 200) analytics.pageView(req, res.locals._an || {}); });
     }
     if (lang === 'bn') res.locals.money = (n) => '৳' + i18n.toBn(Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }));
@@ -149,10 +161,12 @@ r.use(async (req, res, next) => {
     if (!req.path.startsWith('/admin')) {
       const open = await platform.storeOpen(req.tenant);
       if (!open && !['/robots.txt'].includes(req.path)) return res.status(503).render('store/closed', { title: req.ctx.settings.store_name, lock: await lockInfo(req.tenant) });
-      const [cats, pages] = await Promise.all([
+      const [cats, pages, extra] = await Promise.all([
         req.tdb.q('SELECT id,name,name_bn,slug,image,parent_id FROM categories WHERE tenant_id=$1 AND active ORDER BY sort,name', [req.tenant.id]),
-        req.tdb.q('SELECT title,title_bn,slug FROM pages WHERE tenant_id=$1 AND active ORDER BY id', [req.tenant.id])
+        req.tdb.q('SELECT title,title_bn,slug FROM pages WHERE tenant_id=$1 AND active ORDER BY id', [req.tenant.id]),
+        req.tdb.one(`SELECT EXISTS (SELECT 1 FROM albums WHERE tenant_id=$1 AND active) a, EXISTS (SELECT 1 FROM posts WHERE tenant_id=$1 AND status='published' AND published_at <= now()) p`, [req.tenant.id])
       ]);
+      res.locals.hasAlbums = !!(extra && extra.a); res.locals.hasPosts = !!(extra && extra.p);
       res.locals.categories = cats.rows;
       res.locals.pages = pages.rows;
       res.locals.pageUrl = req.protocol + '://' + req.get('host') + req.originalUrl;
@@ -225,6 +239,80 @@ async function validateCoupon(req, code, subtotal, phone) {
   return { discount, cashback, coupon: c };
 }
 
+// ---------------- portfolio, blog, contact ----------------
+r.get('/portfolio', async (req, res, next) => {
+  try {
+    const albums = (await req.tdb.q(`SELECT id, title, title_bn, slug, kind, kind_bn, images, videos, location, event_date FROM albums WHERE tenant_id=$1 AND active ORDER BY featured DESC, sort, id DESC LIMIT 200`, [req.tenant.id])).rows;
+    if (!albums.length) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
+    const name = res.locals.lang === 'bn' ? 'পোর্টফোলিও' : 'Portfolio';
+    res.render('store/portfolio', { title: name, albums, jsonLd: seo.listing(req, res, name, '/portfolio'), ogImage: seo.abs(req, ((albums[0] || {}).images || [])[0]) });
+  } catch (e) { next(e); }
+});
+r.get('/portfolio/:slug', async (req, res, next) => {
+  try {
+    const a = await req.tdb.one(`SELECT * FROM albums WHERE tenant_id=$1 AND slug=$2 AND active`, [req.tenant.id, req.params.slug]);
+    if (!a) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
+    const more = (await req.tdb.q(`SELECT title, title_bn, slug, images FROM albums WHERE tenant_id=$1 AND active AND id<>$2 ORDER BY featured DESC, sort, id DESC LIMIT 3`, [req.tenant.id, a.id])).rows;
+    res.render('store/album', { title: res.locals.tx(a, 'title'), a, more, jsonLd: seo.album(req, res, a), ogImage: seo.abs(req, (a.images || [])[0]), metaDesc: res.locals.tx(a, 'description') || undefined });
+  } catch (e) { next(e); }
+});
+r.get('/blog', async (req, res, next) => {
+  try {
+    const posts = (await req.tdb.q(`SELECT id, title, title_bn, slug, excerpt, excerpt_bn, cover, published_at, tags FROM posts WHERE tenant_id=$1 AND status='published' AND published_at <= now() ORDER BY published_at DESC LIMIT 60`, [req.tenant.id])).rows;
+    if (!posts.length) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
+    const name = res.locals.lang === 'bn' ? 'ব্লগ' : 'Blog';
+    res.render('store/blog', { title: name, posts, jsonLd: seo.listing(req, res, name, '/blog') });
+  } catch (e) { next(e); }
+});
+r.get('/blog/:slug', async (req, res, next) => {
+  try {
+    const p = await req.tdb.one(`SELECT * FROM posts WHERE tenant_id=$1 AND slug=$2 AND status='published' AND published_at <= now()`, [req.tenant.id, req.params.slug]);
+    if (!p) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
+    if (!res.locals.editMode) req.tdb.q('UPDATE posts SET views=views+1 WHERE tenant_id=$1 AND id=$2', [req.tenant.id, p.id]).catch(() => {});
+    const more = (await req.tdb.q(`SELECT title, title_bn, slug, cover, published_at, excerpt, excerpt_bn FROM posts WHERE tenant_id=$1 AND status='published' AND published_at <= now() AND id<>$2 ORDER BY published_at DESC LIMIT 3`, [req.tenant.id, p.id])).rows;
+    res.render('store/post', { title: p.meta_title || res.locals.tx(p, 'title'), post: p, more, jsonLd: seo.post(req, res, p), ogImage: seo.abs(req, p.cover), ogType: 'article', metaDesc: p.meta_description || res.locals.tx(p, 'excerpt') || undefined });
+  } catch (e) { next(e); }
+});
+r.get('/contact', async (req, res, next) => {
+  try {
+    const blocks = pb.blocksOf(res.locals.theme);
+    const cb = blocks.find((b) => b.type === 'contact') || { id: 'bcontactpg', type: 'contact', on: true, d: { form: true, map: true } };
+    const name = res.locals.t('contact');
+    res.render('store/contactpage', { title: name, b: { ...cb, on: true }, d: { ...cb.d, form: true }, bd: {}, jsonLd: seo.listing(req, res, name, '/contact') });
+  } catch (e) { next(e); }
+});
+const contactLimiter = rateLimit({ windowMs: 10 * 60000, max: 6, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => (req.tenant ? req.tenant.id : 0) + ':' + req.ip, message: 'Too many messages. Please try again later.' });
+r.post('/contact', contactLimiter, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const wantsJson = (req.get('accept') || '').includes('application/json');
+    const fail = (msg) => (wantsJson ? res.status(400).json({ ok: false, error: msg }) : (req.flash && req.flash('err', msg), res.redirect((res.locals.base || '') + '/contact')));
+    if (b.website) return wantsJson ? res.json({ ok: true }) : res.redirect((res.locals.base || '') + '/contact'); // bots fill the hidden field
+    const name = String(b.name || '').trim().slice(0, 80), phone = normPhone(b.phone), message = String(b.message || '').trim().slice(0, 2000);
+    if (!name || !message) return fail(res.locals.lang === 'bn' ? 'নাম ও বার্তা লিখুন।' : 'Please write your name and message.');
+    if (!validPhone(phone)) return fail(res.locals.t('invalid_phone') || 'Please enter a valid phone number.');
+    if (req.tenant.is_demo) return wantsJson ? res.json({ ok: true, demo: true }) : res.redirect((res.locals.base || '') + '/contact?sent=1');
+    const src = (req.session.src || {})[req.tenant.id] || null;
+    await req.tdb.q(`INSERT INTO contact_messages(tenant_id, name, phone, email, message, page, source, ip) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [req.tenant.id, name, phone, String(b.email || '').slice(0, 120) || null, message, String(b.page || '').slice(0, 200), src, req.ip]);
+    analytics.event(req.tenant.id, { messages: 1, leads: 1 }, [['lead', 'contact']]);
+    const S = req.ctx.settings, evId = 'lead-' + token(6);
+    if (req.ctx.features.pixel && S.pixel_id) {
+      const sec = decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [req.tenant.id])).secrets) || {};
+      if (sec.capi_token) capiEvent(S.pixel_id, sec.capi_token, { eventName: 'Lead', eventId: evId, url: res.locals.pageUrl, ip: req.ip, ua: req.get('user-agent'), phone, testCode: S.capi_test_code }).catch(() => {});
+    }
+    if (wantsJson) return res.json({ ok: true, eventId: evId });
+    res.redirect((res.locals.base || '') + '/contact?sent=1');
+  } catch (e) { next(e); }
+});
+// clicks and steps the server cannot see (WhatsApp / call buttons, opening the booking form)
+const EV = { whatsapp: { whatsapp_clicks: 1 }, call: { call_clicks: 1 }, book_start: { booking_starts: 1 } };
+r.post('/api/ev', formLimiter, (req, res) => {
+  const k = String((req.body && req.body.e) || '');
+  if (EV[k] && !res.locals.editMode) analytics.event(req.tenant.id, EV[k], [['click', k]]);
+  res.status(204).end();
+});
+
 // ---------------- pages ----------------
 r.get('/', async (req, res, next) => {
   try {
@@ -236,33 +324,22 @@ r.get('/', async (req, res, next) => {
       const reviews = p ? (await req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 12', [tid, p.id])).rows : [];
       return res.render('store/landing', { isLanding: true, title: (p && res.locals.L(p, 'name')) || res.locals.L(req.ctx.settings, 'store_name'), p, variants, reviews, eventId: 'vc-' + token(6) });
     }
-    const hit = homeCache.get(tid);
+    const edit = !!res.locals.editMode;
+    const hit = !edit && homeCache.get(tid + ':' + res.locals.lang);
     if (hit && Date.now() - hit.at < 30000) return res.render('store/home', hit.data);
-    const opts = req.ctx.theme.opts || {};
-    const [featured, newest, flash, banners, reviewsTop, catRows] = await Promise.all([
-      req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND featured ORDER BY id DESC LIMIT 8`, [tid]),
-      req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' ORDER BY created_at DESC LIMIT 8`, [tid]),
-      req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND flash_ends_at > now() ORDER BY flash_ends_at LIMIT 8`, [tid]),
-      req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active ORDER BY sort, id`, [tid]),
-      req.tdb.q(`SELECT r.*, p.name AS product_name, p.name_bn AS product_name_bn FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.tenant_id=$1 AND r.approved AND r.rating>=4 ORDER BY r.id DESC LIMIT 6`, [tid]),
-      opts.cat_rows === false ? { rows: [] } : req.tdb.q(`SELECT c.id, c.name, c.name_bn, c.slug, (SELECT json_agg(x) FROM (SELECT ${COLUMNS.split(',').map((s) => 'p.' + s.trim()).join(', ')} FROM products p WHERE p.tenant_id=$1 AND p.category_id=c.id AND p.status='active' ORDER BY p.featured DESC, p.id DESC LIMIT 10) x) AS items
-        FROM categories c WHERE c.tenant_id=$1 AND c.parent_id IS NULL ORDER BY c.sort, c.id LIMIT $2`, [tid, Math.min(8, Number(opts.cat_row_count) || 4)])
-    ]);
+    const pageBlocks = pb.blocksOf(res.locals.theme, { draft: edit });
+    const bd = await pb.loadData(req, pageBlocks, COLUMNS);
     const data = {
       title: res.locals.L(req.ctx.settings, 'meta_title') || res.locals.L(req.ctx.settings, 'store_name'),
-      featured: featured.rows, newest: newest.rows, flashItems: flash.rows, products: newest.rows,
-      banners: banners.rows.filter((b) => b.position === 'hero'), promos: banners.rows.filter((b) => b.position === 'promo'),
-      middle: banners.rows.filter((b) => b.position === 'middle' && b.image),
-      catRows: catRows.rows.filter((c) => (c.items || []).length >= 2),
-      reviewsTop: reviewsTop.rows
+      pageBlocks, bd, pbTypes: pb.TYPES, products: Object.values(bd.products || {})[0] || bd.services || [],
+      jsonLd: seo.home(req, res, pageBlocks)
     };
-    homeCache.set(tid, { at: Date.now(), data });
-    if (homeCache.size > 5000) homeCache.delete(homeCache.keys().next().value);
+    if (!edit) { homeCache.set(tid + ':' + res.locals.lang, { at: Date.now(), data }); if (homeCache.size > 5000) homeCache.delete(homeCache.keys().next().value); }
     res.render('store/home', data);
   } catch (e) { next(e); }
 });
 const homeCache = new Map();
-mw.bust.on((tid) => homeCache.delete(tid));
+mw.bust.on((tid) => { for (const k of homeCache.keys()) if (k.startsWith(tid + ':')) homeCache.delete(k); });
 
 async function listing(req, res, next, category) {
   try {
@@ -315,8 +392,10 @@ r.get('/product/:slug', async (req, res, next) => {
     const avg = reviews.rows.length ? reviews.rows.reduce((a, b) => a + b.rating, 0) / reviews.rows.length : 0;
     res.locals._an = { productId: p.id };
     const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='product' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 6`, [tid, p.category_id || 0])).rows;
-    if (p.item_type === 'service') return res.render('store/service', { title: res.locals.L(p, 'name'), p, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), form: {}, error: null, ...svcView(req, p) });
-    res.render('store/product', { slides, title: res.locals.L(p, 'name'), p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6) });
+    const seoX = { jsonLd: seo.item(req, res, p, { reviews: reviews.rows, avg, cat }), ogImage: seo.abs(req, (p.images || [])[0]), ogType: 'product',
+      metaDesc: p.meta_description || res.locals.L(p, 'short_desc') || undefined, title: p.meta_title || res.locals.L(p, 'name') };
+    if (p.item_type === 'service') return res.render('store/service', { p, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), form: {}, error: null, ...svcView(req, p), ...seoX });
+    res.render('store/product', { slides, p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), ...seoX });
   } catch (e) { next(e); }
 });
 
@@ -484,7 +563,7 @@ r.post('/book/:slug', bookLimiter, async (req, res, next) => {
       await c.query('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [tid, o.id, status, mode === 'inquiry' ? 'Request sent online' : 'Booked online', 'customer']);
       return o;
     });
-    analytics.event(tid, { orders: 1, revenue: Number(order.total) }, [['sold', String(p.id)]]);
+    analytics.event(tid, mode === 'inquiry' ? { leads: 1 } : { bookings: 1, revenue: Number(order.total) }, [['sold', String(p.id)], ['lead', mode]]);
     req.session.myOrders = req.session.myOrders || [];
     req.session.myOrders.push(order.id);
     if ((S.order_sms || cfg.sms_on_booking) && req.ctx.features.sms && (req.tenant.sms_used || 0) < req.ctx.quotas.sms_credits) {
@@ -863,11 +942,17 @@ r.get('/robots.txt', (req, res) => {
 });
 r.get('/sitemap.xml', async (req, res) => {
   const origin = req.protocol + '://' + req.get('host') + res.locals.base;
-  const [p, c] = await Promise.all([
+  const [p, c, al, po, pg] = await Promise.all([
     req.tdb.q(`SELECT slug, updated_at FROM products WHERE tenant_id=$1 AND status='active' LIMIT 5000`, [req.tenant.id]),
-    req.tdb.q('SELECT slug FROM categories WHERE tenant_id=$1 AND active', [req.tenant.id])
+    req.tdb.q('SELECT slug FROM categories WHERE tenant_id=$1 AND active', [req.tenant.id]),
+    req.tdb.q('SELECT slug, created_at FROM albums WHERE tenant_id=$1 AND active LIMIT 1000', [req.tenant.id]),
+    req.tdb.q(`SELECT slug, published_at FROM posts WHERE tenant_id=$1 AND status='published' AND published_at <= now() LIMIT 2000`, [req.tenant.id]),
+    req.tdb.q('SELECT slug FROM pages WHERE tenant_id=$1 AND active', [req.tenant.id])
   ]);
-  const urls = [`<url><loc>${origin}/</loc></url>`, `<url><loc>${origin}/shop</loc></url>`]
+  const urls = [`<url><loc>${origin}/</loc><priority>1.0</priority></url>`, `<url><loc>${origin}/shop</loc></url>`, `<url><loc>${origin}/contact</loc></url>`]
+    .concat(al.rows.length ? [`<url><loc>${origin}/portfolio</loc></url>`] : []).concat(al.rows.map((x) => `<url><loc>${origin}/portfolio/${x.slug}</loc><lastmod>${new Date(x.created_at).toISOString().slice(0, 10)}</lastmod></url>`))
+    .concat(po.rows.length ? [`<url><loc>${origin}/blog</loc></url>`] : []).concat(po.rows.map((x) => `<url><loc>${origin}/blog/${x.slug}</loc><lastmod>${new Date(x.published_at).toISOString().slice(0, 10)}</lastmod></url>`))
+    .concat(pg.rows.map((x) => `<url><loc>${origin}/page/${x.slug}</loc></url>`))
     .concat(c.rows.map((x) => `<url><loc>${origin}/category/${x.slug}</loc></url>`))
     .concat(p.rows.map((x) => `<url><loc>${origin}/product/${x.slug}</loc><lastmod>${new Date(x.updated_at).toISOString().slice(0, 10)}</lastmod></url>`));
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);

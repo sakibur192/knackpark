@@ -1,0 +1,12 @@
+<%- include('_head') %>
+<article class="kb kb-post"><div class="wrap ps-in">
+  <nav class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <a href="<%= base %>/blog"><%= lang==='bn'?'ব্লগ':'Blog' %></a></nav>
+  <h1><%= tx(post,'title') %></h1>
+  <p class="ps-meta"><%= L(store,'store_name') %> · <%= new Date(post.published_at).toLocaleDateString(lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'long',year:'numeric'}) %> · <%= num(Math.max(1, Math.round(String(tx(post,'body')).split(/\s+/).length/200))) %> <%= lang==='bn'?'মিনিট পড়া':'min read' %></p>
+  <% if (post.cover) { %><img class="ps-cover" src="<%= bimg(post.cover,1400) %>" alt=""><% } %>
+  <div class="ps-body"><% if (/<\w+[^>]*>/.test(tx(post,'body'))) { %><%- sanitize(tx(post,'body')) %><% } else { paras(tx(post,'body')).forEach(p=>{ %><p><%= p %></p><% }) } %></div>
+  <div class="ps-share"><span><%= lang==='bn'?'শেয়ার করুন':'Share' %>:</span><a href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(String(pageUrl).split('?')[0]) %>" target="_blank" rel="noopener"><i class="ico i-facebook"></i></a><a href="https://wa.me/?text=<%= encodeURIComponent(tx(post,'title')+' '+String(pageUrl).split('?')[0]) %>" target="_blank" rel="noopener"><i class="ico i-whatsapp"></i></a><button type="button" class="ps-copy" data-copy="<%= String(pageUrl).split('?')[0] %>"><i class="ico i-copy"></i></button></div>
+  <div class="al-cta"><div><h3><%= L(store,'store_name') %></h3><p class="muted"><%= L(theme.hero,'subtitle') %></p></div><a class="btn lg" href="<%= base %>/shop"><%= biz&&biz.service ? (lang==='bn'?biz.M.cta_bn:biz.M.cta) : t('shop_now') %> <i class="ico i-arrow-right"></i></a></div>
+</div></article>
+<% if (more.length) { %><section class="kb kb-blog" style="padding-top:0"><div class="wrap"><div class="kb-head"><div><h2><%= lang==='bn'?'আরও পড়ুন':'Keep reading' %></h2></div></div><div class="bl-grid"><% more.forEach(p=>{ %><a class="bl-card" href="<%= base %>/blog/<%= p.slug %>"><div class="bl-img"><% if (p.cover) { %><img src="<%= bimg(p.cover,800) %>" alt="" loading="lazy"><% } %></div><div class="bl-body"><h3><%= tx(p,'title') %></h3><p><%= tx(p,'excerpt') %></p></div></a><% }) %></div></div></section><% } %>
+<%- include('_foot') %>

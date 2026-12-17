@@ -1,0 +1,3 @@
+<% const mi=bd.middle||[]; if (mi.length) { %>
+<section class="kb kb-slider" data-kb="<%= b.id %>"><div class="wrap"><% if (tx(d,'title')) { %><div class="kb-head"><div><h2<%- ef('title') %>><%= tx(d,'title') %></h2></div></div><% } %><%- include('../_slider', { slides: mi, kind: 'middle' }) %></div></section>
+<% } %>

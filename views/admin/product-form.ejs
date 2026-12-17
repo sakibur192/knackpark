@@ -46,6 +46,8 @@
     <label>Price is</label><select name="bk_unit"><% Object.entries(UNITS).forEach(([k,u])=>{ %><option value="<%= k %>" <%= (bk.unit||'')===k?'selected':'' %>><%= k ? u[0] : 'Just the price' %></option><% }) %></select>
     <div class="row" style="grid-template-columns:1fr 1fr"><div><label>…or your own words</label><input name="bk_unit_label" value="<%= bk.unit_label||'' %>" placeholder="per couple"></div><div><label>(বাংলা)</label><input name="bk_unit_bn" value="<%= bk.unit_bn||'' %>" placeholder="প্রতি দম্পতি"></div></div>
     <label>Duration (minutes, optional)</label><input name="bk_minutes" value="<%= bk.minutes||'' %>" inputmode="numeric" placeholder="60">
+    <div class="row" style="grid-template-columns:1fr 1fr"><div><label>Series / group (optional)</label><input name="bk_series" value="<%= bk.series||'' %>" placeholder="Premium Series" list="seriesList"></div><div><label>(বাংলা)</label><input name="bk_series_bn" value="<%= bk.series_bn||'' %>" placeholder="প্রিমিয়াম সিরিজ"></div></div>
+    <p class="muted" style="margin:2px 0 0;font-size:12px">Packages with a series get a filter on your website (like Standard / Premium / Signature).</p>
     <label>What's included (one per line)</label><textarea name="bk_includes" rows="4" placeholder="2 photographers&#10;300 edited photos&#10;Delivery in 15 days"><%= (bk.includes||[]).join('\n') %></textarea>
     <% if (BN || langMode==='bn') { %><label>What's included (বাংলা, প্রতি লাইনে একটি)</label><textarea name="bk_includes_bn" rows="4"><%= (bk.includes_bn||[]).join('\n') %></textarea><% } else { %><input type="hidden" name="bk_includes_bn" value="<%= (bk.includes_bn||[]).join('\n') %>"><% } %>
     <label>Batches / class times (courses — one per line)</label><textarea name="bk_batches" rows="3" placeholder="Sat · Mon · Wed — 4 PM"><%= (bk.batches||[]).join('\n') %></textarea>
@@ -73,6 +75,11 @@
     <label>Status</label><select name="status"><option value="active" <%= p.status==='active'?'selected':'' %>>Active (visible)</option><option value="hidden" <%= p.status==='hidden'?'selected':'' %>>Hidden</option></select>
     <label class="inline"><input type="checkbox" name="featured" value="1" <%= p.featured?'checked':'' %>> Show in "Best picks" on home page</label>
     <label>URL slug</label><input name="slug" value="<%= p.slug||'' %>" placeholder="auto from name">
+  </div>
+  <div class="card"><h2>Google (SEO)</h2>
+    <label>Google title <span class="muted">(max 70)</span></label><input name="meta_title" maxlength="70" value="<%= p.meta_title||'' %>" placeholder="<%= p.name||'' %>">
+    <label>Google description <span class="muted">(max 170)</span></label><textarea name="meta_description" rows="3" maxlength="170"><%= p.meta_description||'' %></textarea>
+    <p class="muted" style="font-size:12px;margin:4px 0 0">Price, availability and reviews are sent to Google automatically.</p>
   </div>
   <button class="btn" style="width:100%;justify-content:center;padding:12px" data-save>Save</button>
   <% if (p.id) { %><a class="btn gray mt" style="width:100%;justify-content:center" href="<%= base %>/product/<%= p.slug %>" target="_blank">View in store <i class="ico i-external-link"></i></a><% } %>

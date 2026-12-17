@@ -1,0 +1,6 @@
+<% const its=(d.items||[]).filter(x=>tx(x,'q')); if (its.length || editMode) { %>
+<section class="kb kb-faq bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap fq-in">
+  <div class="fq-head"><%- include('_sh', { d, fallback: lang==='bn'?'সচরাচর জিজ্ঞাসা':'Frequently asked questions' }) %><p class="muted"><%= lang==='bn'?'আরও কিছু জানতে চান?':'Still have a question?' %> <% if (store.whatsapp) { %><a href="https://wa.me/88<%= String(store.whatsapp).replace(/\D/g,'').replace(/^88/,'') %>" target="_blank" rel="noopener"><%= lang==='bn'?'হোয়াটসঅ্যাপে জিজ্ঞাসা করুন':'Ask us on WhatsApp' %></a><% } else if (store.phone) { %><a href="tel:<%= store.phone %>"><%= store.phone %></a><% } %></p></div>
+  <div class="fq-list"><% its.forEach((it,i)=>{ %><details<%= i===0?' open':'' %>><summary<%- ef('items.'+i+'.q') %>><%= tx(it,'q') %><i class="ico i-plus"></i></summary><div class="fq-a"<%- ef('items.'+i+'.a') %>><%= tx(it,'a') %></div></details><% }) %></div>
+</div></section>
+<% } %>

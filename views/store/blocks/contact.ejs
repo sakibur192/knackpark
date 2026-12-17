@@ -1,0 +1,24 @@
+<% const S=store; const addr=L(S,'address')||L(S,'showroom'); const mq=d.map_query||addr||L(S,'store_name'); const hrs=lines(tx(d,'hours')).length?lines(tx(d,'hours')):(biz&&biz.service&&biz.cfg&&biz.cfg.open&&biz.mode!=='inquiry'&&biz.mode!=='enroll' ? [(lang==='bn'?'খোলা: ':'Open: ')+biz.cfg.open+' – '+biz.cfg.close] : []); const wa=String(S.whatsapp||'').replace(/\D/g,'').replace(/^88/,''); %>
+<section class="kb kb-contact bg-<%= d.bg||'' %>" data-kb="<%= b.id %>" id="contact"><div class="wrap">
+  <%- include('_sh', { d, fallback: t('contact') }) %>
+  <div class="cn-grid<%= d.form===false?' noform':'' %>">
+    <div class="cn-info">
+      <% if (S.phone) { %><a class="cn-card" href="tel:<%= S.phone %>" data-track="call"><span class="cn-ic"><i class="ico i-phone"></i></span><div><small><%= lang==='bn'?'ফোন':'Phone' %></small><b><%= S.phone %></b></div></a><% } %>
+      <% if (wa) { %><a class="cn-card" href="https://wa.me/88<%= wa %>" target="_blank" rel="noopener" data-track="whatsapp"><span class="cn-ic wa"><i class="ico i-whatsapp"></i></span><div><small>WhatsApp</small><b><%= S.whatsapp %></b></div></a><% } %>
+      <% if (S.email) { %><a class="cn-card" href="mailto:<%= S.email %>"><span class="cn-ic"><i class="ico i-mail"></i></span><div><small><%= lang==='bn'?'ইমেইল':'Email' %></small><b><%= S.email %></b></div></a><% } %>
+      <% if (addr) { %><div class="cn-card"><span class="cn-ic"><i class="ico i-map-pin"></i></span><div><small><%= lang==='bn'?'ঠিকানা':'Address' %></small><b><%= addr %></b></div></div><% } %>
+      <% if (hrs.length) { %><div class="cn-card"><span class="cn-ic"><i class="ico i-clock"></i></span><div><small><%= lang==='bn'?'সময়সূচি':'Opening hours' %></small><% hrs.forEach(h=>{ %><b class="cn-h"><%= h %></b><% }) %></div></div><% } %>
+    </div>
+    <% if (d.form!==false) { %>
+    <form class="cn-form" method="post" action="<%= base %>/contact" data-contact>
+      <input type="hidden" name="_csrf" value="<%= locals.csrf %>"><input type="hidden" name="page" value="<%= locals.reqPath||'/' %>">
+      <div class="cn-row"><label><span><%= t('your_name') %></span><input name="name" required maxlength="80" autocomplete="name"></label><label><span><%= t('phone') %></span><input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label></div>
+      <label><span><%= lang==='bn'?'বার্তা':'Message' %></span><textarea name="message" rows="4" required maxlength="2000"></textarea></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn lg"><%= lang==='bn'?'বার্তা পাঠান':'Send message' %> <i class="ico i-arrow-right"></i></button>
+      <p class="cn-ok" hidden><i class="ico i-circle-check"></i> <%= lang==='bn'?'ধন্যবাদ! আমরা শিগগিরই যোগাযোগ করব।':'Thank you! We will get back to you soon.' %></p>
+    </form>
+    <% } %>
+  </div>
+  <% if (d.map && mq) { %><div class="cn-map"><iframe src="https://www.google.com/maps?q=<%= encodeURIComponent(mq) %>&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map"></iframe></div><% } %>
+</div></section>

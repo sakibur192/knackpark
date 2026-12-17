@@ -1,0 +1,6 @@
+<% const src=d.source||'both'; const man=(src==='reviews')?[]:(d.items||[]).filter(x=>tx(x,'text')); const rv=(src==='manual')?[]:(bd.reviewsTop||[]); const all=[...rv.map(r=>({name:r.name, role: lang==='bn'&&r.product_name_bn?r.product_name_bn:r.product_name, text:r.body, rating:r.rating, real:true})), ...man.map((x,i)=>({name:tx(x,'name'), role:tx(x,'role'), text:tx(x,'text'), rating:x.rating||5, photo:x.photo, i}))].slice(0,9); if (all.length) { %>
+<section class="kb kb-testi bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true, fallback: t('customers_say') }) %>
+  <div class="te-grid" data-carousel><% all.forEach(r=>{ const ii=r.i; %><figure class="te-card"><i class="ico i-quote te-q"></i><%- stars(r.rating) %><blockquote<%- ii!=null ? ef('items.'+ii+'.text') : '' %>><%= r.text %></blockquote><figcaption><span class="te-av"><% if (r.photo) { %><img src="<%= bimg(r.photo,200) %>" alt=""><% } else { %><%= String(r.name||'?').slice(0,1) %><% } %></span><div><b<%- ii!=null ? ef('items.'+ii+'.name') : '' %>><%= r.name %></b><small<%- ii!=null ? ef('items.'+ii+'.role') : '' %>><%= r.role %></small></div></figcaption></figure><% }) %></div>
+</div></section>
+<% } %>

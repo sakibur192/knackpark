@@ -1,0 +1,10 @@
+<%- include('_head') %>
+<% const kinds=[...new Set(albums.map(a=>tx(a,'kind')).filter(Boolean))]; %>
+<section class="kb kb-pagehead"><div class="wrap"><nav class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <span><%= title %></span></nav><h1><%= title %></h1><p class="kb-sub"><%= lang==='bn' ? 'আমাদের কাজের কিছু নমুনা — প্রতিটি অ্যালবাম খুলে দেখুন।' : 'A selection of our work — open any album to see more.' %></p></div></section>
+<section class="kb kb-gallery"><div class="wrap">
+  <% if (kinds.length>1) { %><div class="pk-tabs gl-tabs" data-gl-tabs><button type="button" class="on" data-kind=""><%= lang==='bn'?'সব':'All' %></button><% kinds.forEach(k=>{ %><button type="button" data-kind="<%= k %>"><%= k %></button><% }) %></div><% } %>
+  <div class="al-grid" data-gallery><% albums.forEach(a=>{ const im=(a.images||[]); %>
+    <a class="al-card" href="<%= base %>/portfolio/<%= a.slug %>" data-kind="<%= tx(a,'kind') %>"><div class="al-cover"><% if (im[0]) { %><img src="<%= bimg(im[0],900) %>" alt="<%= tx(a,'title') %>" loading="lazy"><% } %><span class="al-n"><i class="ico i-images"></i> <%= num(im.length) %></span></div><div class="al-body"><small><%= tx(a,'kind') %><%= a.location ? ' · '+a.location : '' %></small><h3><%= tx(a,'title') %></h3></div></a>
+  <% }) %></div>
+</div></section>
+<%- include('_foot') %>

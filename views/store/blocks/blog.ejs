@@ -1,0 +1,6 @@
+<% const ps=(bd.posts||[]).slice(0, d.limit||3); if (ps.length) { %>
+<section class="kb kb-blog" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, fallback: lang==='bn'?'ব্লগ':'Blog', link: { href: base+'/blog', text: t('view_all') } }) %>
+  <div class="bl-grid"><% ps.forEach(p=>{ %><a class="bl-card" href="<%= base %>/blog/<%= p.slug %>"><div class="bl-img"><% if (p.cover) { %><img src="<%= bimg(p.cover,800) %>" alt="" loading="lazy"><% } %></div><div class="bl-body"><small><%= new Date(p.published_at).toLocaleDateString(lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',year:'numeric'}) %></small><h3><%= tx(p,'title') %></h3><p><%= tx(p,'excerpt') %></p><span class="kb-more"><%= lang==='bn'?'পড়ুন':'Read more' %> <i class="ico i-arrow-right"></i></span></div></a><% }) %></div>
+</div></section>
+<% } %>

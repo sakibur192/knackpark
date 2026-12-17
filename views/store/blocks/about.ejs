@@ -1,0 +1,12 @@
+<% const v=b.v||'left'; const pts=lines(tx(d,'points')); const im=bimg(d.image,1200), im2=bimg(d.image2,700); %>
+<section class="kb kb-about av-<%= v %> bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap ab-in">
+  <% if (im) { %><div class="ab-media"><img class="ab-main" src="<%= im %>" alt="" loading="lazy"><% if (im2) { %><img class="ab-small" src="<%= im2 %>" alt="" loading="lazy"><% } %><% if (tx(d,'badge')) { %><div class="ab-badge"<%- ef('badge') %>><%= tx(d,'badge') %></div><% } %></div><% } %>
+  <div class="ab-text">
+    <% if (tx(d,'eyebrow') || editMode) { %><span class="kb-eyebrow"<%- ef('eyebrow') %>><%= tx(d,'eyebrow') %></span><% } %>
+    <h2<%- ef('title') %>><%= tx(d,'title') %></h2>
+    <div class="ab-body"<%- ef('text') %>><% paras(tx(d,'text')).forEach(p=>{ %><p><%= p %></p><% }) %></div>
+    <% if (pts.length) { %><ul class="ab-points"><% pts.forEach(p=>{ %><li><i class="ico i-circle-check"></i><%= p %></li><% }) %></ul><% } %>
+    <% if (tx(d,'sign')) { %><div class="ab-sign"><b<%- ef('sign') %>><%= tx(d,'sign') %></b><small<%- ef('sign_role') %>><%= tx(d,'sign_role') %></small></div><% } %>
+    <% if (tx(d,'btn')) { %><a class="btn" href="<%= d.link ? (d.link.startsWith('/')?base+d.link:d.link) : base+'/shop' %>"<%- ef('btn') %>><%= tx(d,'btn') %> <i class="ico i-arrow-right"></i></a><% } %>
+  </div>
+</div></section>

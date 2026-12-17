@@ -1,0 +1,13 @@
+<% const its=(d.items||[]).filter(x=>x.url); if (its.length || editMode) { %>
+<section class="kb kb-videos bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d }) %>
+  <div class="vd-grid n<%= Math.min(its.length,3) %>"><% its.forEach((it,i)=>{ const y=ytId(it.url); %>
+    <figure class="vd-item"><div class="vd-frame">
+      <% if (y) { %><button type="button" class="vd-play" data-yt="<%= y %>" aria-label="Play"><img src="https://i.ytimg.com/vi/<%= y %>/hqdefault.jpg" alt="" loading="lazy"><span><i class="ico i-play"></i></span></button>
+      <% } else if (fbVideo(it.url)) { %><iframe src="https://www.facebook.com/plugins/video.php?href=<%= encodeURIComponent(it.url) %>&show_text=false" loading="lazy" allowfullscreen title="<%= tx(it,'title') %>"></iframe>
+      <% } else { %><video src="<%= it.url %>" controls preload="metadata" playsinline></video><% } %>
+    </div><% if (tx(it,'title')) { %><figcaption<%- ef('items.'+i+'.title') %>><%= tx(it,'title') %></figcaption><% } %></figure>
+  <% }) %></div>
+  <% if (!its.length) { %><div class="kb-ph"><i class="ico i-circle-play"></i> <%= lang==='bn'?'ইউটিউব বা ফেসবুক ভিডিও লিংক যোগ করুন — লাইভ সাইটে তখনই দেখাবে':'Add YouTube or Facebook video links — this section shows on your site once it has videos' %></div><% } %>
+</div></section>
+<% } %>

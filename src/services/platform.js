@@ -208,7 +208,7 @@ async function setSettings(obj) {
 // Every feature a plan can switch on or off.
 const FEATURES = {
   courier: 'Courier booking (Steadfast, Pathao, RedX, CarryBee, Paperfly, eCourier + manual couriers)',
-  pixel: 'Meta Pixel + Conversion API, TikTok, GA4',
+  pixel: 'Meta Pixel + Conversion API, TikTok, GA4 (included in every plan)',
   coupons: 'Coupons & cashback',
   reviews: 'Product reviews',
   abandoned_cart: 'Abandoned cart recovery',
@@ -292,8 +292,10 @@ function quotas(tenant, plan) {
   for (const k of Object.keys(QUOTA_KEYS)) out[k] = o[k] != null && o[k] !== '' ? Number(o[k]) : Number(plan ? plan[k] : 0);
   return out;
 }
+// Pixel / tracking, SEO and the store's own analytics are part of every plan
+const ALWAYS = { pixel: true };
 function features(tenant, plan) {
-  return { ...(plan ? plan.features : {}), ...(tenant.feature_overrides || {}) };
+  return { ...(plan ? plan.features : {}), ...(tenant.feature_overrides || {}), ...ALWAYS };
 }
 
 async function usage(t) {

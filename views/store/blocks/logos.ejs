@@ -1,0 +1,6 @@
+<% const im=d.images||[], nm=(d.names||[]).filter(x=>x.name); if (im.length || nm.length) { %>
+<section class="kb kb-logos" data-kb="<%= b.id %>"><div class="wrap">
+  <% if (tx(d,'title')) { %><p class="lg-title"<%- ef('title') %>><%= tx(d,'title') %></p><% } %>
+  <div class="lg-row"><% im.forEach(u=>{ %><img src="<%= bimg(u,400) %>" alt="" loading="lazy"><% }) %><% nm.forEach(x=>{ %><span><%= x.name %></span><% }) %></div>
+</div></section>
+<% } %>

@@ -24,7 +24,12 @@
         </form>
       </div>
       <% if (!products.length) { %><div class="panel" style="text-align:center;padding:50px"><h3><%= t('no_products') %></h3><p class="muted"><%= t('try_another') %></p></div><% } %>
+      <% const _ser = SV ? seriesOf(products, lang) : []; %>
+      <div data-pk>
+      <% if (_ser.length>1) { %><div class="pk-tabs"><button type="button" class="on" data-series=""><%= lang==='bn'?'সব প্যাকেজ':'All packages' %></button><% _ser.forEach(([k,lbl])=>{ %><button type="button" data-series="<%= k %>"><%= lbl %></button><% }) %></div><% } %>
       <div class="grid <%= SV ? 'svc-grid' : '' %>"><% products.forEach(p => { %><%- include('_card', { p }) %><% }) %></div>
+      <p class="pk-empty muted" hidden><%= lang==='bn'?'এই ফিল্টারে কোনো প্যাকেজ নেই।':'No packages in this filter.' %></p>
+      </div>
       <% if (pageCount>1) { %><div class="pager"><% for (let i=1;i<=pageCount;i++){ const qs=new URLSearchParams({...query,page:i}).toString(); %><a class="<%= i===page?'on':'' %>" href="?<%= qs %>"><%= num(i) %></a><% } %></div><% } %>
     </div>
   </div>

@@ -1,0 +1,6 @@
+<% const pr=bd.promos||[]; if (pr.length) { %>
+<section class="kb kb-promo" data-kb="<%= b.id %>"><div class="wrap">
+  <% if (tx(d,'title')) { %><div class="kb-head"><div><h2<%- ef('title') %>><%= tx(d,'title') %></h2></div></div><% } %>
+  <div class="promo-row"><% pr.forEach(x => { %><a class="promo" href="<%= x.link && x.link.startsWith('/') ? base + x.link : (x.link || base+'/shop') %>"><% if (x.image) { %><img src="<%= x.image %>" alt="" loading="lazy"><% } %><h3 style="position:relative"><%= L(x,'title') %></h3><p style="position:relative;margin:0"><%= L(x,'subtitle') %></p></a><% }) %></div>
+</div></section>
+<% } %>

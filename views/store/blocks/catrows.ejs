@@ -1,0 +1,6 @@
+<% (bd.catRows||[]).forEach((c,ci) => { %>
+<section class="kb kb-catrow" <%- ci===0 ? 'data-kb="'+b.id+'"' : '' %>><div class="wrap">
+  <div class="kb-head"><div><h2><%= L(c,'name') %></h2></div><div class="flex-c"><a class="kb-more" href="<%= base %>/category/<%= c.slug %>"><%= t('view_all') %> <i class="ico i-arrow-right"></i></a><button class="carr" type="button" data-scroll="-1" aria-label="Previous"><i class="ico i-chevron-left"></i></button><button class="carr" type="button" data-scroll="1" aria-label="Next"><i class="ico i-chevron-right"></i></button></div></div>
+  <div class="rowscroll" data-carousel><% c.items.forEach(p => { %><%- include('../_card', { p }) %><% }) %></div>
+</div></section>
+<% }) %>

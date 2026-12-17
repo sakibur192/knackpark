@@ -1,0 +1,10 @@
+<% /* section head: d (block data), link {href,text} optional, center */ const _e=tx(d,'eyebrow'), _t=tx(d,'title'), _s=tx(d,'subtitle'); if (_e || _t || _s || editMode) { %>
+<div class="kb-head<%= locals.center ? ' c' : '' %>">
+  <div>
+    <% if (_e || editMode) { %><span class="kb-eyebrow"<%- ef('eyebrow') %>><%= _e %></span><% } %>
+    <% if (_t || editMode) { %><h2<%- ef('title') %>><%= _t || (locals.fallback || '') %></h2><% } %>
+    <% if (_s || editMode) { %><p class="kb-sub"<%- ef('subtitle') %>><%= _s %></p><% } %>
+  </div>
+  <% if (locals.link && locals.link.href) { %><a class="kb-more" href="<%= link.href %>"><%= String(link.text).replace(/\s*[→›»]\s*$/,'') %> <i class="ico i-arrow-right"></i></a><% } %>
+</div>
+<% } %>

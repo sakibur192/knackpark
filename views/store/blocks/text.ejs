@@ -1,0 +1,6 @@
+<% if (tx(d,'title') || tx(d,'text') || editMode) { %>
+<section class="kb kb-text al-<%= d.align||'left' %> bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap tx-in">
+  <% if (tx(d,'title') || editMode) { %><h2<%- ef('title') %>><%= tx(d,'title') %></h2><% } %>
+  <div class="tx-body"<%- ef('text') %>><% paras(tx(d,'text')).forEach(p=>{ %><p><%= p %></p><% }) %></div>
+</div></section>
+<% } %>

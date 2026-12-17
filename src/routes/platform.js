@@ -57,11 +57,13 @@ r.get('/sitemap.xml', (req, res) => {
 });
 
 r.use((req, res, next) => { res.locals.designs = require('../middleware').LANDING_DESIGNS; next(); });
-r.get('/', (req, res) => {
-  const pick = ['saree', 'korean', 'handbag', 'earbuds', 'cake', 'sofa', 'kidsfashion', 'watch'];
-  const enabled = pick.map((k) => THEMES.find((t) => t.key === k)).filter(Boolean);
-  const ps = res.locals.ps;
-  res.render('platform/home', { title: ps.seo_title || `${ps.brand_name || config.platformName} — Your complete online store in 5 minutes`, featured: enabled, categories: CATEGORIES, themeCount: THEMES.length, L: platform.landing(ps) });
+r.get('/', async (req, res, next) => {
+  try {
+    const on = new Set((await db.q('SELECT key FROM themes WHERE enabled=true')).rows.map((x) => x.key));
+    const all = THEMES.filter((t) => on.has(t.key));
+    const ps = res.locals.ps;
+    res.render('platform/home', { title: ps.seo_title || `${ps.brand_name || config.platformName} — Your complete online store in 5 minutes`, allThemes: all, featured: all.slice(0, 8), categories: CATEGORIES, themeCount: all.length || THEMES.length, L: platform.landing(ps) });
+  } catch (e) { next(e); }
 });
 r.get('/demo', async (req, res, next) => {
   try {
@@ -120,6 +122,26 @@ r.get('/preview/:key/product/:slug', (req, res) => {
   res.render('store/product', { ...common, variants: [], slides: [] });
 });
 // Preview booking form: free times are shown from the theme's opening hours (nothing booked)
+// preview of the portfolio, blog and contact pages with the theme's sample content
+r.get('/preview/:key/:page(portfolio|blog|contact)/:slug?', (req, res) => {
+  const t = THEME_MAP[req.params.key];
+  if (!t) return res.redirect('/themes');
+  const pv = require('./store').previewContext(t);
+  const base = '/preview/' + t.key, pg = req.params.page, slug = req.params.slug;
+  const common = { ...pv, base, isPreview: true, more: [], pageUrl: 'https://' + config.platformDomain + req.originalUrl };
+  if (pg === 'portfolio') {
+    if (!slug) return res.render('store/portfolio', { ...common, title: 'Portfolio', albums: pv.bd.albums });
+    const a = pv.bd.albums.find((x) => x.slug === slug); if (!a) return res.redirect(base + '/portfolio');
+    return res.render('store/album', { ...common, title: a.title, a: { ...a, videos: [] }, more: pv.bd.albums.filter((x) => x !== a).slice(0, 3) });
+  }
+  if (pg === 'blog') {
+    if (!slug) return res.render('store/blog', { ...common, title: 'Blog', posts: pv.bd.posts });
+    const p = pv.bd.posts.find((x) => x.slug === slug); if (!p) return res.redirect(base + '/blog');
+    return res.render('store/post', { ...common, title: p.title, post: p, more: pv.bd.posts.filter((x) => x !== p).slice(0, 3) });
+  }
+  const cb = pv.pageBlocks.find((b) => b.type === 'contact') || { id: 'bcontactpv', type: 'contact', on: true, d: { form: true, map: true } };
+  res.render('store/contactpage', { ...common, title: 'Contact', b: cb, d: { ...cb.d, form: true }, bd: {} });
+});
 r.get('/preview/:key/api/availability', (req, res) => {
   const t = THEME_MAP[req.params.key];
   if (!t) return res.json({ ok: false });

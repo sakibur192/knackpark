@@ -117,6 +117,12 @@
     if (bad) { e.preventDefault(); bad.focus(); bad.classList.add('bk-miss'); return; }
     submit.disabled = true; setTimeout(function () { submit.disabled = false; }, 8000);
     if (window.fbq && mode !== 'inquiry') fbq('track', 'InitiateCheckout', { value: price * qty(), currency: 'BDT' });
+    if (window.gtag) gtag('event', mode === 'inquiry' ? 'generate_lead' : 'begin_checkout', { value: price * qty(), currency: 'BDT' });
+    if (window.ttq) ttq.track(mode === 'inquiry' ? 'SubmitForm' : 'InitiateCheckout', { value: price * qty(), currency: 'BDT' });
   });
+  // first touch on the booking form = "started booking" in the store's own analytics
+  var started = false;
+  function start() { if (started || f.dataset.preview) return; started = true; if (window.KP_EV) window.KP_EV('book_start'); if (window.fbq) fbq('trackCustom', 'BookingStarted'); }
+  f.addEventListener('focusin', start); f.addEventListener('click', start);
   f.addEventListener('input', function (e) { if (e.target.classList) e.target.classList.remove('bk-miss'); });
 })();

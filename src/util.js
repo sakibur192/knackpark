@@ -79,7 +79,7 @@ function sanitizeInput(obj, isQuery) {
   for (const k of Object.keys(obj)) {
     if (k === '__proto__' || k === 'constructor' || k === 'prototype') { delete obj[k]; continue; }
     let v = obj[k];
-    if (k === 'op' && typeof v === 'object' && !isQuery) continue; // editor JSON
+    if ((k === 'op' || k === 'draft') && typeof v === 'object' && !isQuery) continue; // editor JSON (cleaned by its own route)
     if (Array.isArray(v)) { if (!LIST_FIELDS.has(k)) v = v.length ? v[v.length - 1] : ''; else v = v.slice(0, 200).map((x) => (typeof x === 'object' ? '' : String(x).slice(0, 2000))); }
     if (v && typeof v === 'object' && !Array.isArray(v)) v = '';
     if (typeof v === 'number' || typeof v === 'boolean') v = String(v);

@@ -1,0 +1,15 @@
+<%- include('_top') %>
+<div class="tabs" style="margin-bottom:14px"><% [['','All'],['new','New'],['replied','Replied'],['spam','Spam']].forEach(([k,l])=>{ %><a class="<%= st===k?'on':'' %>" href="?s=<%= k %>"><%= l %><%= k && counts[k] ? ' ('+counts[k]+')' : '' %></a><% }) %></div>
+<% if (!rows.length) { %><div class="card" style="text-align:center;padding:40px"><h3>No messages</h3><p class="muted">Messages from the contact form on your website arrive here. Each one also counts as a lead in Analytics.</p></div><% } %>
+<% rows.forEach(m=>{ const ph=String(m.phone||'').replace(/\D/g,''); %>
+<div class="card msg <%= m.status==='new'?'msg-new':'' %>">
+  <div class="flex" style="justify-content:space-between;align-items:flex-start;gap:12px">
+    <div><b><%= m.name %></b> <span class="muted">· <%= m.phone %><%= m.email ? ' · '+m.email : '' %> · <%= new Date(m.created_at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'}) %></span><% if (m.source) { %> <span class="pill"><%= m.source %></span><% } %><% if (m.status==='new') { %> <span class="pill pending">new</span><% } %></div>
+    <div class="flex"><% if (ph) { %><a class="btn gray sm" href="tel:<%= m.phone %>"><i class="ico i-phone"></i> Call</a><a class="btn gray sm" target="_blank" rel="noopener" href="https://wa.me/88<%= ph.replace(/^88/,'') %>"><i class="ico i-whatsapp"></i> WhatsApp</a><% } %>
+      <form method="post" action="<%= base %>/admin/inbox/<%= m.id %>" class="flex"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= st %>">
+        <% if (m.status!=='replied') { %><button class="btn sm" name="status" value="replied">Mark replied</button><% } %><% if (m.status!=='spam') { %><button class="btn gray sm" name="status" value="spam">Spam</button><% } %><button class="btn red sm" name="status" value="delete" data-confirm="Delete this message?">Delete</button></form></div>
+  </div>
+  <p style="white-space:pre-wrap;margin:10px 0 0"><%= m.message %></p><% if (m.page) { %><small class="muted">Sent from <%= m.page %></small><% } %>
+</div>
+<% }) %>
+<%- include('_bottom') %>

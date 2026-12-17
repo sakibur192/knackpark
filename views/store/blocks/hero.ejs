@@ -1,0 +1,32 @@
+<% const v=b.v||'split'; const SN=L(store,'store_name')||store.store_name; const title=tx(d,'title')||(theme.heroCustom?L(theme.hero,'title'):'')||SN; const sub=tx(d,'subtitle')||L(theme.hero,'subtitle'); const L1=(u)=>!u?base+'/shop':(u==='tel:'?'tel:'+(store.phone||''):(u.startsWith('/')?base+u:u)); const img=bimg(d.image,1800)||((locals.products||[])[0]&&pimg(locals.products[0]))||''; const img2=bimg(d.image2,900); const SVC=biz&&biz.service&&!biz.shop; const slides=(bd.banners||[]).filter(x=>x.image); %>
+<% const HM=(theme.opts||{}).hero_mode||'auto'; if (v==='slider' && slides.length && HM!=='static' && !(HM==='auto' && theme.heroCustom)) { %>
+<section class="kb kb-hero hv-slider" data-kb="<%= b.id %>"><%- include('../_slider', { slides, kind: 'hero' }) %></section>
+<% } else { const VV = v==='slider' ? 'full' : v; const yt = VV==='video' ? ytId(d.video) : ''; %>
+<section class="kb kb-hero hv-<%= VV %> h-<%= d.height||'md' %> al-<%= d.align||'left' %>" data-kb="<%= b.id %>" style="--ov:<%= (d.overlay!=null?d.overlay:45)/100 %>">
+  <% if ((VV==='full' || VV==='video') && img) { %><div class="hb-bg"><img src="<%= img %>" alt="" fetchpriority="high" decoding="async"></div><% } %>
+  <% if (VV==='video' && d.video) { %><div class="hb-bg hb-video"><% if (yt) { %><iframe src="https://www.youtube-nocookie.com/embed/<%= yt %>?autoplay=1&mute=1&loop=1&playlist=<%= yt %>&controls=0&playsinline=1&modestbranding=1" title="" allow="autoplay; encrypted-media" tabindex="-1"></iframe><% } else if (/\.mp4(\?|$)/i.test(d.video)) { %><video src="<%= d.video %>" autoplay muted loop playsinline></video><% } %></div><% } %>
+  <div class="wrap hb-in">
+    <div class="hb-text">
+      <% const eb=tx(d,'eyebrow'); if (eb || editMode) { %><span class="kb-eyebrow"<%- ef('eyebrow') %>><%= eb %></span><% } %>
+      <h1<%- ef('title') %>><%= title %></h1>
+      <p class="hb-sub"<%- ef('subtitle') %>><%= sub %></p>
+      <div class="hb-btns">
+        <a class="btn lg" href="<%= L1(d.btn_link) %>"<%- ef('btn') %>><%= tx(d,'btn') || L(theme.hero,'cta') || t('shop_now') %></a>
+        <% const b2=tx(d,'btn2'); if (b2) { %><a class="btn lg ghost" href="<%= L1(d.btn2_link) %>"<%- ef('btn2') %>><%= b2 %></a><% } %>
+      </div>
+      <% if (d.search) { %>
+      <form class="hb-search" action="<%= base %>/shop"><i class="ico i-search"></i><input name="q" placeholder="<%= SVC ? t('search_services') : t('search') %>"><button class="btn"><%= SVC ? (lang==='bn'?biz.M.cta_bn:biz.M.cta) : t('search') %></button></form>
+      <% } %>
+      <% if (d.rating) { %><div class="hb-proof"><span class="stars"><% for (let i=0;i<5;i++){ %><i class="ico i-star-fill"></i><% } %></span><span><b>4.9</b> · <%= lang==='bn' ? 'শত শত সন্তুষ্ট গ্রাহক' : 'Loved by hundreds of customers' %></span></div><% } %>
+    </div>
+    <% if (VV==='split' && img) { %>
+    <div class="hb-media">
+      <div class="hb-main"><img src="<%= img %>" alt="<%= title %>" fetchpriority="high" decoding="async"></div>
+      <% if (img2) { %><div class="hb-small"><img src="<%= img2 %>" alt="" loading="lazy"></div><% } %>
+      <% if (d.rating) { %><div class="hb-badge"><i class="ico i-badge-check"></i><div><b><%= SVC ? (lang==='bn'?'অনলাইনে বুকিং':'Book online') : t('cod') %></b><small><%= SVC ? (lang==='bn'?'এক মিনিটেই নিশ্চিত':'Confirmed in minutes') : t('pay_on_receive') %></small></div></div><% } %>
+    </div>
+    <% } %>
+    <% if (VV==='center' && img) { %><div class="hb-wide"><img src="<%= img %>" alt="<%= title %>" fetchpriority="high"></div><% } %>
+  </div>
+</section>
+<% } %>

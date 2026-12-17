@@ -1,0 +1,6 @@
+<% const fi=bd.flashItems||[]; if (feat.flash_sale && fi.length) { %>
+<section class="kb kb-flash" data-kb="<%= b.id %>"><div class="wrap"><div class="flash">
+  <div class="sec-head"><h2<%- ef('title') %>><%= tx(d,'title') || t('flash_sale') %></h2><div class="timer" data-countdown="<%= new Date(fi[0].flash_ends_at).toISOString() %>"><span>00</span><span>00</span><span>00</span><span>00</span></div></div>
+  <div class="grid"><% fi.forEach(p => { %><%- include('../_card', { p }) %><% }) %></div>
+</div></div></section>
+<% } %>

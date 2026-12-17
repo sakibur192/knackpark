@@ -1,0 +1,6 @@
+<% const its=d.items||[]; if (its.length || editMode) { %>
+<section class="kb kb-features fs-<%= d.style||'cards' %> bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true }) %>
+  <div class="ft-grid c<%= d.cols||'4' %>"><% its.forEach((it,i)=>{ %><div class="ft-item"><span class="ft-ic"><i class="ico i-<%= it.icon||'sparkles' %>"></i></span><h3<%- ef('items.'+i+'.title') %>><%= tx(it,'title') %></h3><p<%- ef('items.'+i+'.text') %>><%= tx(it,'text') %></p></div><% }) %></div>
+</div></section>
+<% } %>

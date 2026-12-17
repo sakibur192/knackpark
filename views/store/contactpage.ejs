@@ -1,0 +1,5 @@
+<%- include('_head') %>
+<section class="kb kb-pagehead"><div class="wrap"><nav class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <span><%= title %></span></nav><h1><%= title %></h1>
+<% if (query && query.sent) { %><div class="notice ok" style="margin-top:12px"><%= lang==='bn'?'ধন্যবাদ! আপনার বার্তা পেয়েছি, শিগগিরই যোগাযোগ করব।':'Thank you! We received your message and will reply soon.' %></div><% } %></div></section>
+<%- include('blocks/contact', { b, d: { ...d, title: '', title_bn: '', eyebrow: '', eyebrow_bn: '' } }) %>
+<%- include('_foot') %>

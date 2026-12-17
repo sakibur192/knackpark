@@ -57,7 +57,9 @@ async function buildContext(tenant) {
     sections: { ...SECTION_DEFAULTS[(st.data || {}).biz_type === 'service' || (!(st.data || {}).biz_type && base.kind === 'service') ? 'service' : 'shop'], ...(o.sections || {}) },
     heroCustom: !!(o.hero && (o.hero.title || o.hero.title_bn)),
     opts: (() => { const x = { ...OPT_DEFAULTS, ...(o.opts || {}) }; const known = OPT_DEFAULTS.order; x.order = [...(x.order || []).filter((k) => known.includes(k)), ...known.filter((k) => !(x.order || []).includes(k))]; return x; })(),
-    logo: o.logo || null, favicon: o.favicon || null, custom_css: o.custom_css || ''
+    logo: o.logo || null, favicon: o.favicon || null, custom_css: o.custom_css || '',
+    blocks: Array.isArray(o.blocks) ? o.blocks : null, draft: o.draft || null, nav: Array.isArray(o.nav) ? o.nav : null,
+    legacySections: o.sections || null, heroCustom: !!(o.hero && (o.hero.title || o.hero.title_bn))
   };
   const stockCredit = !!(await db.forTenant(tenant.id).q(`SELECT 1 FROM media_files m WHERE m.tenant_id=$1 AND m.credit IS NOT NULL AND (EXISTS (SELECT 1 FROM products p WHERE p.tenant_id=$1 AND p.images ? m.path) OR EXISTS (SELECT 1 FROM banners b WHERE b.tenant_id=$1 AND b.image=m.path) OR EXISTS (SELECT 1 FROM categories c WHERE c.tenant_id=$1 AND c.image=m.path)) LIMIT 1`, [tenant.id])).rowCount;
   const domains = (await db.q(`SELECT domain FROM tenant_domains WHERE tenant_id=$1 AND status IN ('verified','active') ORDER BY is_primary DESC, id`, [tenant.id])).rows;

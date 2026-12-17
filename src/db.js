@@ -16,7 +16,7 @@ const TENANT_TABLES = [
   'inventory_movements', 'customers', 'coupons', 'orders', 'order_items', 'order_events',
   'abandoned_carts', 'reviews', 'banners', 'pages', 'media_files', 'support_tickets', 'ticket_messages',
   'analytics_daily', 'analytics_keys', 'analytics_visitors',
-  'blocklist', 'expenses', 'suppliers', 'purchases', 'supplier_payments'
+  'blocklist', 'expenses', 'suppliers', 'purchases', 'supplier_payments', 'albums', 'posts', 'contact_messages'
 ];
 
 async function runInContext(settings, fn) {

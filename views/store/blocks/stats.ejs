@@ -1,0 +1,6 @@
+<% const its=(d.items||[]); if (its.length) { %>
+<section class="kb kb-stats bg-<%= d.bg||'dark' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true }) %>
+  <div class="st-grid n<%= its.length %>"><% its.forEach((it,i)=>{ %><div class="st-item"><b data-count<%- ef('items.'+i+'.value') %>><%= tx(it,'value') %></b><span<%- ef('items.'+i+'.label') %>><%= tx(it,'label') %></span></div><% }) %></div>
+</div></section>
+<% } %>

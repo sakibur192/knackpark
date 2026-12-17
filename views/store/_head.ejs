@@ -16,12 +16,16 @@
 <meta property="og:title" content="<%= title %>">
 <meta property="og:site_name" content="<%= SN %>"><meta property="og:locale" content="<%= lang==='bn'?'bn_BD':'en_US' %>">
 <meta property="og:type" content="<%= locals.ogType || 'website' %>">
-<% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+<% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><meta name="twitter:image" content="<%= ogImage %>"><% } %>
+<% const _desc = locals.metaDesc || L(S,'meta_description') || L(theme.hero,'subtitle'); %><meta property="og:description" content="<%= _desc %>"><meta name="twitter:card" content="<%= locals.ogImage ? 'summary_large_image' : 'summary' %>"><meta name="twitter:title" content="<%= title %>">
+<% if (!isPreview && locals.pageUrl) { const _canon = locals.canonical || String(pageUrl).split('?')[0]; %><link rel="canonical" href="<%= _canon %>"><meta property="og:url" content="<%= _canon %>"><% } %>
+<% if (locals.jsonLd && !isPreview) { %><script type="application/ld+json" nonce="<%= nonce %>"><%- JSON.stringify(jsonLd).replace(/</g,'\\u003c') %></script><% } %>
+<% if (locals.editMode) { %><link rel="stylesheet" href="/public/css/kp-edit.css?v=<%= assetV %>"><% } %>
 <meta name="theme-color" content="<%= C.primary %>">
 <link rel="manifest" href="<%= B %>/manifest.webmanifest">
 <link rel="icon" href="<%= theme.favicon || theme.logo || ('/ph/fav.svg?t='+encodeURIComponent(String(S.store_name||'S').slice(0,1))+'&c='+C.primary.slice(1)+'&c2='+C.accent.slice(1)) %>">
 <link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
-<link rel="stylesheet" href="/public/css/store.css?v=<%= assetV %>">
+<link rel="stylesheet" href="/public/css/store.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/blocks.css?v=<%= assetV %>">
 <style>
 :root{--primary:<%= C.primary %>;--primary-dark:<%= _mix(C.primary,-0.35) %>;--primary-soft:<%= _mix(C.primary,0.9) %>;--accent:<%= C.accent %>;--on-accent:<%= _lum(C.accent)>0.6?'#111':'#fff' %>;--bg:<%= C.bg %>;--surface:<%= C.surface||'#fff' %>;--text:<%= C.text %>;--muted:<%= C.muted||'#6b7280' %>;--radius:<%= theme.radius %>px;--font-heading:<%- "'"+theme.fonts.heading+"','"+BNF+"'" %>;--ann-bg:<%= (theme.opts&&theme.opts.ann_bg)||C.primary %>;--ann-fg:<%= (theme.opts&&theme.opts.ann_fg)||'#fff' %>;--font-body:<%- "'"+theme.fonts.body+"','"+BNF+"'" %>;--font-bn:'<%= BNF %>'}
 <%- theme.custom_css || '' %>
@@ -52,8 +56,15 @@
       <% if (BZ.service) { %><a class="btn book-cta" href="<%= B %>/shop"><%= lang==='bn' ? BZ.M.cta_bn : BZ.M.cta %></a><% } %>
     </div>
   </div>
-  <% if ((categories||[]).length) { %>
-  <nav class="cats"><div class="wrap"><a href="<%= B %>/shop"><%= BZ.service && !BZ.shop ? t('all_services') : t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %></div></nav>
+  <% const _NX = (theme.nav && theme.nav.length) ? theme.nav : null; if ((categories||[]).length || locals.hasAlbums || locals.hasPosts || _NX) { %>
+  <nav class="cats"><div class="wrap">
+    <% if (_NX) { _NX.forEach(n=>{ const href = !n.link ? B+'/' : (n.link.startsWith('/') ? B+n.link : n.link); %><a href="<%= href %>"><%= lang==='bn' ? (n.label_bn||n.label) : (n.label||n.label_bn) %></a><% }) } else { %>
+    <a href="<%= B %>/shop"><%= BZ.service && !BZ.shop ? t('all_services') : t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %>
+    <% if (locals.hasAlbums) { %><a href="<%= B %>/portfolio"><%= lang==='bn' ? (BZ.service&&!BZ.shop?'পোর্টফোলিও':'গ্যালারি') : (BZ.service&&!BZ.shop?'Portfolio':'Gallery') %></a><% } %>
+    <% if (locals.hasPosts) { %><a href="<%= B %>/blog"><%= lang==='bn' ? 'ব্লগ' : 'Blog' %></a><% } %>
+    <a href="<%= B %>/contact"><%= t('contact') %></a>
+    <% } %>
+  </div></nav>
   <% } %>
 </header>
 <% if (locals.flash) { %><div class="wrap"><div class="notice <%= flash.type %>"><%= flash.msg %></div></div><% } %>

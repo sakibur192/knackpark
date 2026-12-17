@@ -1,0 +1,8 @@
+<% const its=d.items||[]; if (its.length || editMode) { %>
+<section class="kb kb-compare bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true }) %>
+  <div class="pk-compare n<%= its.length %>"><% its.forEach((it,i)=>{ const L2=it.link? (it.link.startsWith('/')?base+it.link:it.link) : base+'/shop'; %>
+    <div class="pk-col<%= it.highlight?' hot':'' %>"><% if (it.highlight) { %><span class="pk-flag"><%= lang==='bn'?'সবচেয়ে জনপ্রিয়':'Most popular' %></span><% } %><h3<%- ef('items.'+i+'.name') %>><%= tx(it,'name') %></h3><div class="pk-price"><b<%- ef('items.'+i+'.price') %>><%= tx(it,'price') %></b><small<%- ef('items.'+i+'.period') %>><%= tx(it,'period') %></small></div><ul><% lines(tx(it,'features')).forEach(x=>{ %><li><i class="ico i-check"></i><%= x %></li><% }) %></ul><a class="btn" href="<%= L2 %>"><%= tx(it,'btn') || t('book_now') %></a></div>
+  <% }) %></div>
+</div></section>
+<% } %>

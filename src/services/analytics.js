@@ -58,6 +58,8 @@ async function pageView(req, extra = {}) {
     const keys = [['page', extra.page || req.path]];
     if (isNew) { fields.visitors = 1; keys.push(['source', source(req) || 'Direct'], ['device', device(ua)]); }
     else { const s = source(req); if (s && s !== 'Direct') keys.push(['source', s]); }
+    const camp = String(req.query.utm_campaign || '').replace(/[^\w .\-|/]/g, '').slice(0, 60);
+    if (camp) keys.push(['campaign', camp]);
     if (extra.productId) { fields.product_views = 1; keys.push(['product', String(extra.productId)]); }
     await bump(tid, fields, keys);
   } catch (e) { if (process.env.KP_DEBUG) console.error('[analytics]', e.message); }

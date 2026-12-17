@@ -1,4 +1,5 @@
 <%- include('_top') %>
+<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#0f172a,#1e293b);color:#fff"><div><h2 style="margin:0 0 4px;color:#fff">Edit your website visually</h2><p style="margin:0;color:#cbd5e1">Live preview · click any section or text to edit · drag to reorder · add galleries, packages, team, FAQ, reviews and more.</p></div><a class="btn" style="background:#22c55e;color:#04210f;white-space:nowrap" href="<%= base %>/admin/customize"><i class="ico i-square-pen"></i> Open editor</a></div>
 <% const o=overrides||{}, oc=o.colors||{}, of=o.fonts||{}, oh=o.hero||{}, os=theme.sections; const allFonts=enFonts; const KINDN={shop:'Online shop',service:'Service & booking'}; %>
 <div class="card"><div class="flex" style="justify-content:space-between"><h2>Current theme: <%= theme.name %></h2><a class="btn gray" href="<%= localStoreUrl %>" target="_blank">Open store <i class="ico i-external-link"></i></a></div>
 <p class="muted">Switching theme keeps all your products, orders, logo and settings. Tick "reset colors" to use the new theme's own colors.</p>

@@ -1,0 +1,8 @@
+<% const cs=(categories||[]).filter(c=>!c.parent_id).slice(0, d.limit||12); if (cs.length) { const SVC=biz&&biz.service&&!biz.shop; %>
+<section class="kb kb-cats" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, fallback: SVC ? t('our_services') : t('shop_by_category'), link: { href: base+'/shop', text: t('view_all') } }) %>
+  <div class="cat-grid cs-<%= d.style||'tiles' %>">
+    <% cs.forEach(c => { %><a class="cat-tile" href="<%= base %>/category/<%= c.slug %>"><div class="ic"><img src="<%= catimg(c) %>" alt="" loading="lazy"></div><span><%= L(c,'name') %></span></a><% }) %>
+  </div>
+</div></section>
+<% } %>

@@ -1,0 +1,7 @@
+<% const ps=(bd.products||{})[b.id]||[]; if (ps.length) { const SVC=ps.every(p=>p.item_type==='service'); const car=d.layout==='carousel'; %>
+<section class="kb kb-products" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, fallback: t('best_picks'), link: { href: base+'/shop'+(d.source==='newest'?'?sort=new':d.source==='popular'?'?sort=popular':d.source==='category'&&d.category?'':''), text: tx(d,'link_text') || t('view_all') } }) %>
+  <% if (car) { %><div class="kb-carhead"><button class="carr" type="button" data-scroll="-1" aria-label="Previous"><i class="ico i-chevron-left"></i></button><button class="carr" type="button" data-scroll="1" aria-label="Next"><i class="ico i-chevron-right"></i></button></div><% } %>
+  <div class="<%= car ? 'rowscroll' : 'grid' %> <%= SVC ? 'svc-grid' : '' %>" <%= car ? 'data-carousel' : '' %>><% ps.forEach(p => { %><%- include('../_card', { p }) %><% }) %></div>
+</div></section>
+<% } %>

@@ -1,0 +1,33 @@
+<%- include('_top') %>
+<% const SVO=biz&&biz.service&&!biz.shop; %>
+<div class="flex" style="justify-content:space-between;margin-bottom:14px"><p class="muted" style="margin:0">Albums show on your website at <b><%= localStoreUrl.replace(/\/$/,'') %>/portfolio</b> and in the Gallery section of your home page. Use the album type (e.g. Photography, Cinematography) for the filter tabs.</p><a class="btn" href="?new=1"><i class="ico i-plus"></i> New album</a></div>
+<% if (edit) { const im=edit.images||[]; %>
+<form class="card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><% if (edit.id) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+  <div class="row" style="grid-template-columns:1fr 1fr">
+    <div><label>Album title</label><input name="title" required maxlength="140" value="<%= edit.title||'' %>" placeholder="e.g. Nusrat & Fahim — Wedding"></div>
+    <div><label>Type (for filter tabs)</label><input name="kind" maxlength="60" value="<%= edit.kind||'' %>" placeholder="Photography / Cinematography / Holud"></div>
+    <% if (BN) { %><div><label>Title (বাংলা)</label><input name="title_bn" maxlength="140" value="<%= edit.title_bn||'' %>"></div><div><label>Type (বাংলা)</label><input name="kind_bn" maxlength="60" value="<%= edit.kind_bn||'' %>"></div><% } %>
+    <div><label>Location</label><input name="location" maxlength="120" value="<%= edit.location||'' %>" placeholder="Gulshan, Dhaka"></div>
+    <div><label>Event date</label><input type="date" name="event_date" value="<%= edit.event_date ? new Date(edit.event_date).toISOString().slice(0,10) : '' %>"></div>
+  </div>
+  <label>Story / description</label><textarea name="description" rows="3"><%= edit.description||'' %></textarea>
+  <% if (BN) { %><label>Story (বাংলা)</label><textarea name="description_bn" rows="3"><%= edit.description_bn||'' %></textarea><% } %>
+  <label>Photos</label>
+  <% if (im.length) { %><div class="album-pics"><% im.forEach((u,i)=>{ %><label class="apic"><img src="<%= bimgA(u) %>" alt=""><span><input type="checkbox" name="keep" value="<%= u %>" checked> keep</span><span><input type="radio" name="cover" value="<%= u %>" <%= i===0?'checked':'' %>> cover</span></label><% }) %></div><% } %>
+  <input type="file" name="photos" accept="image/*" multiple>
+  <p class="muted" style="margin:4px 0 0">Add up to 40 photos at once. Untick “keep” to remove a photo.</p>
+  <label>Videos (YouTube / Facebook links, one per line)</label><textarea name="videos" rows="2" placeholder="https://www.youtube.com/watch?v=..."><%= (edit.videos||[]).join('\n') %></textarea>
+  <div class="row" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px">
+    <label class="inline"><input type="checkbox" name="featured" value="1" <%= edit.featured?'checked':'' %>> Featured (shown first)</label>
+    <label class="inline"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" <%= edit.active!==false?'checked':'' %>> Visible on the website</label>
+    <div><label style="margin-top:0">Order</label><input name="sort" type="number" value="<%= edit.sort||0 %>"></div>
+  </div>
+  <div class="flex mt"><button class="btn">Save album</button><a class="btn gray" href="?">Cancel</a><% if (edit.id) { %><button class="btn red" name="action" value="delete" data-confirm="Delete this album and its photos?">Delete</button><% } %></div>
+</form>
+<% } %>
+<% if (!rows.length && !edit) { %><div class="card" style="text-align:center;padding:40px"><h3>No albums yet</h3><p class="muted">Show your best work — weddings, projects, before/after, your venue.</p><a class="btn" href="?new=1">Create your first album</a></div><% } %>
+<div class="album-grid"><% rows.forEach(a=>{ const im=a.images||[]; %>
+  <a class="card album-card" href="?edit=<%= a.id %>"><div class="ac-cover"><% if (im[0]) { %><img src="<%= bimgA(im[0]) %>" alt=""><% } %></div><div><b><%= a.title %></b><div class="muted"><%= a.kind||'—' %> · <%= im.length %> photos<%= a.active?'':' · hidden' %><%= a.is_sample?' · sample':'' %></div></div></a>
+<% }) %></div>
+<%- include('_bottom') %>

@@ -1,0 +1,6 @@
+<% const its=d.items||[]; if (its.length || editMode) { %>
+<section class="kb kb-team bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true }) %>
+  <div class="tm-grid n<%= Math.min(its.length,4) %>"><% its.forEach((it,i)=>{ %><div class="tm-card"><div class="tm-ph"><% if (it.photo) { %><img src="<%= bimg(it.photo,600) %>" alt="<%= tx(it,'name') %>" loading="lazy"><% } else { %><span><%= String(tx(it,'name')||'?').replace(/^(Dr\.|Adv\.|Md\.)\s*/,'').slice(0,1) %></span><% } %></div><h3<%- ef('items.'+i+'.name') %>><%= tx(it,'name') %></h3><span class="tm-role"<%- ef('items.'+i+'.role') %>><%= tx(it,'role') %></span><p<%- ef('items.'+i+'.text') %>><%= tx(it,'text') %></p></div><% }) %></div>
+</div></section>
+<% } %>

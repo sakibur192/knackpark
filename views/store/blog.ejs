@@ -1,0 +1,6 @@
+<%- include('_head') %>
+<section class="kb kb-pagehead"><div class="wrap"><nav class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <span><%= title %></span></nav><h1><%= title %></h1><p class="kb-sub"><%= lang==='bn' ? 'টিপস, গাইড ও আমাদের খবর' : 'Tips, guides and news from us' %></p></div></section>
+<section class="kb kb-blog" style="padding-top:0"><div class="wrap"><div class="bl-grid">
+  <% posts.forEach((p,i)=>{ %><a class="bl-card<%= i===0?' bl-lead':'' %>" href="<%= base %>/blog/<%= p.slug %>"><div class="bl-img"><% if (p.cover) { %><img src="<%= bimg(p.cover,i===0?1200:800) %>" alt="" loading="<%= i<2?'eager':'lazy' %>"><% } %></div><div class="bl-body"><small><%= new Date(p.published_at).toLocaleDateString(lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',year:'numeric'}) %></small><h3><%= tx(p,'title') %></h3><p><%= tx(p,'excerpt') %></p><span class="kb-more"><%= lang==='bn'?'পড়ুন':'Read more' %> <i class="ico i-arrow-right"></i></span></div></a><% }) %>
+</div></div></section>
+<%- include('_foot') %>

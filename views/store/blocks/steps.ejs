@@ -1,0 +1,5 @@
+<% let its=d.items||[]; if (!its.length) its=[1,2,3,4].map(n=>({icon:['list-checks','calendar-days','wallet','badge-check'][n-1], title:t('step'+n), text:t('step'+n+'_d')})); %>
+<section class="kb kb-steps bg-<%= d.bg||'soft' %>" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, center: true, fallback: t('how_it_works') }) %>
+  <ol class="sp-row n<%= its.length %>"><% its.forEach((it,i)=>{ %><li><span class="sp-n"><%= String(i+1).padStart(2,'0') %></span><span class="sp-ic"><i class="ico i-<%= it.icon||'sparkles' %>"></i></span><b<%- ef('items.'+i+'.title') %>><%= tx(it,'title') %></b><p<%- ef('items.'+i+'.text') %>><%= tx(it,'text') %></p></li><% }) %></ol>
+</div></section>

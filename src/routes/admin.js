@@ -123,7 +123,9 @@ r.use(async (req, res, next) => {
     res.locals.daysLeft = req.tenant.expires_at ? Math.ceil((new Date(req.tenant.expires_at) - Date.now()) / 86400000) : null;
     const pc = await req.tdb.one(`SELECT count(*) FILTER (WHERE kind<>'booking')::int o, count(*) FILTER (WHERE kind='booking')::int b FROM orders WHERE tenant_id=$1 AND status='pending'`, [T(req)]);
     res.locals.pendingOrders = pc.o; res.locals.pendingBookings = pc.b;
+    res.locals.newMessages = (await req.tdb.one(`SELECT count(*)::int n FROM contact_messages WHERE tenant_id=$1 AND status='new'`, [T(req)])).n;
     res.locals.biz = req.ctx.biz;
+    res.locals.bimgA = (u) => require('../services/pagebuilder').bimg(u, 400);
     next();
   } catch (e) { next(e); }
 });
@@ -221,7 +223,8 @@ async function saveProduct(req, res, id) {
   f.booking = f.item_type === 'service' ? {
     mode: bsvc.MODES[b.bk_mode] ? b.bk_mode : undefined, unit: bsvc.UNITS[b.bk_unit] ? b.bk_unit : '', unit_label: String(b.bk_unit_label || '').trim().slice(0, 40) || undefined, unit_bn: String(b.bk_unit_bn || '').trim().slice(0, 40) || undefined,
     minutes: Math.max(0, Math.min(1440, U.int(b.bk_minutes, 0))), includes: lines(b.bk_includes), includes_bn: lines(b.bk_includes_bn), batches: lines(b.bk_batches, 30),
-    capacity: Math.max(0, U.int(b.bk_capacity, 0)) || undefined, qty: !!b.bk_qty || undefined, min_qty: Math.max(1, U.int(b.bk_min_qty, 1)), por: !!b.bk_por || undefined, at_home: !!b.bk_at_home || undefined
+    capacity: Math.max(0, U.int(b.bk_capacity, 0)) || undefined, qty: !!b.bk_qty || undefined, min_qty: Math.max(1, U.int(b.bk_min_qty, 1)), por: !!b.bk_por || undefined, at_home: !!b.bk_at_home || undefined,
+    series: String(b.bk_series || '').trim().slice(0, 60) || undefined, series_bn: String(b.bk_series_bn || '').trim().slice(0, 60) || undefined
   } : {};
   if (f.item_type === 'service') { f.track_stock = false; f.allow_preorder = false; }
   const existing = id ? await req.tdb.one('SELECT * FROM products WHERE tenant_id=$1 AND id=$2', [tid, id]) : null;
@@ -296,6 +299,7 @@ async function saveProduct(req, res, id) {
   if (keep.length) {
     await req.tdb.q('UPDATE products SET stock=(SELECT COALESCE(sum(stock),0) FROM product_variants WHERE tenant_id=$1 AND product_id=$2) WHERE tenant_id=$1 AND id=$2', [tid, pid]);
   }
+  await req.tdb.q('UPDATE products SET meta_title=$1, meta_description=$2 WHERE tenant_id=$3 AND id=$4', [String(b.meta_title || '').trim().slice(0, 70) || null, String(b.meta_description || '').trim().slice(0, 170) || null, tid, pid]);
   await log(req, id ? 'product.update' : 'product.create', f.name);
   req.flash('ok', f.item_type === 'service' ? 'Service saved.' : 'Product saved.');
   res.go('/admin/products/' + pid);
@@ -1208,6 +1212,8 @@ r.post('/reviews/add', mw.perm('products'), ...up(upload.single('image')), async
 
 // ---------------- bookings (service businesses) ----------------
 require('./bookings')(r, { T, log, changeStatus, U, db });
+require('./content')(r, { T, log, U });
+require('./customize')(r, { T, log });
 
 // ---------------- appearance (themes + customize) ----------------
 r.get('/appearance', mw.perm('settings'), async (req, res, next) => {
@@ -1727,19 +1733,20 @@ r.get('/analytics', mw.perm('reports'), async (req, res, next) => {
     const R = U.dateRange(req, '30d');
     const { from, to } = R;
     const days = (await req.tdb.q(`SELECT to_char(d,'YYYY-MM-DD') AS day, COALESCE(a.views,0) views, COALESCE(a.visitors,0) visitors, COALESCE(a.product_views,0) product_views,
-        COALESCE(a.add_to_cart,0) add_to_cart, COALESCE(a.checkouts,0) checkouts, COALESCE(a.orders,0) orders, COALESCE(a.revenue,0)::float revenue
+        COALESCE(a.add_to_cart,0) add_to_cart, COALESCE(a.checkouts,0) checkouts, COALESCE(a.orders,0) orders, COALESCE(a.revenue,0)::float revenue,
+        COALESCE(a.bookings,0) bookings, COALESCE(a.booking_starts,0) booking_starts, COALESCE(a.leads,0) leads, COALESCE(a.whatsapp_clicks,0) whatsapp_clicks, COALESCE(a.call_clicks,0) call_clicks, COALESCE(a.messages,0) messages
       FROM generate_series($2::date, $3::date, interval '1 day') d LEFT JOIN analytics_daily a ON a.tenant_id=$1 AND a.day=d::date ORDER BY d DESC`, [tid, from, to])).rows;
-    const tot = days.reduce((a, d) => { for (const k of ['views', 'visitors', 'product_views', 'add_to_cart', 'checkouts', 'orders', 'revenue']) a[k] = (a[k] || 0) + Number(d[k]); return a; }, {});
+    const tot = days.reduce((a, d) => { for (const k of ['views', 'visitors', 'product_views', 'add_to_cart', 'checkouts', 'orders', 'revenue', 'bookings', 'booking_starts', 'leads', 'whatsapp_clicks', 'call_clicks', 'messages']) a[k] = (a[k] || 0) + Number(d[k]); return a; }, {});
     const top = async (kind, lim = 10) => (await req.tdb.q(`SELECT key, sum(count)::int n FROM analytics_keys WHERE tenant_id=$1 AND kind=$2 AND day BETWEEN $3 AND $4 GROUP BY key ORDER BY n DESC LIMIT ${lim}`, [tid, kind, from, to])).rows;
-    const [sources, devices, pages, prodViews, carts, sold] = await Promise.all([top('source'), top('device', 5), top('page', 12), top('product'), top('cart'), top('sold')]);
+    const [sources, devices, pages, prodViews, carts, sold, campaigns] = await Promise.all([top('source'), top('device', 5), top('page', 12), top('product'), top('cart'), top('sold'), top('campaign')]);
     const ids = [...new Set([...prodViews, ...carts, ...sold].map((x) => U.int(x.key)).filter(Boolean))];
     const names = ids.length ? Object.fromEntries((await req.tdb.q('SELECT id, name FROM products WHERE tenant_id=$1 AND id = ANY($2)', [tid, ids])).rows.map((p) => [String(p.id), p.name])) : {};
     if (req.query.export) {
-      const head = 'date,visitors,page_views,product_views,add_to_cart,checkouts,orders,revenue,conversion_%';
-      const lines = days.slice().reverse().map((d) => [d.day, d.visitors, d.views, d.product_views, d.add_to_cart, d.checkouts, d.orders, d.revenue, d.visitors ? (d.orders / d.visitors * 100).toFixed(2) : 0].join(','));
+      const head = 'date,visitors,page_views,product_views,add_to_cart,checkouts,orders,bookings_started,bookings,leads,whatsapp_clicks,call_clicks,messages,revenue,conversion_%';
+      const lines = days.slice().reverse().map((d) => [d.day, d.visitors, d.views, d.product_views, d.add_to_cart, d.checkouts, d.orders, d.booking_starts, d.bookings, d.leads, d.whatsapp_clicks, d.call_clicks, d.messages, d.revenue, d.visitors ? ((Number(d.orders) + Number(d.bookings) + Number(d.leads)) / d.visitors * 100).toFixed(2) : 0].join(','));
       return res.type('text/csv').attachment(`analytics-${from}-to-${to}.csv`).send('\ufeff' + [head, ...lines].join('\n'));
     }
-    res.render('admin/analytics', { title: 'Analytics', R, query: req.query, from, to, range: R.key, days, tot, sources, devices, pages, prodViews, carts, sold, names });
+    res.render('admin/analytics', { title: 'Analytics', R, query: req.query, from, to, range: R.key, days, tot, sources, devices, pages, prodViews, carts, sold, names, campaigns });
   } catch (e) { next(e); }
 });
 

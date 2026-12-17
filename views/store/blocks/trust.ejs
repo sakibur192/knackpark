@@ -1,0 +1,5 @@
+<% const its=(d.items||[]); if (its.length) { %>
+<section class="kb kb-trust bg-<%= d.bg||'' %>" data-kb="<%= b.id %>"><div class="wrap"><div class="tr-grid">
+  <% its.forEach((it,i)=>{ %><div class="tr-item"><span class="tr-ic"><i class="ico i-<%= it.icon||'badge-check' %>"></i></span><div><b<%- ef('items.'+i+'.title') %>><%= tx(it,'title') %></b><small<%- ef('items.'+i+'.text') %>><%= tx(it,'text') %></small></div></div><% }) %>
+</div></div></section>
+<% } %>

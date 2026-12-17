@@ -1,0 +1,24 @@
+<% let ps=(bd.services||[]); if (d.category) { const cc=(categories||[]).find(c=>c.slug===d.category); if (cc) ps=ps.filter(p=>p.category_id===cc.id); } ps=ps.slice(0, d.limit||48); if (ps.length || editMode) { const cats=(categories||[]).filter(c=>!c.parent_id && ps.some(p=>p.category_id===c.id)); const ser=seriesOf(ps, lang); const style=d.style||'cards'; %>
+<section class="kb kb-packages" data-kb="<%= b.id %>" id="packages"><div class="wrap">
+  <%- include('_sh', { d, fallback: t('popular_services'), link: locals.fullList ? null : { href: base+'/shop', text: t('view_all') } }) %>
+  <div class="pk-wrap<%= d.series && ser.length>1 ? ' has-side' : '' %>" data-pk>
+    <% if (d.series && ser.length>1) { %><aside class="pk-side"><button type="button" class="on" data-series=""><%= lang==='bn'?'সব প্যাকেজ':'All packages' %></button><% ser.forEach(([k,lbl])=>{ %><button type="button" data-series="<%= k %>"><%= lbl %></button><% }) %></aside><% } %>
+    <div class="pk-main">
+      <% if (d.tabs!==false && cats.length>1) { %><div class="pk-tabs"><button type="button" class="on" data-cat=""><%= lang==='bn'?'সব':'All' %></button><% cats.forEach(c=>{ %><button type="button" data-cat="<%= c.id %>"><%= L(c,'name') %></button><% }) %></div><% } %>
+      <% if (style==='compare' && ps.length) { const cols=ps.slice(0,4); %>
+        <div class="pk-compare"><% cols.forEach((p,i)=>{ const bk=p.booking||{}, inc=((lang==='bn'&&(bk.includes_bn||[]).length)?bk.includes_bn:bk.includes)||[]; %>
+          <div class="pk-col<%= i===1?' hot':'' %>" data-cat="<%= p.category_id %>" data-series="<%= bk.series||'' %>"><% if (i===1) { %><span class="pk-flag"><%= lang==='bn'?'সবচেয়ে জনপ্রিয়':'Most popular' %></span><% } %><h3><%= L(p,'name') %></h3><div class="pk-price"><b><%= money(finalPrice(p)) %></b><small><%= unitOf(p,lang) %></small></div><ul><% inc.forEach(x=>{ %><li><i class="ico i-check"></i><%= x %></li><% }) %></ul><a class="btn" href="<%= base %>/product/<%= p.slug %>#book"><%= t('book_now') %></a></div>
+        <% }) %></div>
+      <% } else if (style==='list') { %>
+        <div class="pk-list"><% ps.forEach(p=>{ const bk=p.booking||{}, inc=((lang==='bn'&&(bk.includes_bn||[]).length)?bk.includes_bn:bk.includes)||[]; %>
+          <a class="pk-row" href="<%= base %>/product/<%= p.slug %>" data-cat="<%= p.category_id %>" data-series="<%= bk.series||'' %>"><img src="<%= pimg(p) %>" alt="" loading="lazy"><div><% if (bk.series) { %><span class="svc-series"><%= lang==='bn'&&bk.series_bn?bk.series_bn:bk.series %></span><% } %><h3><%= L(p,'name') %></h3><p><%= inc.slice(0,3).join(' · ') %></p></div><div class="pk-price"><b><%= Number(p.price)? money(finalPrice(p)) : t('price_on_request') %></b><small><%= unitOf(p,lang) %></small><span class="btn sm"><%= t('details') %></span></div></a>
+        <% }) %></div>
+      <% } else { %>
+        <div class="grid svc-grid"><% ps.forEach(p => { %><%- include('../_card', { p }) %><% }) %></div>
+      <% } %>
+      <p class="pk-empty muted" hidden><%= lang==='bn'?'এই ফিল্টারে কোনো প্যাকেজ নেই।':'No packages in this filter.' %></p>
+      <% if (!ps.length && editMode) { %><div class="kb-ph"><i class="ico i-list-checks"></i> <%= lang==='bn'?'অ্যাডমিন → সার্ভিস থেকে প্যাকেজ যোগ করুন':'Add packages in Admin → Services & packages' %></div><% } %>
+    </div>
+  </div>
+</div></section>
+<% } %>

@@ -149,6 +149,18 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 - **SEO:** per-page titles and descriptions, verification codes (Google, Bing, Facebook, Pinterest, Yandex), structured data, `/sitemap.xml`, `/robots.txt`, canonical links.
 - **Ad link builder** and a **server events log** with a "Send test event" button.
 
+## 6h. Version 2.1 — visual editor, portfolio, blog, SEO and analytics for every store
+
+- **Visual editor (Admin → Edit website):** live preview of the real site (desktop / tablet / mobile, English / বাংলা). Click a section in the preview to edit it, click any text to type directly, drag sections to reorder, hide / duplicate / delete, add new sections from a library of 26 types, change colours, fonts, corner style and the menu. Everything is saved as a draft and goes live only when you press **Publish** (Discard and Undo available).
+- **26 section types:** hero (text + photo, full-width photo, centred, slider, background video), trust badges, numbers, categories, products, packages with series + type filters (like a wedding studio's price list), flash sale, promo banners, banner slider, category rows, pricing table, gallery / portfolio with filter tabs and lightbox, videos (YouTube / Facebook / mp4), before / after slider, clients, about, features, how it works, team, reviews, FAQ, call to action, offer with countdown, contact + map + message form, latest blog posts, text.
+- **Every theme has its own ready-made home page** written for that business (42 service niches + 7 shop categories): about text, features, numbers, team, FAQ and reviews in English and Bangla, plus sample portfolio albums and a blog post.
+- **Portfolio (Admin → Portfolio):** albums with photos, YouTube/Facebook videos, type, location and date → /portfolio and /portfolio/<album>.
+- **Blog (Admin → Blog):** posts with cover, summary, SEO title/description, draft or published → /blog and /blog/<post>.
+- **Inbox (Admin → Inbox):** messages from the contact form (with spam trap and rate limit); each one is a Lead in analytics and Meta Pixel / Conversions API.
+- **SEO for every store:** schema.org JSON-LD for the business type (Physician, Dentist, Resort, LegalService, …), Product / Service with price, reviews, breadcrumbs, FAQ, blog posts and galleries; canonical URL, Open Graph and Twitter tags; sitemap now includes portfolio, blog, pages and contact; per-product Google title / description.
+- **Analytics for every store:** booking funnel (service views → started booking → bookings), leads, contact messages, WhatsApp and call clicks, utm_campaign report; Meta Pixel / GA4 / TikTok events for bookings, leads and contact clicks. Pixel, GA4 and TikTok are now included in every plan.
+- Theme switch from Super admin now really changes the live site (resets the saved design, optional new samples, clears the cache).
+
 ## 6g. Version 2.0 — service & booking websites (98 themes)
 
 - **42 new service themes** next to the 56 shop themes (98 in total), each with its own real Pexels photos, colours, fonts, Bangla + English text and sample services:

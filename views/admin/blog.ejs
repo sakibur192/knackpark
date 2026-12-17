@@ -1,0 +1,30 @@
+<%- include('_top') %>
+<div class="flex" style="justify-content:space-between;margin-bottom:14px"><p class="muted" style="margin:0">Blog posts bring visitors from Google. They appear at <b><%= localStoreUrl.replace(/\/$/,'') %>/blog</b>, in the sitemap and in the “Latest posts” section.</p><a class="btn" href="?new=1"><i class="ico i-plus"></i> New post</a></div>
+<% if (edit) { %>
+<form class="card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><% if (edit.id) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+  <label>Title</label><input name="title" required maxlength="200" value="<%= edit.title||'' %>">
+  <% if (BN) { %><label>Title (বাংলা)</label><input name="title_bn" maxlength="200" value="<%= edit.title_bn||'' %>"><% } %>
+  <label>Short summary (shown on cards and Google)</label><textarea name="excerpt" rows="2" maxlength="400"><%= edit.excerpt||'' %></textarea>
+  <% if (BN) { %><label>Summary (বাংলা)</label><textarea name="excerpt_bn" rows="2" maxlength="400"><%= edit.excerpt_bn||'' %></textarea><% } %>
+  <label>Article (leave an empty line between paragraphs; simple HTML allowed)</label><textarea name="body" rows="14"><%= edit.body||'' %></textarea>
+  <% if (BN) { %><label>Article (বাংলা)</label><textarea name="body_bn" rows="10"><%= edit.body_bn||'' %></textarea><% } %>
+  <div class="row" style="grid-template-columns:1fr 1fr">
+    <div><label>Cover photo</label><% if (edit.cover) { %><img src="<%= bimgA(edit.cover) %>" alt="" style="max-height:110px;border-radius:8px;margin-bottom:6px"><label class="inline"><input type="checkbox" name="remove_cover" value="1"> remove</label><% } %><input type="file" name="cover_file" accept="image/*"></div>
+    <div><label>Status</label><select name="status"><option value="published" <%= edit.status!=='draft'?'selected':'' %>>Published</option><option value="draft" <%= edit.status==='draft'?'selected':'' %>>Draft (hidden)</option></select>
+      <label>Publish date</label><input type="date" name="published_at" value="<%= new Date(edit.published_at||Date.now()).toISOString().slice(0,10) %>"></div>
+  </div>
+  <details class="mt"><summary><b>SEO (optional)</b></summary>
+    <label>URL slug</label><input name="slug" value="<%= edit.slug||'' %>" placeholder="auto from title">
+    <label>Google title (max 70)</label><input name="meta_title" maxlength="70" value="<%= edit.meta_title||'' %>">
+    <label>Google description (max 170)</label><textarea name="meta_description" rows="2" maxlength="170"><%= edit.meta_description||'' %></textarea>
+    <label>Tags</label><input name="tags" value="<%= edit.tags||'' %>" placeholder="wedding, tips">
+  </details>
+  <div class="flex mt"><button class="btn">Save post</button><a class="btn gray" href="?">Cancel</a><% if (edit.id) { %><button class="btn red" name="action" value="delete" data-confirm="Delete this post?">Delete</button><% } %></div>
+</form>
+<% } %>
+<div class="card"><table class="tbl"><thead><tr><th>Post</th><th>Status</th><th>Date</th><th>Views</th><th></th></tr></thead><tbody>
+<% if (!rows.length) { %><tr><td colspan="5" class="muted" style="text-align:center;padding:30px">No posts yet. <a href="?new=1">Write your first post</a></td></tr><% } %>
+<% rows.forEach(p=>{ %><tr><td><b><%= p.title %></b><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted">/blog/<%= p.slug %></div></td><td><span class="pill <%= p.status==='draft'?'pending':'delivered' %>"><%= p.status %></span></td><td><%= new Date(p.published_at).toLocaleDateString('en-GB') %></td><td><%= p.views %></td><td><a class="btn gray sm" href="?edit=<%= p.id %>">Edit</a></td></tr><% }) %>
+</tbody></table></div>
+<%- include('_bottom') %>

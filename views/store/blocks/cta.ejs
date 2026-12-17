@@ -1,0 +1,5 @@
+<% const im=bimg(d.image,1800); const wa=String(store.whatsapp||'').replace(/\D/g,'').replace(/^88/,''); %>
+<section class="kb kb-cta bg-<%= d.bg||'brand' %><%= im?' has-img':'' %>" data-kb="<%= b.id %>"><div class="wrap"><div class="ct-box"<% if (im) { %> style="--img:url('<%= im %>')"<% } %>>
+  <div><h2<%- ef('title') %>><%= tx(d,'title') %></h2><p<%- ef('text') %>><%= tx(d,'text') %></p></div>
+  <div class="ct-btns"><a class="btn lg alt" href="<%= d.link ? (d.link.startsWith('/')?base+d.link:d.link) : base+'/shop' %>"<%- ef('btn') %>><%= tx(d,'btn') || t('shop_now') %></a><% if (d.whatsapp && wa) { %><a class="btn lg ghost" href="https://wa.me/88<%= wa %>" target="_blank" rel="noopener" data-track="whatsapp"><i class="ico i-whatsapp"></i> WhatsApp</a><% } %></div>
+</div></div></section>

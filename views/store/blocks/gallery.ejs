@@ -1,0 +1,14 @@
+<% const src=d.source||'albums'; let pics=[]; if (src==='albums') { (bd.albums||[]).forEach(a=>(a.images||[]).forEach((u,i)=>pics.push({u, kind: tx(a,'kind')||'', album: a, cover: i===0}))); } else if (src==='products') { pics=(bd.productImages||[]).map(u=>({u})); } else { pics=(d.images||[]).map(u=>({u})); }
+   // spread albums so the first rows mix every album
+   if (src==='albums') { const by={}; pics.forEach(p=>{ (by[p.album.id]=by[p.album.id]||[]).push(p) }); const lists=Object.values(by); pics=[]; for (let r=0; lists.some(l=>l[r]); r++) lists.forEach(l=>{ if (l[r]) pics.push(l[r]) }); }
+   const lim=d.limit||9; const kinds=[...new Set(pics.map(p=>p.kind).filter(Boolean))]; const shown=pics.slice(0, d.filter && kinds.length>1 ? Math.max(lim, 24) : lim);
+   if (shown.length || editMode) { const lay=d.layout||'masonry'; %>
+<section class="kb kb-gallery" data-kb="<%= b.id %>"><div class="wrap">
+  <%- include('_sh', { d, fallback: t('gallery'), link: src==='albums' && (bd.albums||[]).length ? { href: base+'/portfolio', text: tx(d,'link_text') || t('view_all') } : null }) %>
+  <% if (d.filter && kinds.length>1) { %><div class="pk-tabs gl-tabs" data-gl-tabs><button type="button" class="on" data-kind=""><%= lang==='bn'?'সব':'All' %></button><% kinds.forEach(k=>{ %><button type="button" data-kind="<%= k %>"><%= k %></button><% }) %></div><% } %>
+  <div class="gl gl-<%= lay %>" data-gallery data-limit="<%= lim %>"<%- lay==='carousel' ? ' data-carousel' : '' %>>
+    <% shown.forEach((p,i)=>{ const full=bimg(p.u,1600), th=bimg(p.u,800); %><figure data-kind="<%= p.kind||'' %>" <%- i>=lim ? 'hidden' : '' %>><a href="<%= full %>" data-lightbox="g<%= b.id %>" <% if (p.album) { %>data-caption="<%= tx(p.album,'title') %>" data-album="<%= base %>/portfolio/<%= p.album.slug %>"<% } %>><img src="<%= th %>" alt="<%= p.album ? tx(p.album,'title') : '' %>" loading="lazy" decoding="async"></a><% if (p.album && p.cover && lay!=='carousel') { %><figcaption><%= tx(p.album,'title') %></figcaption><% } %></figure><% }) %>
+  </div>
+  <% if (!shown.length && editMode) { %><div class="kb-ph"><i class="ico i-images"></i> <%= lang==='bn'?'অ্যাডমিন → পোর্টফোলিও থেকে অ্যালবাম যোগ করুন, অথবা এখানে ছবি দিন':'Add albums in Admin → Portfolio, or add photos to this section' %></div><% } %>
+</div></section>
+<% } %>

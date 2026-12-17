@@ -2,6 +2,7 @@
 (function () {
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   document.addEventListener('submit', function (e) { var f = e.target; if (f.dataset && f.dataset.confirm && !confirm(f.dataset.confirm)) e.preventDefault(); }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-confirm]'); if (b && !confirm(b.dataset.confirm)) e.preventDefault(); }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-act]') : null; if (!t) return;
     var a = t.dataset.act;

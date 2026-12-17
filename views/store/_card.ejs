@@ -1,10 +1,11 @@
 <% if (p.item_type==='service') { const _bk=p.booking||{}, _BN=lang==='bn', _fp=finalPrice(p), _off=offPct(p), _u=unitOf(p,lang), _inc=((_BN&&(_bk.includes_bn||[]).length)?_bk.includes_bn:_bk.includes)||[], _free=!_bk.por&&Number(p.price)===0, _por=_bk.por||(_bk.mode==='inquiry'&&!Number(p.price)); %>
-<div class="card svc-card">
+<div class="card svc-card" data-cat="<%= p.category_id||'' %>" data-series="<%= _bk.series||'' %>">
   <a class="img" href="<%= base %>/product/<%= p.slug %>">
     <% if (_off) { %><span class="tag badge">-<%= num(_off) %>%</span><% } %>
     <% const _im = pimg(p), _ss = srcset(_im); %><img src="<%= _ss ? _im.replace(/\.webp$/,'-400.webp') : _im %>" <% if (_ss) { %>srcset="<%= _ss %>" sizes="(max-width:640px) 100vw, 380px"<% } %> alt="<%= L(p,'name') %>" loading="lazy" decoding="async" width="400" height="300">
   </a>
   <div class="body">
+    <% if (_bk.series) { %><span class="svc-series"><%= _BN&&_bk.series_bn?_bk.series_bn:_bk.series %></span><% } %>
     <a href="<%= base %>/product/<%= p.slug %>"><h3><%= L(p,'name') %></h3></a>
     <% if (_inc.length) { %><ul class="svc-mini"><% _inc.slice(0,3).forEach(x=>{ %><li><i class="ico i-check"></i><%= x %></li><% }) %></ul><% } %>
     <div class="svc-cardfoot">
