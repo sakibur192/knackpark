@@ -275,18 +275,14 @@ async function seed(config, bcrypt) {
   // stores created with a theme name from an older version move to the matching current theme
   for (const [old, cur] of Object.entries(ALIASES)) await db.q('UPDATE tenants SET theme_key=$1 WHERE theme_key=$2', [cur, old]);
   try { await db.q('DELETE FROM themes WHERE NOT (key = ANY($1))', [THEMES.map((t) => t.key)]); } catch (_) { /* still referenced somewhere: harmless */ }
-  // Service & booking websites get their own plan: the single-product price, without the one-product landing page limit
-  if (!(await db.q(`SELECT 1 FROM plans WHERE for_kind='service'`)).rows.length) {
-    const sp = (await db.q(`SELECT * FROM plans WHERE single_product ORDER BY sort, id LIMIT 1`)).rows[0];
-    const mp = (await db.q(`SELECT * FROM plans WHERE NOT single_product ORDER BY sort, id LIMIT 1`)).rows[0];
-    if (sp && mp && !(await db.q(`SELECT 1 FROM plans WHERE code='service'`)).rows.length) {
-      await db.q(`INSERT INTO plans(code,name,price,period_days,max_products,storage_mb,max_orders_month,max_staff,sms_credits,max_domains,single_product,features,sort,for_kind,is_public)
-        VALUES ('service','Service & Booking',$1,$2,50,$3,$4,$5,$6,$7,false,$8,0,'service',true)`,
-      [sp.price, sp.period_days, Math.max(Number(sp.storage_mb), 1024), sp.max_orders_month, Math.max(Number(sp.max_staff), 2), sp.sms_credits, sp.max_domains, JSON.stringify(mp.features)]);
-      await db.q(`UPDATE plans s SET price_quarterly=x.price_quarterly, price_yearly=x.price_yearly, monthly_enabled=x.monthly_enabled, trial_days=x.trial_days,
-          max_images_per_product=GREATEST(x.max_images_per_product, 8), max_videos_per_product=x.max_videos_per_product, max_videos_total=GREATEST(x.max_videos_total, 10), video_max_mb=x.video_max_mb
-        FROM plans x WHERE s.code='service' AND x.id=$1`, [sp.id]).catch((e) => console.error('[seed service plan]', e.message));
-    }
+  // Service & booking websites have their own plan: ৳499/month, a full service website (not a landing page).
+  // Super admin can change the price and limits later in Plans.
+  if (!(await db.q(`SELECT 1 FROM plans WHERE code='service' OR for_kind='service'`)).rows.length) {
+    const mp = (await db.q(`SELECT features FROM plans WHERE NOT single_product ORDER BY sort, id LIMIT 1`)).rows[0];
+    await db.q(`INSERT INTO plans(code,name,price,period_days,max_products,storage_mb,max_orders_month,max_staff,sms_credits,max_domains,single_product,features,sort,for_kind,is_public,
+        price_quarterly,price_yearly,monthly_enabled,max_images_per_product,max_videos_per_product,max_videos_total,video_max_mb)
+      VALUES ('service','Service & Booking',499,30,50,1024,2000,2,50,1,false,$1,0,'service',true,1347,4790,true,8,1,10,30)`,
+    [JSON.stringify((mp && mp.features) || { ...ALL_ON, remove_branding: false })]);
   }
   await seedPayMethods();
   await db.q(`UPDATE plans SET features = features || '{"expenses":true,"network_check":true}'::jsonb WHERE NOT (features ? 'expenses')`);
