@@ -14,7 +14,9 @@
 <form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="info"><h2>Store info</h2>
 <label>Store name</label><input name="name" value="<%= t.name %>"><label>Store address (subdomain)</label><input name="slug" value="<%= t.slug %>">
 <label>Owner name</label><input name="owner_name" value="<%= t.owner_name||'' %>"><label>Owner phone</label><input name="owner_phone" value="<%= t.owner_phone||'' %>"><label>Owner email</label><input name="owner_email" value="<%= t.owner_email||'' %>">
-<label>Theme</label><select name="theme_key"><% themes.forEach(x=>{ %><option value="<%= x.key %>" <%= t.theme_key===x.key?'selected':'' %>><%= x.categoryName %> — <%= x.name %></option><% }) %></select>
+<label>Theme</label><select name="theme_key"><% themes.forEach(x=>{ %><option value="<%= x.key %>" <%= t.theme_key===x.key?'selected':'' %>><%= x.kind==='service'?'Service':'Shop' %> · <%= x.categoryName %> — <%= x.name %></option><% }) %></select>
+<label class="check"><input type="checkbox" name="theme_reset" value="1" checked> Use the new theme's colours, fonts and hero text (drops the owner's custom design)</label>
+<label class="check"><input type="checkbox" name="theme_sample" value="1"> Replace sample products and banners with the new theme's (the owner's own products are kept)</label>
 <label>Private notes (only super admins see)</label><textarea name="notes" rows="3"><%= t.notes||'' %></textarea><button class="btn mt">Save info</button></form>
 <form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="plan"><h2>Plan & status</h2>
 <label>Plan</label><select name="plan_id"><% plans.forEach(p=>{ %><option value="<%= p.id %>" <%= t.plan_id===p.id?'selected':'' %>><%= p.name %> (৳<%= Number(p.price) %>)</option><% }) %></select>

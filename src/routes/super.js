@@ -173,8 +173,14 @@ r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
     if (b.section === 'info') {
       const slug = U.slugify(b.slug || t.slug).replace(/[^a-z0-9-]/g, '');
       if (slug !== t.slug && !(await provision.slugAvailable(slug))) { req.flash('err', 'That store address is taken.'); return res.redirect('/superadmin/tenants/' + id); }
-      await db.q('UPDATE tenants SET name=$1, slug=$2, owner_name=$3, owner_phone=$4, owner_email=$5, notes=$6, theme_key=$7 WHERE id=$8',
-        [String(b.name).slice(0, 80), slug, b.owner_name, U.normPhone(b.owner_phone), String(b.owner_email || '').toLowerCase(), String(b.notes || '').slice(0, 4000), THEME_MAP[b.theme_key] ? b.theme_key : t.theme_key, id]);
+      await db.q('UPDATE tenants SET name=$1, slug=$2, owner_name=$3, owner_phone=$4, owner_email=$5, notes=$6 WHERE id=$7',
+        [String(b.name).slice(0, 80), slug, b.owner_name, U.normPhone(b.owner_phone), String(b.owner_email || '').toLowerCase(), String(b.notes || '').slice(0, 4000), id]);
+      if (THEME_MAP[b.theme_key] && (b.theme_key !== t.theme_key || b.theme_reset || b.theme_sample)) {
+        await provision.switchTheme(id, b.theme_key, { resetDesign: !!b.theme_reset, replaceSample: !!b.theme_sample });
+        await log(req, 'tenant.theme', `${t.theme_key} -> ${b.theme_key}${b.theme_reset ? ' reset' : ''}${b.theme_sample ? ' samples' : ''}`, id);
+        req.themeMsg = `Saved. Theme changed to ${THEME_MAP[b.theme_key].name} — the store shows it now.`;
+      }
+      mw.bust(id);
     }
     if (b.section === 'plan') {
       const status = ['trial', 'unpaid', 'active', 'suspended', 'expired'].includes(b.status) ? b.status : t.status;
@@ -214,7 +220,7 @@ r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
       await log(req, 'tenant.user_update', '#' + b.user_id, id);
     }
     mw.bust(id);
-    req.flash('ok', 'Saved.');
+    req.flash('ok', req.themeMsg || 'Saved.');
     res.redirect('/superadmin/tenants/' + id);
   } catch (e) { next(e); }
 });

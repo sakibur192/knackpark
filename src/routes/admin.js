@@ -1224,16 +1224,7 @@ r.post('/appearance/theme', mw.perm('settings'), async (req, res, next) => {
   try {
     const key = req.body.theme;
     if (THEME_MAP[key]) {
-      await db.q('UPDATE tenants SET theme_key=$1 WHERE id=$2', [key, T(req)]);
-      if (req.body.reset) await req.tdb.q(`UPDATE store_settings SET theme = theme - 'colors' - 'fonts' - 'layout' - 'radius' - 'hero' WHERE tenant_id=$1`, [T(req)]);
-      // a service theme on a product store (or the other way round) also switches what the store sells, unless it sells both
-      const nk = THEME_MAP[key].kind === 'service' ? 'service' : 'shop';
-      if (req.ctx.biz.type !== 'both' && req.ctx.biz.type !== nk) {
-        const cur = (await req.tdb.one('SELECT data FROM store_settings WHERE tenant_id=$1', [T(req)])).data || {};
-        cur.biz_type = nk; cur.courier_enabled = nk === 'shop';
-        if (nk === 'service' && !(cur.booking && cur.booking.mode)) cur.booking = { ...(cur.booking || {}), mode: THEME_MAP[key].mode };
-        await req.tdb.q('UPDATE store_settings SET data=$1, theme = theme - \'sections\' WHERE tenant_id=$2', [JSON.stringify(cur), T(req)]);
-      }
+      await provision.switchTheme(T(req), key, { resetDesign: !!req.body.reset, replaceSample: !!req.body.samples });
       mw.bust(T(req));
       await log(req, 'theme.switch', key);
       req.flash('ok', `Theme changed to ${THEME_MAP[key].name}. Your products and settings are kept.`);

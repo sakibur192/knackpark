@@ -247,6 +247,38 @@ async function clearSample(tenantId) {
   await tdb.q(`DELETE FROM categories c WHERE tenant_id=$1 AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id=c.id)`, [tenantId]);
 }
 
+// Switch a store to another theme. Used by the store admin and the super admin, so both behave the same.
+// resetDesign: drop saved colours, fonts, layout, corner radius and hero text, so the new theme's design shows.
+// replaceSample: swap the old theme's sample products/categories/banners for the new theme's (real products are kept).
+async function switchTheme(tenantId, key, { resetDesign = true, replaceSample = false } = {}) {
+  const theme = THEME_MAP[key];
+  if (!theme) return false;
+  const tdb = db.forTenant(tenantId);
+  const t = (await db.q('SELECT t.*, p.single_product FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.id=$1', [tenantId])).rows[0];
+  if (!t) return false;
+  await db.q('UPDATE tenants SET theme_key=$1 WHERE id=$2', [key, tenantId]);
+  const st = (await tdb.one('SELECT data, theme FROM store_settings WHERE tenant_id=$1', [tenantId])) || { data: {}, theme: {} };
+  const data = st.data || {}, design = st.theme || {};
+  const kind = theme.kind === 'service' ? 'service' : 'shop';
+  const was = data.biz_type || (THEME_MAP[t.theme_key] && THEME_MAP[t.theme_key].kind === 'service' ? 'service' : 'shop');
+  if (resetDesign) ['colors', 'fonts', 'layout', 'radius', 'hero'].forEach((k) => delete design[k]);
+  if (was !== 'both' && was !== kind) {
+    data.biz_type = kind; data.courier_enabled = kind === 'shop';
+    if (kind === 'service') data.booking = { ...(data.booking || {}), mode: theme.mode };
+    delete design.sections;
+  }
+  await tdb.q('UPDATE store_settings SET data=$1, theme=$2 WHERE tenant_id=$3', [JSON.stringify(data), JSON.stringify(design), tenantId]);
+  if (replaceSample) {
+    await clearSample(tenantId);
+    await tdb.q('DELETE FROM banners WHERE tenant_id=$1 AND is_sample', [tenantId]);
+    const lm = data.lang_mode || 'en';
+    await loadSample(tenantId, key, t.single_product, lm);
+    try { await renderSampleMedia(tenantId, key, lm, { replace: true }); } catch (e) { console.error('[theme switch images]', e.message); }
+  }
+  try { require('../middleware').bust(tenantId); } catch (e) { /* cache clears itself within 15 s */ }
+  return true;
+}
+
 // Public demo stores (read-only dashboards). Created once at startup when config.demoStores is true.
 const DEMOS = [
   { slug: 'demo', name: 'Glow Bazar', theme: 'beauty', plan: 'multi', phone: '01700000001' },
@@ -276,4 +308,4 @@ async function ensureDemos() {
   }
 }
 
-module.exports = { demoVideo, DEMOS, ensureDemos, renderSampleMedia, createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };
+module.exports = { switchTheme, demoVideo, DEMOS, ensureDemos, renderSampleMedia, createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };
