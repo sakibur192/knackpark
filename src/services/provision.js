@@ -1,4 +1,7 @@
 // Creates a new store: tenant row, owner account, settings, theme and sample catalog.
+const fs = require('fs');
+const path = require('path');
+const config = require('../../config');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { THEME_MAP, BN } = require('../themes');
@@ -209,6 +212,56 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
   return stat;
 }
 
+// The settings a brand-new store starts with
+function defaultSettings({ storeName, phone, email, LM, theme }) {
+  return {
+    store_name: storeName, phone, email: String(email || '').toLowerCase(), whatsapp: phone, address: '',
+    delivery_inside: 70, delivery_outside: 130, free_delivery_above: 0, inside_city: 'Dhaka',
+    cod: true, bkash: false, bkash_number: '', nagad: false, nagad_number: '', advance_delivery: false,
+    currency: '৳', lang_mode: LM, default_lang: LM === 'bn' ? 'bn' : 'en', meta_title: storeName, meta_description: '',
+    announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি' : 'Cash on delivery all over Bangladesh', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
+    max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0,
+    ...(THEME_MAP[theme] && THEME_MAP[theme].kind === 'service' ? {
+      biz_type: 'service', courier_enabled: false, booking: { mode: THEME_MAP[theme].mode },
+      announcement: LM === 'bn' ? 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো' : 'Book online in a minute — we call you to confirm', announcement_bn: 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো'
+    } : { biz_type: 'shop', courier_enabled: true })
+  };
+}
+
+// Deep clean one store and start it again as if it was just created: every product, order, customer, booking,
+// photo, page, setting and statistic is deleted, then the theme's sample content is loaded again.
+// Kept: the store itself (name, address, plan, trial / expiry, custom domains, billing history), the owner's
+// login (and staff if asked), support tickets and the audit log.
+const WIPE_ORDER = ['order_items', 'order_events', 'orders', 'product_variants', 'reviews', 'inventory_movements', 'abandoned_carts', 'products', 'categories',
+  'customers', 'coupons', 'banners', 'pages', 'media_files', 'analytics_daily', 'analytics_keys', 'analytics_visitors', 'blocklist', 'supplier_payments', 'purchases',
+  'expenses', 'suppliers', 'albums', 'posts', 'contact_messages', 'store_settings'];
+async function resetStore(tenantId, { themeKey, langMode, keepStaff = false } = {}) {
+  const t = (await db.q('SELECT t.*, p.single_product FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id WHERE t.id=$1', [tenantId])).rows[0];
+  if (!t) throw new Error('Store not found');
+  if (t.is_demo) throw new Error('Demo stores reset themselves');
+  const tdb = db.forTenant(tenantId);
+  const old = await tdb.one('SELECT data FROM store_settings WHERE tenant_id=$1', [tenantId]);
+  const LM = ['en', 'bn', 'both'].includes(langMode) ? langMode : ((old && old.data && old.data.lang_mode) || 'en');
+  const theme = THEME_MAP[themeKey] ? themeKey : (THEME_MAP[t.theme_key] ? t.theme_key : 'saree');
+  const counts = {};
+  for (const tbl of WIPE_ORDER) {
+    // tables added by later versions may be missing on an old database: skip them
+    try { counts[tbl] = (await tdb.q(`DELETE FROM ${tbl} WHERE tenant_id=$1`, [tenantId])).rowCount; } catch (e) { if (!/does not exist/.test(e.message)) throw e; }
+  }
+  if (!keepStaff) counts.staff = (await tdb.q(`DELETE FROM tenant_users WHERE tenant_id=$1 AND role <> 'owner'`, [tenantId])).rowCount;
+  await db.q('DELETE FROM login_tokens WHERE tenant_id=$1', [tenantId]).catch(() => {});
+  try { await db.q(`UPDATE tenants SET attribution='{}'::jsonb WHERE id=$1`, [tenantId]); } catch (_) { /* older databases */ }
+  // uploaded files of this store
+  try { fs.rmSync(path.join(config.uploadsDir, String(tenantId)), { recursive: true, force: true }); } catch (_) { /* nothing uploaded */ }
+  await db.q('UPDATE tenants SET theme_key=$1, niche=$1 WHERE id=$2', [theme, tenantId]);
+  await tdb.q('INSERT INTO store_settings(tenant_id,data,theme) VALUES ($1,$2,$3)', [tenantId, JSON.stringify(defaultSettings({ storeName: t.name, phone: t.owner_phone, email: t.owner_email, LM, theme })),
+    JSON.stringify(t.single_product ? { opts: { landing: 'bold' } } : {})]);
+  await loadSample(tenantId, theme, t.single_product, LM);
+  try { await renderSampleMedia(tenantId, theme, LM, { replace: true }); } catch (e) { console.error('[reset photos]', e.message); }
+  try { require('../middleware').bust(tenantId); } catch (_) { /* cache clears itself */ }
+  return { theme, counts };
+}
+
 async function createStore({ storeName, slug, ownerName, email, phone, password, passwordHash, planCode, themeKey, status, langMode, landing, photosNow, startChoice }) {
   const LM = ['en', 'bn', 'both'].includes(langMode) ? langMode : 'en';
   const s = await platform.settings();
@@ -229,18 +282,7 @@ async function createStore({ storeName, slug, ownerName, email, phone, password,
   const owner = (await tdb.q(`INSERT INTO tenant_users(tenant_id,name,email,phone,password_hash,role,permissions)
      VALUES ($1,$2,$3,$4,$5,'owner','["all"]') RETURNING id`, [t.id, ownerName, email.toLowerCase(), phone, hash])).rows[0];
 
-  await tdb.q(`INSERT INTO store_settings(tenant_id,data,theme) VALUES ($1,$2,$3)`, [t.id, JSON.stringify({
-    store_name: storeName, phone, email: email.toLowerCase(), whatsapp: phone, address: '',
-    delivery_inside: 70, delivery_outside: 130, free_delivery_above: 0, inside_city: 'Dhaka',
-    cod: true, bkash: false, bkash_number: '', nagad: false, nagad_number: '', advance_delivery: false,
-    currency: '৳', lang_mode: LM, default_lang: LM === 'bn' ? 'bn' : 'en', meta_title: storeName, meta_description: '',
-    announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি' : 'Cash on delivery all over Bangladesh', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
-    max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0,
-    ...(THEME_MAP[theme] && THEME_MAP[theme].kind === 'service' ? {
-      biz_type: 'service', courier_enabled: false, booking: { mode: THEME_MAP[theme].mode },
-      announcement: LM === 'bn' ? 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো' : 'Book online in a minute — we call you to confirm', announcement_bn: 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো'
-    } : { biz_type: 'shop', courier_enabled: true })
-  }), JSON.stringify(plan.single_product ? { opts: { landing: landing || 'bold' } } : {})]);
+  await tdb.q(`INSERT INTO store_settings(tenant_id,data,theme) VALUES ($1,$2,$3)`, [t.id, JSON.stringify(defaultSettings({ storeName, phone, email, LM, theme })), JSON.stringify(plan.single_product ? { opts: { landing: landing || 'bold' } } : {})]);
 
   await loadSample(t.id, theme, plan.single_product, LM);
   // Signup returns at once; the real product photos (or drawings if they can't be downloaded) are added
@@ -324,4 +366,4 @@ async function ensureDemos() {
   }
 }
 
-module.exports = { switchTheme, demoVideo, DEMOS, ensureDemos, renderSampleMedia, createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };
+module.exports = { resetStore, defaultSettings, switchTheme, demoVideo, DEMOS, ensureDemos, renderSampleMedia, createStore, slugAvailable, validSlug, loadSample, clearSample, RESERVED };

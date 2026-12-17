@@ -32,6 +32,17 @@
 <form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="features"><h2>Features</h2><p class="muted">"Plan" follows the plan; On/Off overrides for this store.</p>
 <table><% Object.entries(FEATURES).forEach(([k,l])=>{ const o=(t.feature_overrides||{})[k]; %><tr><td><%= l %><div class="muted" style="font-size:12px">now: <%= features[k]?'on':'off' %></div></td><td><select name="f_<%= k %>" style="width:110px"><option value="inherit">Plan</option><option value="on" <%= o===true?'selected':'' %>>On</option><option value="off" <%= o===false?'selected':'' %>>Off</option></select></td></tr><% }) %></table><button class="btn mt">Save features</button></form>
 </div>
+<form class="card" method="post" style="border:1.5px solid #fecaca" data-confirm="Delete ALL products, orders, bookings, customers, photos, pages and settings of <%= t.name %> and start fresh? This cannot be undone."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="reset">
+<h2 style="color:#b91c1c">Reset to a fresh store</h2>
+<p class="muted">For a store that got messy: deletes every product, category, order, booking, customer, coupon, banner, page, photo, blog post, album, message, expense, supplier, statistic and setting, then loads the theme's sample content again — exactly like a new signup.<br><b>Kept:</b> store name and address, owner login and password, plan, trial / expiry date, custom domains, billing history, support tickets and the audit log.</p>
+<div class="row" style="grid-template-columns:1fr 1fr">
+  <div><label>Start again with theme</label><select name="reset_theme"><% themes.forEach(x=>{ %><option value="<%= x.key %>" <%= t.theme_key===x.key?'selected':'' %>><%= x.kind==='service'?'Service':'Shop' %> · <%= x.categoryName %> — <%= x.name %></option><% }) %></select></div>
+  <div><label>Website language</label><select name="reset_lang"><option value="">Keep current</option><option value="en">English</option><option value="bn">বাংলা</option><option value="both">English + বাংলা</option></select></div>
+</div>
+<label class="check"><input type="checkbox" name="keep_staff" value="1"> Keep staff accounts (otherwise only the owner login is kept)</label>
+<label>Type <b><%= t.slug %></b> to confirm</label><input name="confirm_slug" autocomplete="off" required placeholder="<%= t.slug %>" style="max-width:320px">
+<div class="mt"><button class="btn red">Reset store</button></div>
+</form>
 <form class="card" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="section" value="lock">
 <div class="flex" style="justify-content:space-between"><h2>Storefront lock</h2><span class="pill <%= storeOpen?'active':'cancelled' %>"><%= storeOpen?'Storefront open':'Storefront locked' %></span></div>
 <p class="muted">Leave empty to use the platform default lock page. <a href="/superadmin/lock-preview?tenant=<%= t.id %>" target="_blank" style="text-decoration:underline">Preview this store's lock page</a></p>

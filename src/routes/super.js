@@ -206,6 +206,14 @@ r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
       await db.q('UPDATE tenants SET feature_overrides=$1 WHERE id=$2', [JSON.stringify(o), id]);
       await log(req, 'tenant.features', JSON.stringify(o), id);
     }
+    if (b.section === 'reset') {
+      if (String(b.confirm_slug || '').trim().toLowerCase() !== t.slug) { req.flash('err', `Type the store address "${t.slug}" to confirm the reset.`); return res.redirect('/superadmin/tenants/' + id); }
+      const r = await provision.resetStore(id, { themeKey: b.reset_theme, langMode: b.reset_lang, keepStaff: b.keep_staff === '1' });
+      const n = r.counts;
+      await log(req, 'tenant.reset', `fresh start with ${r.theme}: ${n.products || 0} products, ${n.orders || 0} orders, ${n.customers || 0} customers removed`, id);
+      req.flash('ok', `Store reset to a fresh start with the ${THEME_MAP[r.theme].name} theme. Removed ${n.products || 0} products, ${n.orders || 0} orders/bookings, ${n.customers || 0} customers and ${n.media_files || 0} files. The owner can log in as before.`);
+      return res.redirect('/superadmin/tenants/' + id);
+    }
     if (b.section === 'lock') {
       await db.q('UPDATE tenants SET lock_design=$1, lock_title=$2, lock_message=$3 WHERE id=$4',
         [platform.LOCK_DESIGNS[b.lock_design] ? b.lock_design : null, String(b.lock_title || '').slice(0, 120) || null, String(b.lock_message || '').slice(0, 600) || null, id]);
