@@ -1497,9 +1497,16 @@ r.post('/account', async (req, res, next) => {
 });
 
 // ---------------- billing & usage ----------------
+// Plans a store may move to: service websites can't use the one-product landing plan; shops don't see the service plan
+function planFits(req, p) {
+  const svc = !!(req.ctx.biz && req.ctx.biz.service && !req.ctx.biz.shop);
+  const fk = p.for_kind || 'shop';
+  if (svc) return !p.single_product;
+  return fk !== 'service';
+}
 r.get('/billing', ownerOnly, async (req, res, next) => {
   try {
-    const plans = (await db.q('SELECT * FROM plans WHERE is_public ORDER BY sort, price')).rows;
+    const plans = (await db.q('SELECT * FROM plans WHERE is_public ORDER BY sort, price')).rows.filter((p) => planFits(req, p) || (req.ctx.plan && p.id === req.ctx.plan.id));
     const payments = (await db.q(`SELECT p.*, pl.name AS plan_name, m.name AS method_name FROM platform_payments p LEFT JOIN plans pl ON pl.id=p.plan_id
       LEFT JOIN platform_pay_methods m ON m.id=p.method_id WHERE tenant_id=$1 ORDER BY id DESC`, [T(req)])).rows;
     const methods = await platform.payMethods();
@@ -1512,7 +1519,7 @@ r.get('/billing', ownerOnly, async (req, res, next) => {
 r.get('/billing/quote', ownerOnly, async (req, res) => {
   try {
     const plan = (await db.q('SELECT * FROM plans WHERE id=$1 AND is_public', [U.int(req.query.plan_id)])).rows[0];
-    if (!plan) return res.json({ ok: false, error: 'Choose a plan.' });
+    if (!plan || !(planFits(req, plan) || (req.ctx.plan && plan.id === req.ctx.plan.id))) return res.json({ ok: false, error: 'Choose a plan.' });
     const method = req.query.method_id ? (await db.q('SELECT * FROM platform_pay_methods WHERE id=$1 AND enabled', [U.int(req.query.method_id)])).rows[0] : null;
     const qv = await platform.quote({ tenantId: T(req), plan, period: String(req.query.period || ''), qty: Math.min(12, Math.max(1, U.int(req.query.qty, 1))), couponCode: req.query.coupon, method });
     if (qv.error) return res.json({ ok: false, error: qv.error });
@@ -1528,7 +1535,7 @@ r.post('/billing/pay', ownerOnly, ...up(upload.single('screenshot')), async (req
     const trx = String(b.trx_id || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
     const qty = Math.min(12, Math.max(1, U.int(b.qty, 1)));
     const back = (msg) => { req.flash('err', msg); return res.go('/admin/billing' + (req.tenant.status === 'unpaid' ? '?first=1' : '')); };
-    if (!plan) return back('Choose a plan.');
+    if (!plan || !(planFits(req, plan) || (req.ctx.plan && plan.id === req.ctx.plan.id))) return back('Choose a plan.');
     if (!method) return back('Choose how you paid (bKash, Nagad, bank ...).');
     const qv = await platform.quote({ tenantId: T(req), plan, period: b.period, qty, couponCode: b.coupon, method });
     if (qv.error) return back(qv.error);

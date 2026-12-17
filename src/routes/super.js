@@ -295,8 +295,10 @@ r.post('/superadmin/plans', mw.superRole(), async (req, res, next) => {
       code: U.slugify(b.code).replace(/-/g, '_'), name: String(b.name).slice(0, 60),
       price: U.num(b.price), monthly_enabled: !!b.monthly_enabled, price_quarterly: optNum(b.price_quarterly), price_yearly: optNum(b.price_yearly),
       trial_days: b.trial_days === '' ? null : U.int(b.trial_days), period_days: 30,
-      single_product: !!b.single_product, features: JSON.stringify(features), is_public: !!b.is_public, sort: U.int(b.sort)
+      single_product: !!b.single_product, features: JSON.stringify(features), is_public: !!b.is_public, sort: U.int(b.sort),
+      for_kind: ['shop', 'service', 'any'].includes(b.for_kind) ? b.for_kind : 'shop'
     };
+    if (cols.for_kind === 'service') cols.single_product = false; // a service website lists many services
     for (const k of Object.keys(platform.QUOTA_KEYS)) cols[k] = U.int(b[k]);
     const keys = Object.keys(cols), vals = Object.values(cols);
     if (id) await db.q(`UPDATE plans SET ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} WHERE id=$${keys.length + 1}`, [...vals, id]);

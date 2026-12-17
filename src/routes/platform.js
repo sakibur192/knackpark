@@ -162,7 +162,10 @@ r.get('/api/slug', async (req, res) => {
 // ---------------- Signup ----------------
 r.get('/signup', (req, res) => {
   const enabledThemes = THEMES;
-  res.render('platform/signup', { title: 'Create your store', themes: enabledThemes, categories: CATEGORIES, form: { plan: req.query.plan || 'multi', theme: req.query.theme || '', langMode: 'both' }, error: null });
+  const wantSvc = req.query.k === 'service' || req.query.plan === 'service';
+  const theme = req.query.theme || (wantSvc ? (THEMES.find((t) => t.kind === 'service') || {}).key : '') || '';
+  const svc = THEME_MAP[theme] && THEME_MAP[theme].kind === 'service';
+  res.render('platform/signup', { title: 'Create your store', themes: enabledThemes, categories: CATEGORIES, form: { plan: req.query.plan || (svc ? 'service' : 'multi'), theme, langMode: 'both' }, error: null });
 });
 
 r.post('/signup', authLimiter, async (req, res, next) => {
@@ -191,6 +194,14 @@ r.post('/signup', authLimiter, async (req, res, next) => {
     if (!THEME_MAP[f.theme]) return fail('Choose a theme for your store.');
     const plan = (await db.q('SELECT * FROM plans WHERE code=$1 AND is_public=true', [f.plan])).rows[0];
     if (!plan) return fail('Choose a plan.');
+    // the design decides the kind of website; the plan has to be one offered for that kind
+    const kind = THEME_MAP[f.theme].kind === 'service' ? 'service' : 'shop';
+    const fk = plan.for_kind || 'shop';
+    if (kind === 'service' && plan.single_product) return fail('A service & booking website needs the Service & Booking plan. Please choose it.');
+    if (fk !== 'any' && fk !== kind && !(kind === 'service' && fk === 'shop' && !(await db.q(`SELECT 1 FROM plans WHERE is_public AND for_kind IN ('service','any')`)).rows.length)) {
+      return fail(kind === 'service' ? 'Please choose the Service & Booking plan for a service website.' : 'That plan is for service & booking websites. Please choose an online shop plan.');
+    }
+    if (kind === 'service') f.landing = 'bold'; // not used: service websites have no landing page
     const trialDays = ps.allow_trial === '0' ? 0 : (plan.trial_days != null ? Number(plan.trial_days) : Number(ps.trial_days || 0));
     if (f.start === 'trial' && trialDays <= 0) f.start = 'pay';
     if (f.start === 'pay' && ps.allow_pay_now === '0' && trialDays > 0) f.start = 'trial';

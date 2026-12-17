@@ -755,3 +755,6 @@ ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS leads INT NOT NULL DEFAULT 
 ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS whatsapp_clicks INT NOT NULL DEFAULT 0;
 ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS call_clicks INT NOT NULL DEFAULT 0;
 ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS messages INT NOT NULL DEFAULT 0;
+
+-- plans are offered to online shops, service & booking websites, or both
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS for_kind TEXT NOT NULL DEFAULT 'shop';
