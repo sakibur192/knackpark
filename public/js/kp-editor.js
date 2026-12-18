@@ -43,6 +43,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || !e.data.kp) return;
     var m = e.data;
+    if (m.t === 'menu') { tab = 'menu'; tabs(); draw(); return; }
     if (m.t === 'ready') {
       $('#edLoading').classList.remove('on');
       post({ t: 'scrollTo', y: scrollY0 });
@@ -267,19 +268,98 @@
     $('[data-radius]', panel).oninput = function (e) { once(); D.radius = +e.target.value; $('#rv').textContent = D.radius + 'px'; changed(); };
     $('[data-layout]', panel).onchange = function (e) { once(); D.layout = e.target.value; changed({ fast: true }); };
   }
+  // ---------------- menu bar ----------------
+  // D.menu = { items: [{k, on, label, label_bn, link}], style: {...} }. Until the owner changes something
+  // the store keeps its automatic menu, so we only create D.menu on the first change.
+  function menuWork() {
+    if (D.menu && D.menu.items) return JSON.parse(JSON.stringify(D.menu));
+    var auto = S.menuAuto || [], items;
+    if (D.nav && D.nav.length) items = D.nav.map(function (n) { return { k: 'x', on: true, label: n.label, label_bn: n.label_bn, link: n.link }; }).concat(auto.map(function (a) { return { k: a.k, on: false }; }));
+    else items = auto.map(function (a) { return { k: a.k, on: a.on }; });
+    return { items: items, style: {} };
+  }
+  function menuRows(M) {
+    var auto = S.menuAuto || [], byK = {}; auto.forEach(function (a) { byK[a.k] = a; });
+    var seen = {}, rows = [];
+    M.items.forEach(function (it, i) { if (it.k === 'x') { rows.push({ it: it, i: i }); return; } if (!byK[it.k] || seen[it.k]) return; seen[it.k] = 1; rows.push({ it: it, i: i, a: byK[it.k] }); });
+    auto.forEach(function (a) { if (!seen[a.k]) { M.items.push({ k: a.k, on: a.on }); rows.push({ it: M.items[M.items.length - 1], i: M.items.length - 1, a: a }); } });
+    return rows;
+  }
+  function menuSet(M, opts) { D.menu = M; D.nav = []; changed(opts); }
   function menu() {
-    var nav = D.nav || [];
-    var h = '<p class="ed-hint" style="margin-top:0">Leave empty to use the automatic menu (your categories' + (S.kind !== 'shop' ? ', Portfolio' : '') + ', Blog and Contact). Add items to build your own menu.</p><div class="its">'
-      + nav.map(function (n, i) { return '<details class="it" open data-i="' + i + '"><summary><span>' + esc(n.label || n.label_bn || 'Menu item') + '</span><button type="button" class="sl-btn" data-n="up"><i class="ico i-arrow-up"></i></button><button type="button" class="sl-btn" data-n="down"><i class="ico i-arrow-down"></i></button><button type="button" class="sl-btn" data-n="del"><i class="ico i-trash-2"></i></button></summary><div class="itb"><div class="ff"><label>Label</label><input type="text" data-nk="label" value="' + esc(n.label || '') + '">' + (bilingual() || S.langMode === 'bn' ? '<span class="bnl">বাংলা</span><input type="text" data-nk="label_bn" value="' + esc(n.label_bn || '') + '">' : '') + '</div><div class="ff"><label>Link</label><input type="text" data-nk="link" list="links" value="' + esc(n.link || '') + '"></div></div></details>'; }).join('')
-      + '</div><button class="eb light sm" id="navAdd" style="margin-top:8px"><i class="ico i-plus"></i> Add menu item</button>' + (nav.length ? ' <button class="eb light sm" id="navAuto">Use automatic menu</button>' : '');
+    var M = menuWork(), rows = menuRows(M), st = M.style || {}, bi = bilingual() || S.langMode === 'bn';
+    var need = { albums: 'shows once you add a gallery album', posts: 'shows once you publish a blog post' };
+    var h = '<p class="ed-hint" style="margin-top:0">Drag <b>⋮⋮</b> to reorder. The eye shows or hides an item <b>in the menu only</b> — the page and its sections stay on your website.</p><div class="mlist" id="mlist">'
+      + rows.map(function (r, n) {
+        var it = r.it, a = r.a, lab = it.k === 'x' ? (it.label || it.label_bn || 'Link') : (it.label || a.label);
+        var sub = it.k === 'x' ? esc(it.link || '/') : (a.needs && need[a.needs] ? need[a.needs] : (a.cat ? 'Category' : ''));
+        return '<details class="mrow' + (it.on === false ? ' off' : '') + '" draggable="true" data-r="' + n + '"><summary><span class="mh" title="Drag">⋮⋮</span><span class="ml"><b>' + esc(lab) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>'
+          + '<button type="button" class="sl-btn" data-m="eye" title="' + (it.on === false ? 'Show in menu' : 'Hide from menu') + '"><i class="ico i-' + (it.on === false ? 'eye-off' : 'eye') + '"></i></button>'
+          + '<button type="button" class="sl-btn" data-m="up" title="Move up"><i class="ico i-arrow-up"></i></button><button type="button" class="sl-btn" data-m="down" title="Move down"><i class="ico i-arrow-down"></i></button>'
+          + (it.k === 'x' ? '<button type="button" class="sl-btn" data-m="del" title="Delete"><i class="ico i-trash-2"></i></button>' : '') + '</summary>'
+          + '<div class="itb"><div class="ff"><label>Label' + (it.k === 'x' ? '' : ' <span class="muted">(empty = “' + esc(a.label) + '”)</span>') + '</label><input type="text" data-mk="label" value="' + esc(it.label || '') + '" placeholder="' + esc(a ? a.label : '') + '">'
+          + (bi ? '<span class="bnl">বাংলা</span><input type="text" data-mk="label_bn" value="' + esc(it.label_bn || '') + '" placeholder="' + esc(a ? a.label_bn : '') + '">' : '') + '</div>'
+          + (it.k === 'x' ? '<div class="ff"><label>Link</label><input type="text" list="links" data-mk="link" value="' + esc(it.link || '/') + '" placeholder="/shop or https://…"></div><label class="chk"><input type="checkbox" data-mk="newtab"' + (it.newtab ? ' checked' : '') + '> Open in a new tab</label>' : '')
+          + '</div></details>';
+      }).join('') + '</div><button class="eb light sm" id="mAdd" style="margin-top:8px"><i class="ico i-plus"></i> Add a link</button>';
+    var C = function (k, l) { return '<label><input type="color" data-ms="' + k + '" value="' + esc(st[k] || '#ffffff') + '"' + (st[k] ? '' : ' data-unset="1"') + '>' + l + (st[k] ? ' <a href="#" data-clr="' + k + '" title="Back to theme colour">✕</a>' : ' <span class="muted">theme</span>') + '</label>'; };
+    var R = function (k, l, min, max, def, unit) { var v = st[k] != null ? st[k] : def; return '<div class="ff"><label>' + l + ': <b data-v="' + k + '">' + v + (unit || 'px') + '</b></label><input type="range" min="' + min + '" max="' + max + '" value="' + v + '" data-ms="' + k + '" style="width:100%"></div>'; };
+    var SEL = function (k, l, opts, def) { return '<div class="ff"><label>' + l + '</label><select data-ms="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + ((st[k] == null ? def : st[k]) == o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; };
+    h += '<div class="grp-t">Menu bar style</div>'
+      + '<label class="chk"><input type="checkbox" data-ms="hide"' + (st.hide ? ' checked' : '') + '> Hide the whole menu bar</label>'
+      + '<div class="colors">' + C('bg', 'Bar background') + C('border_color', 'Bar line') + '</div>'
+      + SEL('border', 'Bar line position', [['top', 'Top'], ['bottom', 'Bottom'], ['both', 'Top and bottom'], ['none', 'No line']], 'top')
+      + SEL('align', 'Item position', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right'], ['spread', 'Spread across']], 'left')
+      + '<div class="grp-t">Menu items</div><div class="colors">' + C('color', 'Text') + C('item_bg', 'Background') + C('item_border', 'Border') + '</div>'
+      + R('size', 'Text size', 11, 22, 14) + SEL('weight', 'Text weight', [[400, 'Regular'], [500, 'Medium'], [600, 'Semi-bold'], [700, 'Bold'], [800, 'Extra bold']], 500)
+      + '<label class="chk"><input type="checkbox" data-ms="upper"' + (st.upper ? ' checked' : '') + '> CAPITAL LETTERS</label>'
+      + R('height', 'Height (top & bottom space)', 6, 26, 12) + R('pad', 'Side space', 4, 30, 14) + R('gap', 'Gap between items', 0, 30, 0)
+      + R('item_border_w', 'Border width', 0, 4, 0) + R('radius', 'Corner roundness', 0, 30, 0)
+      + '<div class="grp-t">Mouse over (hover)</div>' + SEL('effect', 'Hover effect', [['color', 'Colour change'], ['underline', 'Underline'], ['pill', 'Pill'], ['box', 'Box outline'], ['lift', 'Lift up']], 'color')
+      + '<div class="colors">' + C('hover_color', 'Hover text') + C('hover_bg', 'Hover background') + C('hover_border', 'Hover border') + '</div>'
+      + '<div class="grp-t">Current page</div><div class="colors">' + C('active_color', 'Text') + C('active_bg', 'Background') + '</div>'
+      + '<p style="margin-top:14px"><button class="eb light sm" id="mStyleReset">Reset style</button> <button class="eb light sm" id="mReset">Back to the automatic menu</button></p>';
     panel.innerHTML = h;
-    $$('.it', panel).forEach(function (det) {
-      var i = +det.dataset.i;
-      $$('[data-nk]', det).forEach(function (el) { el.oninput = function () { D.nav[i][el.dataset.nk] = el.value; changed({ text: true }); }; el.onfocus = snapshot; });
-      $$('[data-n]', det).forEach(function (x) { x.onclick = function (e) { e.preventDefault(); snapshot(); var a = x.dataset.n; if (a === 'del') D.nav.splice(i, 1); if (a === 'up' && i > 0) D.nav.splice(i - 1, 0, D.nav.splice(i, 1)[0]); if (a === 'down' && i < D.nav.length - 1) D.nav.splice(i + 1, 0, D.nav.splice(i, 1)[0]); changed(); menu(); }; });
+    var list = $('#mlist'), dragN = null;
+    function move(from, to) { var ri = rows[from].i, rj = rows[to].i; var it = M.items.splice(ri, 1)[0]; M.items.splice(rj, 0, it); }
+    $$('.mrow', list).forEach(function (det) {
+      var n = +det.dataset.r, it = rows[n].it;
+      $$('[data-mk]', det).forEach(function (el) {
+        el.onfocus = snapshot;
+        el[el.type === 'checkbox' ? 'onchange' : 'oninput'] = function () { it[el.dataset.mk] = el.type === 'checkbox' ? el.checked : el.value; menuSet(M, { text: true }); };
+      });
+      $$('[data-m]', det).forEach(function (b) { b.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation(); snapshot(); var a = b.dataset.m;
+        if (a === 'eye') it.on = it.on === false;
+        if (a === 'del') M.items.splice(rows[n].i, 1);
+        if (a === 'up' && n > 0) move(n, n - 1);
+        if (a === 'down' && n < rows.length - 1) move(n, n + 1);
+        menuSet(M); menu();
+      }; });
+      det.addEventListener('dragstart', function (e) { dragN = n; det.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(n)); } catch (_) {} });
+      det.addEventListener('dragend', function () { det.classList.remove('drag'); });
+      det.addEventListener('dragover', function (e) { e.preventDefault(); det.classList.add('over'); });
+      det.addEventListener('dragleave', function () { det.classList.remove('over'); });
+      det.addEventListener('drop', function (e) { e.preventDefault(); det.classList.remove('over'); if (dragN == null || dragN === n) return; snapshot(); move(dragN, n); dragN = null; menuSet(M); menu(); });
     });
-    $('#navAdd').onclick = function () { snapshot(); D.nav = D.nav || []; if (!D.nav.length) D.nav.push({ label: 'Home', label_bn: 'হোম', link: '/' }); D.nav.push({ label: 'New item', link: '/' }); changed(); menu(); };
-    var au = $('#navAuto'); if (au) au.onclick = function () { snapshot(); D.nav = []; changed(); menu(); };
+    $('#mAdd').onclick = function () { snapshot(); M.items.push({ k: 'x', on: true, label: 'New link', link: '/' }); menuSet(M); menu(); var last = $$('.mrow', list); };
+    var once = true;
+    $$('[data-ms]', panel).forEach(function (el) {
+      var k = el.dataset.ms, ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'onchange' : 'oninput';
+      el[ev] = function () {
+        if (once) { snapshot(); once = false; }
+        M.style = M.style || {};
+        var v = el.type === 'checkbox' ? el.checked : (el.type === 'range' || k === 'weight' ? +el.value : el.value);
+        if (el.type === 'checkbox' && !v) delete M.style[k]; else M.style[k] = v;
+        var lab = $('[data-v="' + k + '"]', panel); if (lab) lab.textContent = v + 'px';
+        if (el.type === 'color' && el.dataset.unset) { el.removeAttribute('data-unset'); }
+        menuSet(M, { fast: true });
+      };
+      if (el.type === 'color' || el.type === 'range') el.onchange = function () { menu(); };
+    });
+    $$('[data-clr]', panel).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); snapshot(); delete M.style[a.dataset.clr]; menuSet(M); menu(); }; });
+    $('#mStyleReset').onclick = function () { snapshot(); M.style = {}; menuSet(M); menu(); };
+    $('#mReset').onclick = function () { if (!confirm('Use the automatic menu again? Your menu order, hidden items, own links and menu style will be removed.')) return; snapshot(); D.menu = { reset: true }; D.nav = []; changed(); menu(); };
   }
 
   // ---------------- top bar ----------------

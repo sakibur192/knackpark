@@ -632,7 +632,22 @@ r.get('/orders/print', mw.perm('orders'), async (req, res, next) => {
     const ids = String(req.query.ids || '').split(',').map((x) => U.int(x)).filter(Boolean).slice(0, 300);
     const orders = ids.length ? (await req.tdb.q('SELECT * FROM orders WHERE tenant_id=$1 AND id = ANY($2) ORDER BY id', [T(req), ids])).rows : [];
     const items = orders.length ? (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id = ANY($2) ORDER BY id', [T(req), orders.map((o) => o.id)])).rows : [];
-    const type = ['invoice', 'slip', 'sticker'].includes(req.query.type) ? req.query.type : 'invoice';
+    const type = ['invoice', 'receipt', 'slip', 'sticker'].includes(req.query.type) ? req.query.type : 'invoice';
+    if (type === 'invoice' || type === 'receipt') {
+      // invoices / money receipts in the store's chosen design and paper size
+      const S = req.ctx.settings || {}, opt = docsSvc.settingsOf(S), q = req.query;
+      const design = docsSvc.DESIGNS[q.design] ? q.design : (docsSvc.DESIGNS[opt.design] ? opt.design : 'classic');
+      const paper = docsSvc.PAPERS[q.paper] ? q.paper : (docsSvc.PAPERS[opt.paper] ? opt.paper : 'a4');
+      const lang = ['en', 'bn'].includes(q.lang) ? q.lang : (['en', 'bn'].includes(opt.lang) ? opt.lang : (S.lang_mode === 'bn' || (S.lang_mode === 'both' && S.default_lang === 'bn') ? 'bn' : 'en'));
+      const storeUrl = req.protocol + '://' + req.get('host') + (res.locals.base || '');
+      const docs = [];
+      for (const o of orders) {
+        const link = storeUrl + '/receipt/' + docsSvc.code(T(req), o.id) + (type === 'receipt' ? '?type=receipt' : '');
+        const d = docsSvc.build({ o, items: items.filter((i) => i.order_id === o.id), store: S, theme: req.ctx.theme, tenant: req.tenant, type, lang, opt, link });
+        docs.push({ d, qr: opt.show_qr !== false ? await require('qrcode').toDataURL(link, { margin: 0, width: 160 }) : null });
+      }
+      return res.render('shared/docs', { docs, type, design, paper, lang, ids: ids.join(','), DESIGNS: docsSvc.DESIGNS, PAPERS: docsSvc.PAPERS, autoprint: q.print !== '0', back: (res.locals.base || '') + '/admin/orders' });
+    }
     res.render('admin/print', { title: 'Print', orders, items, type, COURIERS: couriersSvc.COURIERS });
   } catch (e) { next(e); }
 });
@@ -965,10 +980,49 @@ r.post('/orders/:id(\\d+)/cod', mw.perm('orders'), async (req, res, next) => {
     res.go(req.body.back === 'list' ? '/admin/orders?cod=pending' : '/admin/orders/' + req.params.id);
   } catch (e) { next(e); }
 });
+// ---------------- invoices & money receipts (orders and bookings) ----------------
+const docsSvc = require('../services/docs');
+async function renderDoc(req, res, o, items, { mode, opt, back }) {
+  const S = req.ctx.settings || {};
+  const q = req.query;
+  const type = q.type === 'receipt' ? 'receipt' : 'invoice';
+  const design = docsSvc.DESIGNS[q.design] ? q.design : (docsSvc.DESIGNS[opt.design] ? opt.design : 'classic');
+  const paper = docsSvc.PAPERS[q.paper] ? q.paper : (docsSvc.PAPERS[opt.paper] ? opt.paper : 'a4');
+  const autoLang = S.lang_mode === 'bn' || (S.lang_mode === 'both' && S.default_lang === 'bn') ? 'bn' : 'en';
+  const lang = ['en', 'bn'].includes(q.lang) ? q.lang : (['en', 'bn'].includes(opt.lang) ? opt.lang : autoLang);
+  const storeUrl = req.protocol + '://' + req.get('host') + (res.locals.base || '');
+  const link = o.id ? storeUrl + '/receipt/' + docsSvc.code(T(req), o.id) + (type === 'receipt' ? '?type=receipt' : '') : storeUrl;
+  const d = docsSvc.build({ o, items, store: S, theme: req.ctx.theme, tenant: req.tenant, type, lang, opt, link });
+  const qr = opt.show_qr !== false && o.id ? await require('qrcode').toDataURL(link, { margin: 0, width: 180 }) : (opt.show_qr !== false ? await require('qrcode').toDataURL(storeUrl, { margin: 0, width: 180 }) : null);
+  res.render('shared/doc', { d, design, paper, mode, qr, link, back: back || (res.locals.base || '') + '/admin/orders', settingsUrl: (res.locals.base || '') + '/admin/settings?tab=invoice',
+    waNum: o.phone || '', msg: docsSvc.message(d, opt), DESIGNS: docsSvc.DESIGNS, PAPERS: docsSvc.PAPERS, autoprint: q.print === '1' });
+}
+r.get('/orders/:id(\\d+)/doc', mw.perm('orders'), async (req, res, next) => {
+  try {
+    const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
+    if (!o) return res.go('/admin/orders');
+    const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [T(req), o.id])).rows;
+    const back = (res.locals.base || '') + (o.kind === 'booking' ? '/admin/bookings/' + o.id : '/admin/orders/' + o.id);
+    await renderDoc(req, res, o, items, { mode: 'admin', opt: docsSvc.settingsOf(req.ctx.settings), back });
+  } catch (e) { next(e); }
+});
+// live preview for Settings → Invoices & receipts (made-up order, unsaved settings from the form)
+r.get('/docs/sample', mw.perm('settings'), async (req, res, next) => {
+  try {
+    const q = req.query, opt = { ...docsSvc.settingsOf(req.ctx.settings) };
+    const bool = (k) => { if (q[k] !== undefined) opt[k] = q[k] === '1'; };
+    ['show_logo', 'show_address', 'show_qr', 'show_payment', 'show_words', 'show_signature', 'show_note'].forEach(bool);
+    ['title', 'title_bn', 'receipt_title', 'receipt_title_bn', 'note', 'note_bn', 'terms', 'terms_bn', 'signature_label', 'signature_label_bn', 'prefix'].forEach((k) => { if (q[k] !== undefined) opt[k] = String(q[k]).slice(0, 600); });
+    if (q.color !== undefined) opt.color = /^#[0-9a-f]{6}$/i.test(q.color) ? q.color : '';
+    const { o, items } = docsSvc.sample();
+    await renderDoc(req, res, o, items, { mode: 'bare', opt });
+  } catch (e) { next(e); }
+});
 r.get('/orders/:id(\\d+)/invoice', mw.perm('orders'), async (req, res, next) => {
   try {
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [T(req), req.params.id]);
     if (!o) return res.go('/admin/orders');
+    if (req.query.slip !== '1') return res.go('/admin/orders/' + o.id + '/doc?type=invoice');
     const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [T(req), o.id])).rows;
     res.render('admin/invoice', { title: 'Invoice #' + o.order_no, o, items, slip: req.query.slip === '1' });
   } catch (e) { next(e); }
@@ -1288,7 +1342,8 @@ r.get('/settings', mw.perm('settings'), async (req, res, next) => {
     const st = await req.tdb.one('SELECT data, secrets FROM store_settings WHERE tenant_id=$1', [T(req)]);
     const sec = U.decrypt(st.secrets);
     const has = Object.fromEntries(SECRET_KEYS.map((k) => [k, !!sec[k]]));
-    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || (req.ctx.biz.type === 'service' ? 'business' : 'store'), MODES: require('../services/booking').MODES, COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(sec), waTemplates: waTemplates(req) });
+    res.render('admin/settings', { title: 'Settings', s: st.data, has, tab: req.query.tab || (req.ctx.biz.type === 'service' ? 'business' : 'store'), MODES: require('../services/booking').MODES, COURIERS: couriersSvc.COURIERS, connected: couriersSvc.connected(sec), waTemplates: waTemplates(req),
+      invDefaults: docsSvc.DEFAULTS, invDesigns: docsSvc.DESIGNS, invPapers: docsSvc.PAPERS, otpOn: await platform.customerOtp(req.tenant) });
   } catch (e) { next(e); }
 });
 r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
@@ -1344,6 +1399,19 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
       s.auto_block_returns = Math.max(0, Math.min(20, U.int(b.auto_block_returns, 0))); s.risk_block_at = Math.max(20, Math.min(100, U.int(b.risk_block_at, 60)));
       s.otp_checkout = !!b.otp_checkout; s.block_high_risk = !!b.block_high_risk; s.max_orders_per_phone_day = U.int(b.max_orders_per_phone_day, 3); s.order_sms = !!b.order_sms; s.loyalty_rate = U.num(b.loyalty_rate); s.referral_bonus = U.int(b.referral_bonus); s.guest_checkout = true; }
     if (tab === 'marketing') { ['pixel_id', 'tiktok_pixel', 'ga_id', 'capi_test_code', 'gtm_id'].forEach((k) => { s[k] = String(b[k] || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); }); if (b.capi_token) sec.capi_token = String(b.capi_token).trim(); if (b.clear_capi) delete sec.capi_token; }
+    if (tab === 'invoice') {
+      const D = docsSvc.DEFAULTS, t = (k, n) => String(b[k] == null ? '' : b[k]).trim().slice(0, n);
+      s.inv = {
+        design: docsSvc.DESIGNS[b.design] ? b.design : 'classic', paper: docsSvc.PAPERS[b.paper] ? b.paper : 'a4',
+        color: b.color_theme ? '' : (/^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : ''), lang: ['auto', 'en', 'bn'].includes(b.lang) ? b.lang : 'auto',
+        prefix: t('prefix', 12).replace(/[^A-Za-z0-9/_-]/g, ''),
+        show_logo: !!b.show_logo, show_address: !!b.show_address, show_qr: !!b.show_qr, show_payment: !!b.show_payment, show_words: !!b.show_words, show_signature: !!b.show_signature, show_note: !!b.show_note,
+        title: t('title', 40), title_bn: t('title_bn', 40), receipt_title: t('receipt_title', 40), receipt_title_bn: t('receipt_title_bn', 40),
+        signature_label: t('signature_label', 40) || D.signature_label, signature_label_bn: t('signature_label_bn', 40) || D.signature_label_bn,
+        note: t('note', 300), note_bn: t('note_bn', 300), terms: t('terms', 800), terms_bn: t('terms_bn', 800),
+        wa_msg: t('wa_msg', 1000) || D.wa_msg, wa_msg_bn: t('wa_msg_bn', 1000) || D.wa_msg_bn
+      };
+    }
     if (tab === 'seo') { str('meta_title', 120); str('meta_description', 300); str('meta_keywords', 300); if (b.meta_title_bn !== undefined) { str('meta_title_bn', 120); str('meta_description_bn', 300); } }
     if (tab === 'messages') {
       const names = [].concat(b.tpl_name || []), texts = [].concat(b.tpl_text || []);

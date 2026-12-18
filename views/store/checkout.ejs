@@ -9,7 +9,7 @@
       <h3><%= t('delivery_info') %></h3>
       <label><%= t('full_name') %> *</label><input name="name" required value="<%= form.name||'' %>" autocomplete="name">
       <label><%= t('mobile') %> *</label><input name="phone" required value="<%= form.phone||'' %>" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel" data-capture>
-      <% if (S.otp_checkout && feat.fake_order) { %>
+      <% if (S.otp_checkout && feat.fake_order && locals.otpOn) { %>
         <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn ghost" data-otp-send><%= t('send_code') %></button><input name="otp" placeholder="<%= t('code_placeholder') %>" style="max-width:150px" data-otp-code><button type="button" class="btn ghost" data-otp-verify><%= t('verify') %></button></div>
         <div class="muted" data-otp-msg style="font-size:13px;margin-top:6px"><%= t('otp_hint') %></div>
       <% } %>

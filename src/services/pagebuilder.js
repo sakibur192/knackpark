@@ -31,7 +31,7 @@ function withDraft(theme) {
   if (d.fonts) t.fonts = { ...theme.fonts, ...d.fonts };
   if (d.radius != null && d.radius !== '') t.radius = Number(d.radius);
   if (d.layout) t.layout = d.layout;
-  ['header', 'footer', 'nav', 'btn'].forEach((k) => { if (d[k]) t[k] = d[k]; });
+  ['header', 'footer', 'nav', 'btn', 'menu'].forEach((k) => { if (d[k]) t[k] = d[k]; });
   return t;
 }
 

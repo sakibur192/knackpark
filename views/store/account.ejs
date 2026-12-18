@@ -4,8 +4,11 @@
   <% if (error) { %><div class="notice err"><%= error %></div><% } %>
   <% if (step==='phone') { %>
     <form method="post" class="panel" style="max-width:420px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="phone">
-      <p class="muted"><%= t('login_phone') %></p>
-      <label><%= t('mobile') %></label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX"><button class="btn block" style="margin-top:12px"><%= t('send_code') %></button></form>
+      <% if (locals.otpOn) { %><p class="muted"><%= t('login_phone') %></p>
+      <label><%= t('mobile') %></label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX"><button class="btn block" style="margin-top:12px"><%= t('send_code') %></button>
+      <% } else { %><p class="muted"><%= t('login_with_order') %></p>
+      <label><%= t('mobile') %></label><input name="phone" inputmode="tel" required placeholder="01XXXXXXXXX" value="<%= locals.phone || '' %>">
+      <label style="margin-top:10px;display:block"><%= t('order_or_booking_no') %></label><input name="order_no" required autocomplete="off"><button class="btn block" style="margin-top:12px"><%= t('log_in') %></button><% } %></form>
   <% } else if (step==='code') { %>
     <form method="post" class="panel" style="max-width:420px"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="step" value="code"><input type="hidden" name="phone" value="<%= phone %>">
       <p><%= t('code_sent',{p:phone}) %></p><% if (dev) { %><div class="notice ok"><%= t('test_code') %>: <b><%= dev %></b></div><% } %>

@@ -1,0 +1,56 @@
+<% const tint = (h, a) => { const n = parseInt(String(h).slice(1), 16); const m = (c) => Math.round(c * a + 255 * (1 - a)); return 'rgb(' + m(n >> 16 & 255) + ',' + m(n >> 8 & 255) + ',' + m(n & 255) + ')'; }; %>
+<div <%- locals.docId ? 'id="' + docId + '" ' : '' %>class="doc d-<%= design %> <%= P.roll ? 'roll roll-' + paper : 'sheet' %> lang-<%= d.lang %>" style="--c:<%= d.color %>;--c12:<%= tint(d.color, .12) %>;--c7:<%= tint(d.color, .07) %>;width:<%= P.w %>mm;<%= P.roll ? '' : 'min-height:' + P.h + 'mm;' %>">
+  <header class="dh">
+    <div class="brand">
+      <% if (d.store.logo) { %><img class="logo" src="<%= d.store.logo %>" alt="<%= d.store.name %>" crossorigin="anonymous"><% } %>
+      <div class="sname"><%= d.store.name %></div>
+      <div class="sinfo"><% if (d.store.address) { %><div><%= d.store.address %></div><% } %><div><%= [d.store.phone, d.store.email].filter(Boolean).join(' · ') %></div><% if (d.store.web) { %><div><%= d.store.web %></div><% } %></div>
+    </div>
+    <div class="dt">
+      <h1><%= d.title %></h1>
+      <table class="meta"><tr><th><%= d.t.no %></th><td>#<%= d.no %></td></tr><tr><th><%= d.t.date %></th><td><%= d.date %></td></tr><% if (d.no !== d.orderNo) { %><tr><th><%= d.isBooking ? d.t.booking : d.t.order %></th><td>#<%= d.orderNo %></td></tr><% } %></table>
+      <div class="stamp st-<%= d.statusKey %>"><%= d.status %></div>
+    </div>
+  </header>
+
+  <section class="parties">
+    <div class="pt"><div class="lb"><%= d.t.bill_to %></div><div class="nm"><%= d.customer.name %></div><div><%= d.customer.phone %></div><% if (d.customer.email) { %><div><%= d.customer.email %></div><% } %><% if (d.customer.address) { %><div><%= d.customer.address %></div><% } %></div>
+    <% if (d.booking && (d.booking.date || d.booking.time)) { %><div class="pt bk"><div class="lb"><%= d.t.booking %></div><% if (d.booking.item) { %><div class="nm"><%= d.booking.item %></div><% } %><% if (d.booking.date) { %><div><%= d.t.event_date %>: <b><%= d.booking.date %><%= d.booking.end && d.booking.end !== d.booking.date ? ' ' + d.t.to + ' ' + d.booking.end : '' %></b></div><% } %><% if (d.booking.time) { %><div><%= d.t.time %>: <b><%= d.booking.time %></b></div><% } %></div><% } %>
+  </section>
+
+  <% if (d.type === 'receipt') { %>
+  <section class="rcpt">
+    <p><% if (d.lang === 'bn') { %><b><%= d.customer.name %></b> <%= d.t.the_sum %> <%= d.isBooking ? d.t.booking : d.t.order %> #<%= d.orderNo %> <%= d.t.for_ %> <b class="amt"><%= d.money(d.paid) %></b> <%= d.t.received_from %>।<% } else { %><%= d.t.received_from %> <b><%= d.customer.name %></b> <%= d.t.the_sum %> <b class="amt"><%= d.money(d.paid) %></b> <%= d.t.for_ %> <%= d.isBooking ? d.t.booking.toLowerCase() : d.t.order.toLowerCase() %> #<%= d.orderNo %>.<% } %></p>
+    <% if (d.opt.show_words !== false) { %><div class="words"><span><%= d.t.words %>:</span> <%= d.words %></div><% } %>
+  </section>
+  <% } %>
+
+  <table class="items">
+    <thead><tr><th class="c-n">#</th><th><%= d.t.item %></th><th class="r"><%= d.t.qty %></th><th class="r"><%= d.t.price %></th><th class="r"><%= d.t.amount %></th></tr></thead>
+    <tbody><% d.items.forEach((i, n) => { %><tr><td class="c-n"><%= d.num(n + 1) %></td><td><div class="in"><%= i.name %></div><% if (i.variant) { %><div class="iv"><%= i.variant %></div><% } %><div class="roll-line"><%= d.num(i.qty) %> × <%= d.money(i.price) %></div></td><td class="r"><%= d.num(i.qty) %></td><td class="r"><%= d.money(i.price) %></td><td class="r"><%= d.money(i.total) %></td></tr><% }) %></tbody>
+  </table>
+
+  <div class="bottom">
+    <div class="left">
+      <% if (d.type === 'invoice' && d.opt.show_words !== false) { %><div class="words"><span><%= d.t.words %>:</span> <%= d.words %></div><% } %>
+      <% if (d.opt.show_payment !== false && (d.payment.method || d.payment.trx)) { %><div class="pay"><% if (d.payment.method) { %><div><span><%= d.t.method %>:</span> <b><%= d.payment.method %></b></div><% } %><% if (d.payment.trx) { %><div><span><%= d.t.trx %>:</span> <b><%= d.payment.trx %></b></div><% } %><% if (d.courier) { %><div><span><%= d.t.courier %>:</span> <b><%= d.courier.name %> <%= d.courier.code %></b></div><% } %></div><% } %>
+    </div>
+    <table class="tot">
+      <tr><th><%= d.t.subtotal %></th><td><%= d.money(d.subtotal) %></td></tr>
+      <% if (d.discount) { %><tr><th><%= d.t.discount %></th><td>−<%= d.money(d.discount) %></td></tr><% } %>
+      <% if (d.delivery) { %><tr><th><%= d.t.delivery %></th><td><%= d.money(d.delivery) %></td></tr><% } %>
+      <tr class="grand"><th><%= d.t.total %></th><td><%= d.money(d.total) %></td></tr>
+      <tr class="paid"><th><%= d.t.paid %></th><td><%= d.money(d.paid) %></td></tr>
+      <tr class="due"><th><%= d.type === 'receipt' ? d.t.balance : d.t.due %></th><td><%= d.money(d.due) %></td></tr>
+    </table>
+  </div>
+
+  <footer class="df">
+    <div class="fl">
+      <% if (d.note) { %><div class="note"><%= d.note %></div><% } else { %><div class="note"><%= d.t.thanks %></div><% } %>
+      <% if (d.terms) { %><div class="terms"><b><%= d.t.terms %>:</b> <%= d.terms %></div><% } %>
+    </div>
+    <% if (qr) { %><div class="qr"><img src="<%= qr %>" alt=""><div><%= d.t.scan %></div></div><% } %>
+    <% if (d.signature) { %><div class="sig"><div class="line"></div><%= d.signature %></div><% } %>
+  </footer>
+</div>

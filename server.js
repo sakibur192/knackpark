@@ -13,6 +13,7 @@ const domains = require('./src/services/domains');
 const mw = require('./src/middleware');
 
 const app = express();
+app.locals.menuSvc = require('./src/services/menu');
 app.disable('x-powered-by');
 if (config.trustProxy) app.set('trust proxy', true);
 app.set('view engine', 'ejs');

@@ -1,7 +1,7 @@
 <%- include('_top') %>
-<% const BZS=biz||{shop:true}; const T=[['business','Business & bookings'],['language','Language'],['store','Store info']].concat(BZS.shop?[['delivery','Delivery']]:[]).concat([['payments','Payments'],['checkout','Checkout & protection'],['marketing','Pixel & tracking']]).concat(BZS.shop&&BZS.courier?[['courier','Courier']]:[]).concat([['messages','WhatsApp messages'],['seo','SEO']]); const chk=(k)=>s[k]?'checked':''; %>
+<% const BZS=biz||{shop:true}; const T=[['business','Business & bookings'],['language','Language'],['store','Store info']].concat(BZS.shop?[['delivery','Delivery']]:[]).concat([['payments','Payments'],['checkout','Checkout & protection'],['marketing','Pixel & tracking']]).concat(BZS.shop&&BZS.courier?[['courier','Courier']]:[]).concat([['invoice','Invoices & receipts'],['messages','WhatsApp messages'],['seo','SEO']]); const chk=(k)=>s[k]?'checked':''; %>
 <div class="tabs"><% T.forEach(([k,l])=>{ %><a href="?tab=<%= k %>" class="<%= tab===k?'on':'' %>"><%= l %></a><% }) %></div>
-<form class="card" method="post" action="<%= base %>/admin/settings/<%= tab %>" style="max-width:860px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<form class="card" method="post" action="<%= base %>/admin/settings/<%= tab %>" style="max-width:<%= tab==='invoice'?'1280px':'860px' %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <% if (tab==='business') { const bc=biz.cfg; const own=s.booking||{}; const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; %>
   <h2>What does your business sell?</h2>
   <div class="bizpick">
@@ -88,7 +88,7 @@
   <% if (BN) { %><label>Payment note (বাংলা)</label><input name="payment_note_bn" value="<%= s.payment_note_bn||'' %>"><% } %>
 <% } else if (tab==='checkout') { %>
   <h2>Checkout & fake-order protection</h2>
-  <% if (feat.fake_order) { %><label class="inline"><input type="checkbox" name="otp_checkout" value="1" <%= chk('otp_checkout') %>> Verify customer phone with OTP before ordering (uses SMS credits)</label>
+  <% if (feat.fake_order) { %><% if (otpOn) { %><label class="inline"><input type="checkbox" name="otp_checkout" value="1" <%= chk('otp_checkout') %>> Verify customer phone with OTP before ordering (uses SMS credits)</label><% } else if (s.otp_checkout) { %><input type="hidden" name="otp_checkout" value="1"><% } %>
   <label class="inline"><input type="checkbox" name="block_high_risk" value="1" <%= chk('block_high_risk') %>> Block high-risk orders (risk score 60+) — customer is asked to call you</label>
   <div class="row"><div><label>Max orders per phone in 24 hours (0 = no limit)</label><input name="max_orders_per_phone_day" value="<%= s.max_orders_per_phone_day!=null?s.max_orders_per_phone_day:3 %>"></div>
   <div><label>Max orders per internet connection (IP) in 24 hours (0 = no limit)</label><input name="max_orders_per_ip_day" value="<%= s.max_orders_per_ip_day||0 %>"></div>
@@ -110,7 +110,7 @@
   <div class="row"><div><label>TikTok Pixel ID</label><input name="tiktok_pixel" value="<%= s.tiktok_pixel||'' %>"></div><div><label>Google Analytics 4 ID</label><input name="ga_id" value="<%= s.ga_id||'' %>" placeholder="G-XXXXXXX"></div><div><label>Google Tag Manager ID (optional)</label><input name="gtm_id" value="<%= s.gtm_id||'' %>" placeholder="GTM-XXXXXXX"></div></div>
 <% } else if (tab==='courier') { %>
   <h2>Courier accounts</h2><p class="muted">Connect any courier you use. Keys are encrypted and never shown again; leave a field empty to keep the saved value. Couriers without an API (Sundarban, SA Paribahan, Janani, Karatoa, Delivery Tiger …) need no setup: choose them on the order and type the booking number.</p>
-  <% Object.entries(COURIERS).filter(([k,c])=>c.api).forEach(([k,c])=>{ const on=connected.includes(k); %><div class="card" style="border-left:4px solid <%= c.color %>"><h3 style="margin-top:0"><%= c.name %> <%= on?'— connected ✓':'' %><%= c.beta?' <span class="tag">beta</span>':'' %></h3>
+  <% Object.entries(COURIERS).filter(([k,c])=>c.api).forEach(([k,c])=>{ const on=connected.includes(k); %><div class="card" style="border-left:4px solid <%= c.color %>"><h3 style="margin-top:0"><%= c.name %> <%= on?'— connected ✓':'' %><% if (c.beta) { %> <span class="tag">beta</span><% } %></h3>
   <div class="row"><% c.fields.forEach(([f,l,opt])=>{ const secret=/key|secret|password|token|client_id/.test(f); %><div><label><%= l %><%= has[f]?' (saved)':'' %></label><input name="<%= f %>" <%= secret?'type=password':'' %> autocomplete="off" placeholder="<%= has[f]?'•••••••• keep':(opt?'optional':'') %>"></div><% }) %></div>
   <% if (on) { %><label class="inline"><input type="checkbox" name="clear" value="<%= k %>"> Disconnect <%= c.name %></label><% } %>
   <% if (c.site) { %><p class="muted" style="font-size:12px">Get the API keys from your <a href="<%= c.site %>" target="_blank" rel="noopener" style="text-decoration:underline"><%= c.name %> merchant panel</a>.<%= c.beta?' Beta: if booking fails, the courier\'s own error message is shown on the order so you can send it to support.':'' %></p><% } %></div><% }) %>
@@ -120,6 +120,45 @@
   <template id="tplT"><div data-row><input name="tpl_name" placeholder="Template name"><textarea name="tpl_text" rows="3" placeholder="Message"></textarea><button type="button" class="btn red sm" data-act="remove-row">Remove</button></div></template>
   <button type="button" class="btn gray sm" data-act="addrow" data-tpl="tplT" data-target="tplL">+ Add template</button>
   <label class="inline mt"><input type="checkbox" name="reset" value="1"> Reset to the default templates</label>
+<% } else if (tab==='invoice') { const I=Object.assign({}, invDefaults, s.inv||{}); const ck=(k)=>I[k]!==false?'checked':''; %>
+  <h2>Invoices & money receipts</h2>
+  <p class="muted">Every order and booking gets an invoice and a money receipt with paid and due amounts. Open one from the order or booking page to print it (A4, A5, Letter or a thermal / POS printer), download it as PDF or image, or send it on WhatsApp or Gmail. Here you choose the design and texts — the preview on the right updates as you type.</p>
+  <div class="invset">
+  <div class="invform" id="invForm">
+    <label>Design</label>
+    <div class="dpick"><% Object.entries(invDesigns).forEach(([k,v])=>{ %><label><input type="radio" name="design" value="<%= k %>" <%= I.design===k?'checked':'' %>><span><%= v %></span></label><% }) %></div>
+    <div class="row"><div><label>Paper size (default)</label><select name="paper"><% Object.entries(invPapers).forEach(([k,v])=>{ %><option value="<%= k %>" <%= I.paper===k?'selected':'' %>><%= v.name %></option><% }) %></select></div>
+    <div><label>Language</label><select name="lang"><option value="auto" <%= I.lang==='auto'?'selected':'' %>>Same as my website</option><option value="en" <%= I.lang==='en'?'selected':'' %>>English</option><option value="bn" <%= I.lang==='bn'?'selected':'' %>>বাংলা</option></select></div></div>
+    <div class="row"><div><label>Colour</label><div class="flex"><input type="color" name="color" value="<%= I.color||theme.colors.primary %>" style="width:52px;height:38px;padding:2px"><label class="inline" style="margin:0"><input type="checkbox" name="color_theme" value="1" <%= I.color?'':'checked' %>> Use my website colour</label></div></div>
+    <div><label>Number prefix <span class="muted">(e.g. INV-)</span></label><input name="prefix" value="<%= I.prefix %>" maxlength="12"></div></div>
+    <h3 class="mt">Show on the document</h3>
+    <div class="row"><label class="inline"><input type="checkbox" name="show_logo" value="1" <%= ck('show_logo') %>> Logo</label><label class="inline"><input type="checkbox" name="show_address" value="1" <%= ck('show_address') %>> Store address</label><label class="inline"><input type="checkbox" name="show_payment" value="1" <%= ck('show_payment') %>> Payment method & TrxID</label>
+    <label class="inline"><input type="checkbox" name="show_words" value="1" <%= ck('show_words') %>> Amount in words</label><label class="inline"><input type="checkbox" name="show_qr" value="1" <%= ck('show_qr') %>> QR code to the online copy</label><label class="inline"><input type="checkbox" name="show_signature" value="1" <%= ck('show_signature') %>> Signature line</label><label class="inline"><input type="checkbox" name="show_note" value="1" <%= ck('show_note') %>> Thank-you note</label></div>
+    <h3 class="mt">Texts <span class="muted" style="font-weight:400">(empty = automatic)</span></h3>
+    <div class="row"><div><label>Invoice title</label><input name="title" value="<%= I.title %>" placeholder="INVOICE"></div><div><label>Receipt title</label><input name="receipt_title" value="<%= I.receipt_title %>" placeholder="MONEY RECEIPT"></div></div>
+    <% if (BN) { %><div class="row"><div><label>Invoice title (বাংলা)</label><input name="title_bn" value="<%= I.title_bn %>" placeholder="ইনভয়েস"></div><div><label>Receipt title (বাংলা)</label><input name="receipt_title_bn" value="<%= I.receipt_title_bn %>" placeholder="মানি রিসিট"></div></div><% } %>
+    <label>Thank-you note</label><input name="note" value="<%= I.note %>" placeholder="Thank you for choosing us!">
+    <% if (BN) { %><label>Thank-you note (বাংলা)</label><input name="note_bn" value="<%= I.note_bn %>" placeholder="আমাদের সাথে থাকার জন্য ধন্যবাদ!"><% } %>
+    <label>Terms / return policy <span class="muted">(small print)</span></label><textarea name="terms" rows="2"><%= I.terms %></textarea>
+    <% if (BN) { %><label>Terms (বাংলা)</label><textarea name="terms_bn" rows="2"><%= I.terms_bn %></textarea><% } %>
+    <div class="row"><div><label>Signature label</label><input name="signature_label" value="<%= I.signature_label %>"></div><% if (BN) { %><div><label>Signature label (বাংলা)</label><input name="signature_label_bn" value="<%= I.signature_label_bn %>"></div><% } %></div>
+    <h3 class="mt">WhatsApp & e-mail message</h3>
+    <p class="muted" style="margin-top:0">Words in {curly brackets} are filled in: {name} {doc} {no} {store} {total} {paid} {due} {link}</p>
+    <textarea name="wa_msg" rows="6"><%= I.wa_msg %></textarea>
+    <% if (BN) { %><label>Message (বাংলা)</label><textarea name="wa_msg_bn" rows="6"><%= I.wa_msg_bn %></textarea><% } %>
+  </div>
+  <div class="invprev"><div class="flex" style="justify-content:space-between"><b>Preview</b><span class="flex"><select id="pvType"><option value="invoice">Invoice</option><option value="receipt">Money receipt</option></select><% if (BN) { %><select id="pvLang"><option value="">Language</option><option value="en">English</option><option value="bn">বাংলা</option></select><% } %></span></div>
+    <iframe id="invFrame" title="Invoice preview" src="<%= base %>/admin/docs/sample"></iframe></div>
+  </div>
+  <style>.invset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}.invprev{position:sticky;top:12px;display:grid;gap:8px}.invprev select{width:auto;padding:5px 8px}
+  #invFrame{width:100%;height:78vh;border:1px solid #e5e7eb;border-radius:12px;background:#e5e7eb}
+  .dpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dpick label{margin:0}.dpick input{position:absolute;opacity:0}.dpick span{display:block;text-align:center;border:2px solid #e5e7eb;border-radius:10px;padding:10px 6px;font-weight:600;cursor:pointer}.dpick input:checked+span{border-color:var(--primary,#7c3aed);background:#f5f3ff;color:#5b21b6}
+  @media(max-width:1000px){.invset{grid-template-columns:1fr}.invprev{position:static}#invFrame{height:70vh}}</style>
+  <script nonce="<%= nonce %>">(function(){var f=document.getElementById('invForm'),fr=document.getElementById('invFrame'),t;
+  function url(){var p=new URLSearchParams();f.querySelectorAll('input,select,textarea').forEach(function(e){if(!e.name||e.name==='_csrf')return;if(e.type==='radio'){if(e.checked)p.set(e.name,e.value);return}if(e.type==='checkbox'){if(e.name!=='color_theme')p.set(e.name,e.checked?'1':'0');return}p.set(e.name,e.value)});
+  if(f.querySelector('[name=color_theme]').checked)p.set('color','');var ty=document.getElementById('pvType').value;p.set('type',ty);var lg=document.getElementById('pvLang');if(lg&&lg.value)p.set('lang',lg.value);return '<%= base %>/admin/docs/sample?'+p.toString()}
+  function upd(){clearTimeout(t);t=setTimeout(function(){fr.src=url()},350)}
+  f.addEventListener('input',upd);f.addEventListener('change',upd);document.getElementById('pvType').onchange=upd;var lg=document.getElementById('pvLang');if(lg)lg.onchange=upd;upd()})();</script>
 <% } else if (tab==='seo') { %>
   <h2>Search engine (Google)</h2><label>Home page title</label><input name="meta_title" value="<%= s.meta_title||'' %>"><label>Meta description (150 characters)</label><textarea name="meta_description" rows="3"><%= s.meta_description||'' %></textarea><label>Keywords</label><input name="meta_keywords" value="<%= s.meta_keywords||'' %>">
   <% if (BN) { %><label>Home page title (বাংলা)</label><input name="meta_title_bn" value="<%= s.meta_title_bn||'' %>"><label>Meta description (বাংলা)</label><textarea name="meta_description_bn" rows="2"><%= s.meta_description_bn||'' %></textarea><% } %>

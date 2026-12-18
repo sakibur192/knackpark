@@ -20,6 +20,7 @@
     <h3>#<%= o.order_no %> — <span style="color:var(--primary)"><%= t(o.status) %></span></h3>
     <% if (['cancelled','returned'].includes(o.status)) { %><div class="notice err"><%= t('order_was',{s:t(o.status)}) %></div><% } else { %>
     <div class="steps"><% flow.forEach((s,i)=>{ %><div class="<%= i<=idx || (o.status==='processing'&&i<=1)?'done':'' %>"><%= t(s==='pending'?'placed':s) %></div><% }) %></div><% } %>
+    <% if (locals.receiptUrl) { %><p><a class="btn ghost" style="padding:7px 14px" href="<%= receiptUrl %>" target="_blank" rel="noopener"><i class="ico i-download"></i> <%= t('download_invoice') %></a> <a class="btn ghost" style="padding:7px 14px" href="<%= receiptUrl %>?type=receipt" target="_blank" rel="noopener"><%= t('money_receipt') %></a></p><% } %>
     <% if (o.tracking_code) { %><p><%= t('courier') %>: <b><%= o.courier %></b> · <%= t('tracking') %>: <b><%= o.tracking_code %></b> <% if (trackUrl) { %><a class="btn ghost" style="padding:6px 12px" href="<%= trackUrl %>" target="_blank" rel="noopener"><%= t('open_tracking') %></a><% } %></p><% } %>
     <% (items||[]).forEach(it=>{ %><div class="sumrow"><span><%= it.name %> × <%= num(it.qty) %></span><b><%= money(it.price*it.qty) %></b></div><% }) %>
     <div class="sumrow total"><span><%= t('total') %></span><span><%= money(o.total) %></span></div>

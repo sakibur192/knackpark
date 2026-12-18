@@ -1,0 +1,23 @@
+<!doctype html><html lang="<%= lang %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Print <%= docs.length %> <%= type === 'receipt' ? 'receipt' : 'invoice' %>(s)</title>
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/doc.css?v=<%= assetV %>">
+<% const P = PAPERS[paper] || PAPERS.a4; %>
+<style>.many{display:grid;justify-content:center;gap:18px;padding:24px 12px 60px}.many .doc{page-break-after:always;break-after:page}.many .doc:last-child{page-break-after:auto;break-after:auto}
+<% if (!P.roll) { %>@page{size:<%= P.w %>mm <%= P.h %>mm;margin:0}<% } %>
+@media print{.many{display:block;padding:0}.many .doc{margin:0}}</style></head>
+<body class="admin" data-roll="<%= P.roll ? 1 : 0 %>" data-w="<%= P.w %>"<%- autoprint ? ' data-autoprint="1"' : '' %>>
+<div class="tb noprint"><form class="tbrow" method="get" id="docForm"><input type="hidden" name="ids" value="<%= ids %>">
+  <a class="tbtn ghost" href="<%= back %>"><i class="ico i-arrow-left"></i></a>
+  <label>Print <select name="type" data-auto><option value="invoice" <%= type==='invoice'?'selected':'' %>>Invoices</option><option value="receipt" <%= type==='receipt'?'selected':'' %>>Money receipts</option></select></label>
+  <label>Design <select name="design" data-auto><% Object.entries(DESIGNS).forEach(([k,v])=>{ %><option value="<%= k %>" <%= design===k?'selected':'' %>><%= v %></option><% }) %></select></label>
+  <label>Paper <select name="paper" data-auto><% Object.entries(PAPERS).forEach(([k,v])=>{ %><option value="<%= k %>" <%= paper===k?'selected':'' %>><%= v.name %></option><% }) %></select></label>
+  <label>Language <select name="lang" data-auto><option value="en" <%= lang==='en'?'selected':'' %>>English</option><option value="bn" <%= lang==='bn'?'selected':'' %>>বাংলা</option></select></label>
+  <button type="button" class="tbtn" id="printAll"><i class="ico i-printer"></i> Print <%= docs.length %></button>
+</form></div>
+<div class="many"><% docs.forEach(x => { %><%- include('_docbody', { d: x.d, design, P, paper, qr: x.qr, docId: '' }) %><% }) %></div>
+<script nonce="<%= nonce %>">(function(){
+  document.querySelectorAll('[data-auto]').forEach(function(s){s.addEventListener('change',function(){document.getElementById('docForm').submit()})});
+  function go(){ if (document.body.dataset.roll==='1'){ var mx=0; document.querySelectorAll('.many .doc').forEach(function(d){ mx=Math.max(mx,d.getBoundingClientRect().height) }); var st=document.createElement('style'); st.textContent='@page{size:'+document.body.dataset.w+'mm '+(Math.ceil(mx*25.4/96)+2)+'mm;margin:0}'; document.head.appendChild(st); } window.print(); }
+  document.getElementById('printAll').addEventListener('click',go);
+  if (document.body.dataset.autoprint==='1') window.addEventListener('load',function(){setTimeout(go,500)});
+})();</script>
+</body></html>

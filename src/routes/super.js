@@ -161,7 +161,7 @@ r.get('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
     ]);
     const traffic = await tdb.one(`SELECT COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 7),0)::int week_visitors, COALESCE(sum(visitors) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_visitors,
       COALESCE(sum(views) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_views, COALESCE(sum(orders) FILTER (WHERE day > (now() AT TIME ZONE 'Asia/Dhaka')::date - 30),0)::int month_orders FROM analytics_daily WHERE tenant_id=$1`, [t.id]);
-    res.render('super/tenant', { traffic, title: t.name, t, plan, plans: plans.rows, users: users.rows, doms: doms.rows, pays: pays.rows, usage, stats, logs: logs.rows,
+    res.render('super/tenant', { ps: await platform.settings(), traffic, title: t.name, t, plan, plans: plans.rows, users: users.rows, doms: doms.rows, pays: pays.rows, usage, stats, logs: logs.rows,
       quotas: platform.quotas(t, plan), features: platform.features(t, plan), LOCK_DESIGNS: platform.LOCK_DESIGNS, storeOpen: await platform.storeOpen(t), FEATURES: platform.FEATURES, QUOTA_KEYS: platform.QUOTA_KEYS, themes: THEMES, storeUrl: storeBase(req, t.slug) });
   } catch (e) { next(e); }
 });
@@ -173,6 +173,7 @@ r.post('/superadmin/tenants/:id(\\d+)', async (req, res, next) => {
     if (b.section === 'info') {
       const slug = U.slugify(b.slug || t.slug).replace(/[^a-z0-9-]/g, '');
       if (slug !== t.slug && !(await provision.slugAvailable(slug))) { req.flash('err', 'That store address is taken.'); return res.redirect('/superadmin/tenants/' + id); }
+      if (b.customer_otp !== undefined) await db.q('UPDATE tenants SET customer_otp=$1 WHERE id=$2', [['on', 'off'].includes(b.customer_otp) ? b.customer_otp : null, id]);
       await db.q('UPDATE tenants SET name=$1, slug=$2, owner_name=$3, owner_phone=$4, owner_email=$5, notes=$6 WHERE id=$7',
         [String(b.name).slice(0, 80), slug, b.owner_name, U.normPhone(b.owner_phone), String(b.owner_email || '').toLowerCase(), String(b.notes || '').slice(0, 4000), id]);
       if (THEME_MAP[b.theme_key] && (b.theme_key !== t.theme_key || b.theme_reset || b.theme_sample)) {
@@ -300,6 +301,11 @@ r.post('/superadmin/plans', mw.superRole(), async (req, res, next) => {
     };
     if (cols.for_kind === 'service') cols.single_product = false; // a service website lists many services
     for (const k of Object.keys(platform.QUOTA_KEYS)) cols[k] = U.int(b[k]);
+    // a landing-page plan shows exactly one product; a plan with more products is a full store
+    if (cols.single_product && (cols.max_products > 1 || /multi/i.test(cols.code + ' ' + cols.name))) {
+      req.flash('err', `"${cols.name}" allows ${cols.max_products} products, so it can't be a one-product landing page. Untick "Landing page only" (full store), or set Products to 1.`);
+      return res.redirect('/superadmin/plans' + (id ? '?edit=' + id : '?new=1'));
+    }
     const keys = Object.keys(cols), vals = Object.values(cols);
     if (id) await db.q(`UPDATE plans SET ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} WHERE id=$${keys.length + 1}`, [...vals, id]);
     else await db.q(`INSERT INTO plans(${keys.join(',')}) VALUES (${keys.map((k, i) => '$' + (i + 1)).join(',')})`, vals);
@@ -834,7 +840,7 @@ r.post('/superadmin/settings', mw.superRole(), async (req, res, next) => {
     const b = req.body;
     const keys = ['trial_days', 'grace_days', 'delete_after_days', 'bkash_number', 'nagad_number', 'rocket_number', 'support_phone', 'support_whatsapp', 'support_email', 'lock_title', 'lock_message'];
     const obj = Object.fromEntries(keys.map((k) => [k, String(b[k] || '').trim().slice(0, 200)]));
-    ['signup_open', 'require_otp', 'maintenance', 'footer_branding', 'lock_show_contact'].forEach((k) => { obj[k] = b[k] ? '1' : '0'; });
+    ['signup_open', 'require_otp', 'customer_otp', 'maintenance', 'footer_branding', 'lock_show_contact'].forEach((k) => { obj[k] = b[k] ? '1' : '0'; });
     obj.lock_design = platform.LOCK_DESIGNS[b.lock_design] ? b.lock_design : 'construction';
     await platform.setSettings(obj);
     await log(req, 'platform.settings');

@@ -758,3 +758,6 @@ ALTER TABLE analytics_daily ADD COLUMN IF NOT EXISTS messages INT NOT NULL DEFAU
 
 -- plans are offered to online shops, service & booking websites, or both
 ALTER TABLE plans ADD COLUMN IF NOT EXISTS for_kind TEXT NOT NULL DEFAULT 'shop';
+
+-- v2.2: customer OTP is decided by the super admin (NULL = platform setting)
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS customer_otp TEXT;

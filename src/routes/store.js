@@ -134,6 +134,7 @@ r.use(async (req, res, next) => {
     if (edit) { res.locals.editMode = true; res.locals.theme = pb.withDraft(req.ctx.theme); res.set('Cache-Control', 'no-store'); }
     Object.assign(res.locals, pb.helpers(lang, edit));
     res.locals.sanitize = sanitizeHtml; res.locals.query = req.query;
+    req.otpOn = res.locals.otpOn = await platform.customerOtp(req.tenant);
     res.locals.reqPath = req.originalUrl;
     res.locals.srcset = srcset;
     if (!edit && req.method === 'GET' && !/^\/(api|lang|robots|sitemap|manifest|sw|admin)/.test(req.path) && (req.get('accept') || '').includes('text/html')) {
@@ -715,7 +716,7 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
     if (needAdvance && form.trx.length < 6) return fail('Please pay the delivery charge in advance by bKash/Nagad and enter the TrxID.');
 
     // OTP on checkout (optional setting)
-    if (S.otp_checkout && req.ctx.features.fake_order) {
+    if (S.otp_checkout && req.ctx.features.fake_order && req.otpOn) {
       const verified = (req.session.verifiedPhones || {})[tid] || [];
       if (!verified.includes(form.phone)) return fail('Please verify your phone number with the code we sent.');
     }
@@ -855,6 +856,7 @@ r.post('/checkout', orderLimiter, async (req, res, next) => {
 
 // Phone OTP for checkout (if the store turned it on)
 r.post('/checkout/otp', formLimiter, async (req, res) => {
+  if (!req.otpOn) return res.json({ ok: false, msg: 'Phone codes are not used on this store.' });
   const phone = normPhone(req.body.phone);
   if (!validPhone(phone)) return res.json({ ok: false, msg: 'Invalid number' });
   if (req.body.code) {
@@ -873,12 +875,32 @@ r.post('/checkout/otp', formLimiter, async (req, res) => {
   res.json({ ok: true, sent: true, dev: config.devMode && !config.sms.enabled ? code : undefined });
 });
 
+// Invoice / money receipt the store sent the customer (signed link, no login)
+r.get('/receipt/:code', async (req, res, next) => {
+  try {
+    const docsSvc = require('../services/docs');
+    const id = docsSvc.verify(req.tenant.id, req.params.code);
+    const o = id ? await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND id=$2', [req.tenant.id, id]) : null;
+    if (!o) return res.status(404).render('store/notfound', { title: res.locals.t('page_not_found') });
+    const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [req.tenant.id, o.id])).rows;
+    const S = req.ctx.settings || {}, opt = docsSvc.settingsOf(S), q = req.query;
+    const type = q.type === 'receipt' ? 'receipt' : 'invoice';
+    const paper = docsSvc.PAPERS[q.paper] ? q.paper : (docsSvc.PAPERS[opt.paper] && !docsSvc.PAPERS[opt.paper].roll ? opt.paper : 'a4');
+    const design = docsSvc.DESIGNS[opt.design] ? opt.design : 'classic';
+    const lang = ['en', 'bn'].includes(q.lang) ? q.lang : (['en', 'bn'].includes(opt.lang) ? opt.lang : storeLang(req).lang);
+    const link = req.protocol + '://' + req.get('host') + (res.locals.base || '') + '/receipt/' + req.params.code + (type === 'receipt' ? '?type=receipt' : '');
+    const d = docsSvc.build({ o, items, store: S, theme: req.ctx.theme, tenant: req.tenant, type, lang, opt, link });
+    const qr = opt.show_qr !== false ? await require('qrcode').toDataURL(link, { margin: 0, width: 180 }) : null;
+    res.set('X-Robots-Tag', 'noindex');
+    res.render('shared/doc', { d, design, paper, mode: 'public', qr, link, back: '', settingsUrl: '', waNum: '', msg: '', DESIGNS: docsSvc.DESIGNS, PAPERS: docsSvc.PAPERS, autoprint: q.print === '1' });
+  } catch (e) { next(e); }
+});
 r.get('/order/:no/thanks', async (req, res, next) => {
   try {
     const o = await req.tdb.one('SELECT * FROM orders WHERE tenant_id=$1 AND order_no=$2', [req.tenant.id, req.params.no]);
     if (!o || !(req.session.myOrders || []).includes(o.id)) return res.go('/track');
     const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [req.tenant.id, o.id])).rows;
-    res.render('store/thanks', { title: res.locals.t('placed'), o, items });
+    res.render('store/thanks', { title: res.locals.t('placed'), o, items, receiptUrl: (res.locals.base || '') + '/receipt/' + require('../services/docs').code(req.tenant.id, o.id) });
   } catch (e) { next(e); }
 });
 
@@ -890,7 +912,7 @@ r.post('/track', formLimiter, async (req, res, next) => {
     if (!o) return res.render('store/track', { title: res.locals.t('track_your_order'), o: null, events: [], error: req.t('no_order'), form: { no, phone } });
     const events = (await req.tdb.q('SELECT * FROM order_events WHERE tenant_id=$1 AND order_id=$2 ORDER BY id', [req.tenant.id, o.id])).rows;
     const items = (await req.tdb.q('SELECT * FROM order_items WHERE tenant_id=$1 AND order_id=$2', [req.tenant.id, o.id])).rows;
-    res.render('store/track', { title: 'Order #' + o.order_no, o, items, events, error: null, form: { no, phone }, trackUrl: trackingUrl(o.courier, o.tracking_code) });
+    res.render('store/track', { title: 'Order #' + o.order_no, o, items, events, error: null, form: { no, phone }, trackUrl: trackingUrl(o.courier, o.tracking_code), receiptUrl: (res.locals.base || '') + '/receipt/' + require('../services/docs').code(req.tenant.id, o.id) });
   } catch (e) { next(e); }
 });
 
@@ -907,6 +929,21 @@ r.get('/account', async (req, res, next) => {
 r.post('/account', formLimiter, async (req, res, next) => {
   try {
     const phone = normPhone(req.body.phone);
+    const lang = storeLang(req).lang;
+    if (!req.otpOn) {
+      // No SMS codes: the customer proves it's them with an order / booking number sent to that mobile
+      const no = String(req.body.order_no || '').trim().replace(/^#/, '').slice(0, 40);
+      req.session.acctTries = (req.session.acctTries || 0) + 1;
+      const ok = validPhone(phone) && no && req.session.acctTries <= 10 &&
+        await req.tdb.one('SELECT id FROM orders WHERE tenant_id=$1 AND phone=$2 AND lower(order_no)=lower($3)', [req.tenant.id, phone, no]);
+      if (!ok) return res.render('store/account', { title: res.locals.t('my_account'), step: 'phone', phone, error: i18n.msg(lang, req.session.acctTries > 10 ? 'Too many tries. Please try again later.' : '') || res.locals.t('wrong_order_no'), dev: null });
+      req.session.acctTries = 0;
+      let me = await req.tdb.one('SELECT * FROM customers WHERE tenant_id=$1 AND phone=$2', [req.tenant.id, phone]);
+      if (!me) me = await req.tdb.one(`INSERT INTO customers(tenant_id,phone,referral_code) VALUES ($1,$2,$3) RETURNING *`, [req.tenant.id, phone, token(3).toUpperCase()]);
+      req.session.customers = req.session.customers || {};
+      req.session.customers[req.tenant.id] = { id: me.id, phone };
+      return res.go('/account');
+    }
     if (req.body.step === 'phone') {
       if (!validPhone(phone)) return res.render('store/account', { title: res.locals.t('my_account'), step: 'phone', error: req.t ? i18n.msg(storeLang(req).lang, 'Enter a valid mobile number.') : '', dev: null });
       const code = String(Math.floor(1000 + Math.random() * 9000));

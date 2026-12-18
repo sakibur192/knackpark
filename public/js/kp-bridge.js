@@ -29,6 +29,7 @@
       // allow tabs/filters/details to work for previewing; block links and forms
       if (a.tagName === 'A' || (a.tagName === 'BUTTON' && (a.type === 'submit' || a.closest('form')))) e.preventDefault();
     }
+    if (!w && e.target.closest('[data-kp-menu]')) { e.preventDefault(); send({ t: 'menu' }); return; }
     if (!w) return;
     if (!w.classList.contains('kp-sel')) { select(w.dataset.kbw); send({ t: 'select', id: w.dataset.kbw }); }
     if (kf && w.contains(kf) && w.classList.contains('kp-sel')) startEdit(kf, w.dataset.kbw);

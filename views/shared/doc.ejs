@@ -1,0 +1,56 @@
+<!doctype html><html lang="<%= d.lang %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= d.title %> #<%= d.no %> — <%= d.store.name %></title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/doc.css?v=<%= assetV %>">
+<% const P = PAPERS[paper] || PAPERS.a4; const tint = (h, a) => { const n = parseInt(String(h).slice(1), 16); const m = (c) => Math.round(c * a + 255 * (1 - a)); return 'rgb(' + m(n >> 16 & 255) + ',' + m(n >> 8 & 255) + ',' + m(n & 255) + ')'; }; %>
+<style>
+<% if (!P.roll) { %>@page{size:<%= P.w %>mm <%= P.h %>mm;margin:0}<% } %></style>
+</head>
+<body class="<%= mode %>" data-paper="<%= paper %>" data-w="<%= P.w %>" data-h="<%= P.h || 0 %>" data-roll="<%= P.roll ? 1 : 0 %>" data-file="<%= (d.type === 'receipt' ? 'Receipt' : 'Invoice') + '-' + d.no %>"<%- autoprint ? ' data-autoprint="1"' : '' %>>
+<% if (mode !== 'bare') { %>
+<div class="tb noprint">
+  <% if (mode === 'admin') { %>
+  <form class="tbrow" method="get" id="docForm">
+    <a class="tbtn ghost" href="<%= back %>"><i class="ico i-arrow-left"></i></a>
+    <div class="seg"><a class="<%= d.type==='invoice'?'on':'' %>" href="?type=invoice&design=<%= design %>&paper=<%= paper %>&lang=<%= d.lang %>"><%= d.isBooking ? 'Invoice' : 'Invoice' %></a><a class="<%= d.type==='receipt'?'on':'' %>" href="?type=receipt&design=<%= design %>&paper=<%= paper %>&lang=<%= d.lang %>">Money receipt</a></div>
+    <input type="hidden" name="type" value="<%= d.type %>">
+    <label>Design <select name="design" data-auto><% Object.entries(DESIGNS).forEach(([k,v])=>{ %><option value="<%= k %>" <%= design===k?'selected':'' %>><%= v %></option><% }) %></select></label>
+    <label>Paper <select name="paper" data-auto><% Object.entries(PAPERS).forEach(([k,v])=>{ %><option value="<%= k %>" <%= paper===k?'selected':'' %>><%= v.name %></option><% }) %></select></label>
+    <label>Language <select name="lang" data-auto><option value="en" <%= d.lang==='en'?'selected':'' %>>English</option><option value="bn" <%= d.lang==='bn'?'selected':'' %>>বাংলা</option></select></label>
+    <a class="tbtn ghost sm" href="<%= settingsUrl %>" title="Change logo, colour, texts and the default design"><i class="ico i-settings"></i> Edit design</a>
+  </form>
+  <% } %>
+  <div class="tbrow">
+    <button type="button" class="tbtn" data-act="print"><i class="ico i-printer"></i> Print</button>
+    <button type="button" class="tbtn" data-act="pdf"><i class="ico i-download"></i> PDF</button>
+    <button type="button" class="tbtn ghost" data-act="img"><i class="ico i-image"></i> Image</button>
+    <% if (mode === 'admin') { %>
+    <button type="button" class="tbtn green" data-open="wa"><i class="ico i-whatsapp"></i> WhatsApp</button>
+    <button type="button" class="tbtn red" data-open="gm"><i class="ico i-mail"></i> Gmail</button>
+    <button type="button" class="tbtn ghost" data-act="copy" data-link="<%= link %>"><i class="ico i-copy"></i> Copy link</button>
+    <button type="button" class="tbtn ghost" data-act="share" hidden><i class="ico i-share-2"></i> Share file</button>
+    <% } %>
+    <span class="tbmsg" id="tbMsg"></span>
+  </div>
+  <% if (mode === 'admin') { %>
+  <div class="panel" id="p-wa" hidden>
+    <div class="prow"><label>WhatsApp number<input type="tel" id="waNum" value="<%= waNum %>" placeholder="01XXXXXXXXX"></label>
+      <% if (d.customer.phone) { %><button type="button" class="chip" data-num="<%= d.customer.phone %>">Customer: <%= d.customer.phone %></button><% } %></div>
+    <label>Message<textarea id="waMsg" rows="6"><%= msg %></textarea></label>
+    <div class="prow"><button type="button" class="tbtn green" data-act="wa"><i class="ico i-external-link"></i> Open WhatsApp</button><span class="hint">Opens WhatsApp with this number and message. The message has a link where the customer can see and download the <%= d.type === 'receipt' ? 'receipt' : 'invoice' %>. To send the PDF file itself, use “PDF” then attach it, or “Share file” on a phone.</span></div>
+  </div>
+  <div class="panel" id="p-gm" hidden>
+    <div class="prow"><label>E-mail<input type="email" id="gmTo" value="<%= d.customer.email %>" placeholder="customer@gmail.com"></label><label>Subject<input type="text" id="gmSub" value="<%= d.title %> #<%= d.no %> — <%= d.store.name %>"></label></div>
+    <label>Message<textarea id="gmMsg" rows="6"><%= msg %></textarea></label>
+    <div class="prow"><button type="button" class="tbtn red" data-act="gmail"><i class="ico i-external-link"></i> Open Gmail</button><button type="button" class="tbtn ghost" data-act="mailto">Other e-mail app</button><span class="hint">Opens Gmail with the message ready. Download the PDF first if you want to attach the file.</span></div>
+  </div>
+  <% } %>
+</div>
+<% } %>
+
+<div class="paper-wrap">
+<%- include('_docbody', { d, design, P, paper, qr, docId: 'doc' }) %>
+</div>
+<script src="/public/vendor/html2canvas.min.js?v=<%= assetV %>" defer></script>
+<script src="/public/vendor/jspdf.umd.min.js?v=<%= assetV %>" defer></script>
+<script src="/public/js/doc.js?v=<%= assetV %>" defer></script>
+</body></html>

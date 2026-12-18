@@ -2,7 +2,7 @@
 <% const B=o.booking||{}; const fd=(d)=>{ const s=dateOf(d); if(!s) return '—'; return new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}); };
    const wa='https://wa.me/88'+o.phone+'?text='+encodeURIComponent(`Hello ${o.name}, this is ${store.store_name}. Your booking #${o.order_no} (${B.item_name}${o.booking_date?' on '+dateOf(o.booking_date):''}${B.time_label?' '+B.time_label:''}) is confirmed. Thank you!`); %>
 <div class="flex" style="justify-content:space-between;margin-bottom:12px"><a class="btn gray" href="<%= base %>/admin/bookings"><i class="ico i-chevron-left"></i> All bookings</a>
-  <div class="flex"><a class="btn gray" href="tel:<%= o.phone %>"><i class="ico i-phone"></i> Call</a><a class="btn green" target="_blank" rel="noopener" href="<%= wa %>"><i class="ico i-whatsapp"></i> WhatsApp</a></div></div>
+  <div class="flex"><a class="btn" href="<%= base %>/admin/orders/<%= o.id %>/doc?type=invoice"><i class="ico i-file-text"></i> Invoice</a><a class="btn gray" href="<%= base %>/admin/orders/<%= o.id %>/doc?type=receipt"><i class="ico i-receipt"></i> Money receipt</a><a class="btn gray" href="tel:<%= o.phone %>"><i class="ico i-phone"></i> Call</a><a class="btn green" target="_blank" rel="noopener" href="<%= wa %>"><i class="ico i-whatsapp"></i> WhatsApp</a></div></div>
 <div class="row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
 <div>
   <div class="card">

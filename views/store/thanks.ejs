@@ -9,7 +9,7 @@
   </div>
   <%- include('_booking_summary', { o, items }) %>
   <% const cm = lang==='bn' ? (biz.cfg.confirm_msg_bn||biz.cfg.confirm_msg) : biz.cfg.confirm_msg; if (cm) { %><div class="panel" style="margin-top:16px"><p style="margin:0;white-space:pre-line"><%= cm %></p></div><% } %>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_booking') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('back_to_services') %></a></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_booking') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('back_to_services') %></a><% if (locals.receiptUrl) { %><a class="btn ghost" href="<%= receiptUrl %>" target="_blank" rel="noopener"><i class="ico i-download"></i> <%= t('download_invoice') %></a><% } %></div>
 </div>
 <script nonce="<%= nonce %>">if(window.gtag)gtag('event','<%= inq?'generate_lead':'purchase' %>',{transaction_id:'<%= o.order_no %>',currency:'BDT',value:<%= Number(o.total) %>});if(window.fbq)fbq('track','<%= ev %>',{value:<%= Number(o.total) %>,currency:'BDT',content_ids:<%- js(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('<%= inq?'SubmitForm':'PlaceAnOrder' %>',{value:<%= Number(o.total) %>,currency:'BDT'});</script>
 <%- include('_foot') %>
@@ -27,7 +27,7 @@
     <% if (Number(o.discount)) { %><div class="sumrow"><span><%= t('discount') %></span><b>−<%= money(o.discount) %></b></div><% } %>
     <div class="sumrow total"><span><%= t('total') %></span><span><%= money(o.total) %></span></div>
     <p class="muted"><%= t('payment') %>: <%= o.payment_method==='cod'?t('cod'):o.payment_method %> · <%= t('address') %>: <%= o.address %></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_order') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('continue_shopping') %></a></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="<%= base %>/track?no=<%= o.order_no %>"><%= t('track_order') %></a><a class="btn ghost" href="<%= base %>/shop"><%= t('continue_shopping') %></a><% if (locals.receiptUrl) { %><a class="btn ghost" href="<%= receiptUrl %>" target="_blank" rel="noopener"><i class="ico i-download"></i> <%= t('download_invoice') %></a><% } %></div>
   </div>
 </div>
 <script nonce="<%= nonce %>">if(window.gtag)gtag('event','purchase',{transaction_id:'<%= o.order_no %>',currency:'BDT',value:<%= Number(o.total) %>,shipping:<%= Number(o.delivery_charge||0) %>,items:<%- js(items.map(i=>({item_id:String(i.product_id),item_name:i.name,price:Number(i.price),quantity:i.qty}))) %>});if(window.fbq)fbq('track','Purchase',{value:<%= Number(o.total) %>,currency:'BDT',content_type:'product',content_ids:<%- js(items.map(i=>String(i.product_id))) %>},{eventID:'order-<%= o.order_no %>'});if(window.ttq)ttq.track('CompletePayment',{value:<%= Number(o.total) %>,currency:'BDT'});</script>

@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   support_email: '',
   signup_open: '1',
   require_otp: '1',
+  customer_otp: '0', // store customers: SMS OTP at login/checkout. Off unless the super admin turns it on
   maintenance: '0',
   footer_branding: '1',
   lock_design: 'construction',
@@ -189,6 +190,13 @@ async function quote({ tenantId, plan, period, qty, couponCode, method }) {
 }
 
 let cache = null, cacheAt = 0;
+// May this store's customers get SMS OTP codes (account login, checkout)? Super admin decides.
+async function customerOtp(tenant) {
+  const v = tenant && tenant.customer_otp;
+  if (v === 'on') return true;
+  if (v === 'off') return false;
+  return (await settings()).customer_otp === '1';
+}
 async function settings() {
   if (cache && Date.now() - cacheAt < 30000) return cache;
   const r = await db.q('SELECT key, value FROM platform_settings');
@@ -284,6 +292,11 @@ async function seed(config, bcrypt) {
       VALUES ('service','Service & Booking',499,30,50,1024,2000,2,50,1,false,$1,0,'service',true,1347,4790,true,8,1,10,30)`,
     [JSON.stringify((mp && mp.features) || { ...ALL_ON, remove_branding: false })]);
   }
+  // Repair: a plan that allows many products can't be a one-product landing page.
+  // (The Multi Product plan was once saved with "landing page" ticked, so its stores opened as landing pages.)
+  const bad = (await db.q(`UPDATE plans SET single_product=false
+      WHERE single_product AND (max_products > 1 OR code='multi' OR name ILIKE '%multi%') RETURNING code`)).rows;
+  if (bad.length) console.log('[plans] fixed landing-page flag on multi-product plan(s):', bad.map((x) => x.code).join(', '));
   await seedPayMethods();
   await db.q(`UPDATE plans SET features = features || '{"expenses":true,"network_check":true}'::jsonb WHERE NOT (features ? 'expenses')`);
   const sa = await db.q('SELECT count(*)::int c FROM super_admins');
@@ -363,4 +376,4 @@ function changeQuote(tenant, cur, next, periodDays, qty = 1, now = Date.now()) {
   return { kind, remainDays: Math.floor(remain), credit: Math.round(credit), creditDays: Math.floor(creditDays), days, expires: new Date(start + days * 86400000) };
 }
 
-module.exports = { LANDING_DEFAULT, landing, PAY_ACTIONS, STEPS, seedPayMethods, payMethods, fillSteps, checkCoupon, quote, changeQuote, dayPrice, settings, setSettings, FEATURES, QUOTA_KEYS, PERIODS, planPeriods, LOCK_DESIGNS, seed, quotas, features, usage, storeOpen, ALL_ON };
+module.exports = { customerOtp, LANDING_DEFAULT, landing, PAY_ACTIONS, STEPS, seedPayMethods, payMethods, fillSteps, checkCoupon, quote, changeQuote, dayPrice, settings, setSettings, FEATURES, QUOTA_KEYS, PERIODS, planPeriods, LOCK_DESIGNS, seed, quotas, features, usage, storeOpen, ALL_ON };

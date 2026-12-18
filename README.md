@@ -161,6 +161,15 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 - **Analytics for every store:** booking funnel (service views → started booking → bookings), leads, contact messages, WhatsApp and call clicks, utm_campaign report; Meta Pixel / GA4 / TikTok events for bookings, leads and contact clicks. Pixel, GA4 and TikTok are now included in every plan.
 - Theme switch from Super admin now really changes the live site (resets the saved design, optional new samples, clears the cache).
 
+
+## 6i. Version 2.2 — menu bar, invoices & receipts, customer OTP
+
+**Safe update.** Nothing that runs at start-up changes a store's plan, trial, status, settings, design, products or orders. New database columns are added empty (`tenants.customer_otp` = NULL = platform default). A store keeps its old automatic menu until the owner changes the menu in the editor.
+
+* **Menu bar** — Edit website → Menu (or click the bar in the preview): drag to reorder, eye = hide from the menu only (the page and its home-page sections stay), rename (EN/বাংলা), own links (new tab option), "Back to the automatic menu". Style: bar background and line, alignment (left/centre/right/spread), text colour/size/weight/capitals, item background/border/width/roundness, height and spacing, hover effect (colour, underline, pill, box, lift) with hover text/background/border, current-page colours, hide the whole bar. Saved as `store_settings.theme.menu`; new categories appear automatically after the others.
+* **Invoices & money receipts** — every order and booking: `/admin/orders/:id/doc?type=invoice|receipt`. Six designs (Classic, Modern, Minimal, Bold, Elegant, Compact), paper A4 / A5 / Letter / 80 mm / 58 mm thermal, English or বাংলা, paid / due / status stamp, amount in words (English and Bangla, lakh/crore), payment method + TrxID, QR code to the online copy, signature line. Print, PDF, image, WhatsApp (customer number filled in, any number can be typed), Gmail / other mail app, copy link, "Share file" on phones. Signed public link for the customer: `/receipt/<id>.<signature>` (also linked from the thank-you and order-tracking pages). Settings → Invoices & receipts: default design and paper, colour, number prefix, what to show, titles, thank-you note, terms, signature label, WhatsApp/e-mail message — with live preview. Bulk print: Orders → tick → Invoices / Receipts.
+* **Customer OTP** — off by default. Super admin → Settings → "Store customers: SMS OTP"; per store on the store's page (platform setting / on / off). When off, customers log in to "My account" with their mobile number and any order or booking number, and checkout never asks for a code (an owner's saved checkout-OTP choice is kept for when it is turned on). Owner sign-up OTP is the separate "Require phone OTP at signup" switch.
+
 ## 6g. Version 2.0 — service & booking websites (98 themes)
 
 - **42 new service themes** next to the 56 shop themes (98 in total), each with its own real Pexels photos, colours, fonts, Bangla + English text and sample services:
