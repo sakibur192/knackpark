@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Edit website · <%= store.store_name %></title>
 <link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
-<link rel="stylesheet" href="/public/css/kp-editor.css?v=<%= assetV %>">
+<link rel="stylesheet" href="/public/css/kp-editor.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin-ux.css?v=<%= assetV %>">
 </head><body>
 <div class="ed" id="ed" data-base="<%= base %>" data-csrf="<%= csrf %>">
   <header class="ed-top">
@@ -25,5 +25,5 @@
   <main class="ed-stage"><div class="ed-frame dev-desktop" id="edFrameWrap"><iframe id="edFrame" title="Preview" src="about:blank"></iframe><div class="ed-loading" id="edLoading"><span></span></div></div></main>
 </div>
 <div class="ed-modal" id="edModal" hidden><div class="ed-mbox"><div class="ed-mhead"><b id="edMTitle">Add a section</b><button class="eb ghost" data-close><i class="ico i-x"></i></button></div><div class="ed-mbody" id="edMBody"></div></div></div>
-<script nonce="<%= nonce %>" src="/public/js/kp-editor.js?v=<%= assetV %>" defer></script>
+<script nonce="<%= nonce %>" src="/public/js/kp-editor.js?v=<%= assetV %>" defer></script><script nonce="<%= nonce %>" src="/public/js/admin-ux.js?v=<%= assetV %>" defer></script>
 </body></html>

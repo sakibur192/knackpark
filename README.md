@@ -170,6 +170,18 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 * **Invoices & money receipts** — every order and booking: `/admin/orders/:id/doc?type=invoice|receipt`. Six designs (Classic, Modern, Minimal, Bold, Elegant, Compact), paper A4 / A5 / Letter / 80 mm / 58 mm thermal, English or বাংলা, paid / due / status stamp, amount in words (English and Bangla, lakh/crore), payment method + TrxID, QR code to the online copy, signature line. Print, PDF, image, WhatsApp (customer number filled in, any number can be typed), Gmail / other mail app, copy link, "Share file" on phones. Signed public link for the customer: `/receipt/<id>.<signature>` (also linked from the thank-you and order-tracking pages). Settings → Invoices & receipts: default design and paper, colour, number prefix, what to show, titles, thank-you note, terms, signature label, WhatsApp/e-mail message — with live preview. Bulk print: Orders → tick → Invoices / Receipts.
 * **Customer OTP** — off by default. Super admin → Settings → "Store customers: SMS OTP"; per store on the store's page (platform setting / on / off). When off, customers log in to "My account" with their mobile number and any order or booking number, and checkout never asks for a code (an owner's saved checkout-OTP choice is kept for when it is turned on). Owner sign-up OTP is the separate "Require phone OTP at signup" switch.
 
+
+## 6j. Version 2.3 — admin polish (uploads, notifications, motion), mobile fixes
+
+**Safe update:** no database changes. Tested by building and customising stores on v2.2, then starting v2.3 on the same database: plans, trials, settings, design, products and orders identical, and every storefront page identical.
+
+* **Photo / video picker** on every upload field (products, categories, banners, logo, hero, gallery albums, blog cover, billing screenshot, super-admin logos): drag & drop, instant thumbnails (video frame for videos), remove one before saving, size / type / plan-limit check before uploading (red = will not be accepted).
+* **Upload progress**: forms with files are sent with a progress ring and bar (percent, MB), then a "Processing" step while photos are converted, then a tick. Cancel button. If the connection drops the files stay selected and a clear message says to press save again. The server answers the browser's automatic follow-up request with an empty reply (header `X-KP-Upload`), so the "Saved" message appears on the next page.
+* **Popup notifications** for every saved / failed action (top-right; top on phones), with icon animation, auto-close timer (pauses on hover) and close button. Save buttons show a spinner while saving.
+* **Visual editor**: photo uploads show a progress bar, Publish shows a popup; on phones the editor now fits the screen (Publish always visible, Sections / Style / Menu tabs fit).
+* **Fixes**: service themes' contact map made the page 30 px wider than tablets (768–780 px) → white strip beside coloured bars, e.g. a styled menu bar; Blog table and long staff login link overflowed on phones.
+* Checked with an automatic overflow scan: all 98 themes (home, shop, contact, product) at 360/390/768/820/1024 px, all store pages incl. cart, checkout and booking, every admin and super-admin page at 360/390/768/1024 px.
+
 ## 6g. Version 2.0 — service & booking websites (98 themes)
 
 - **42 new service themes** next to the 56 shop themes (98 in total), each with its own real Pexels photos, colours, fonts, Bangla + English text and sample services:

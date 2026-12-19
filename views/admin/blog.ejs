@@ -23,8 +23,8 @@
   <div class="flex mt"><button class="btn">Save post</button><a class="btn gray" href="?">Cancel</a><% if (edit.id) { %><button class="btn red" name="action" value="delete" data-confirm="Delete this post?">Delete</button><% } %></div>
 </form>
 <% } %>
-<div class="card"><table class="tbl"><thead><tr><th>Post</th><th>Status</th><th>Date</th><th>Views</th><th></th></tr></thead><tbody>
+<div class="card"><div class="tbl"><table><thead><tr><th>Post</th><th>Status</th><th>Date</th><th>Views</th><th></th></tr></thead><tbody>
 <% if (!rows.length) { %><tr><td colspan="5" class="muted" style="text-align:center;padding:30px">No posts yet. <a href="?new=1">Write your first post</a></td></tr><% } %>
 <% rows.forEach(p=>{ %><tr><td><b><%= p.title %></b><% if (p.is_sample) { %> <span class="pill">sample</span><% } %><div class="muted">/blog/<%= p.slug %></div></td><td><span class="pill <%= p.status==='draft'?'pending':'delivered' %>"><%= p.status %></span></td><td><%= new Date(p.published_at).toLocaleDateString('en-GB') %></td><td><%= p.views %></td><td><a class="btn gray sm" href="?edit=<%= p.id %>">Edit</a></td></tr><% }) %>
-</tbody></table></div>
+</tbody></table></div></div>
 <%- include('_bottom') %>

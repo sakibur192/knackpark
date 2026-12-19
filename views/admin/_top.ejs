@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>">
 <link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>">
 <style>:root{--brand:<%= theme.colors.primary %>}</style>
-</head><body>
+<link rel="stylesheet" href="/public/css/admin-ux.css?v=<%= assetV %>"></head><body data-max-mb="<%= locals.maxUploadMb || 8 %>">
 <% const A=base+'/admin'; const N=(p)=> (nav===p || (p!=='/' && nav.startsWith(p))) ? 'on' : ''; const BZ=locals.biz||{shop:true,service:false,courier:true}; const SVO=BZ.service&&!BZ.shop; %>
 <div class="app">
 <aside class="side" id="side">

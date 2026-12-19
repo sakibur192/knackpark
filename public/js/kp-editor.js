@@ -231,11 +231,30 @@
   function upload(multi, cb) {
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (multi) inp.multiple = true;
     inp.onchange = function () {
-      var files = Array.prototype.slice.call(inp.files).slice(0, 20), out = []; if (!files.length) return; status('Uploading ' + files.length + ' photo(s)…');
+      var files = Array.prototype.slice.call(inp.files).slice(0, 20), out = [], failed = 0; if (!files.length) return;
+      var total = files.reduce(function (a, f) { return a + f.size; }, 0), doneBytes = 0;
+      var bar = document.getElementById('edUp') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'edUp', className: 'ed-up' }));
+      bar.innerHTML = '<div class="ed-up-t"><span class="kp-spin"></span><b>Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '</b><em>0%</em></div><div class="ed-up-bar"><i></i></div>';
+      bar.className = 'ed-up in';
+      var pct = function (p) { bar.querySelector('em').textContent = Math.round(p * 100) + '%'; bar.querySelector('i').style.width = (p * 100) + '%'; };
+      status('Uploading ' + files.length + ' photo(s)…');
       (function next(i) {
-        if (i >= files.length) { status('Uploaded'); if (out.length) cb(out); return; }
+        if (i >= files.length) {
+          bar.className = 'ed-up in ' + (failed ? 'bad' : 'ok'); pct(1);
+          bar.querySelector('.ed-up-t').innerHTML = failed ? '<b>' + failed + ' of ' + files.length + ' could not be uploaded</b>' : '<b>✓ ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + ' uploaded</b>';
+          setTimeout(function () { bar.className = 'ed-up'; }, 1800);
+          status(failed ? 'Some photos failed' : 'Uploaded'); if (out.length) cb(out); return;
+        }
         var fd = new FormData(); fd.append('file', files[i]); fd.append('_csrf', CSRF);
-        api('/upload', fd, true).then(function (j) { if (j.ok) out.push(j.url); else alert(j.error || 'Upload failed'); next(i + 1); }).catch(function () { next(i + 1); });
+        var x = new XMLHttpRequest(); x.open('POST', A + '/upload'); x.setRequestHeader('x-csrf-token', CSRF); x.setRequestHeader('Accept', 'application/json');
+        x.upload.onprogress = function (e) { if (e.lengthComputable) pct((doneBytes + e.loaded / e.total * files[i].size) / total); };
+        x.onload = function () {
+          var j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
+          if (j.ok) out.push(j.url); else { failed++; if (window.kpToast) kpToast((files[i].name + ': ' + (j.error || 'upload failed')), 'err'); }
+          doneBytes += files[i].size; next(i + 1);
+        };
+        x.onerror = function () { failed++; if (window.kpToast) kpToast(files[i].name + ': no connection', 'err'); doneBytes += files[i].size; next(i + 1); };
+        x.send(fd);
       })(0);
     };
     inp.click();
@@ -370,7 +389,7 @@
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#edUndo').click(); } });
   $('#edPublish').onclick = function () {
     var b = this; b.disabled = true; status('Publishing…');
-    var go = function () { api('/publish', {}).then(function (j) { if (j.ok) { hasDraft = false; $('#edDiscard').hidden = true; status('Published ✓ — your website is updated'); } else { b.disabled = false; status('Could not publish'); } }); };
+    var go = function () { api('/publish', {}).then(function (j) { if (j.ok) { hasDraft = false; $('#edDiscard').hidden = true; status('Published ✓ — your website is updated'); b.disabled = false; if (window.kpToast) kpToast('Your website is updated and live.', 'ok', { title: 'Published' }); } else { b.disabled = false; status('Could not publish'); if (window.kpToast) kpToast(j.error || 'Please try again.', 'err', { title: 'Could not publish' }); } }).catch(function () { b.disabled = false; status('Offline — not published'); if (window.kpToast) kpToast('No connection. Your changes are kept as a draft.', 'err', { title: 'Could not publish' }); }); };
     if (saveT || saving) { clearTimeout(saveT); saveT = null; api('/save', { draft: D }).then(go); } else go();
   };
   $('#edDiscard').onclick = function () { if (!confirm('Throw away all changes since you last published?')) return; api('/discard', {}).then(function () { start(); }); };

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title %> · <%= config.platformName %> Super Admin</title>
-<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>"><style>:root{--brand:#7c3aed}</style></head><body>
+<link rel="stylesheet" href="/public/fonts/fonts.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/icons.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin.css?v=<%= assetV %>"><link rel="stylesheet" href="/public/css/admin-ux.css?v=<%= assetV %>"><style>:root{--brand:#7c3aed}</style></head><body data-max-mb="<%= locals.maxUploadMb || 8 %>">
 <% const N=(p)=> (nav===p || (p!=='/' && nav.startsWith(p))) ? 'on' : ''; %>
 <div class="app"><aside class="side" id="side">
 <div class="brand"><i>K</i><%= config.platformName %> <span style="font-size:11px;color:#a78bfa">SUPER</span></div>

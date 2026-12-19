@@ -91,6 +91,10 @@ const { sanitizeInput } = require('./src/util');
 app.use((req, res, next) => { sanitizeInput(req.query, true); if (!req.is('multipart/form-data')) sanitizeInput(req.body, false); next(); });
 // Honeypot: bots fill the hidden "website_url" field; real people never see it.
 app.use((req, res, next) => (req.method === 'POST' && req.body && req.body.website_url ? res.status(400).send('Bad request') : next()));
+// The admin uploads files with XMLHttpRequest so it can show a progress bar. The browser follows the
+// redirect after the save by itself; answer that follow-up request with nothing, so the "Saved" message
+// is not used up here and shows on the real page load that comes next.
+app.use((req, res, next) => (req.method === 'GET' && req.get('X-KP-Upload') === '1' ? res.status(200).set('X-KP-Followed', '1').type('text').send('ok') : next()));
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session', createTableIfMissing: false, pruneSessionInterval: 3600 }),
   name: 'kp.sid',

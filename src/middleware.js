@@ -175,6 +175,7 @@ function locals(req, res, next) {
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;
   res.locals.path = req.path;
+  res.locals.maxUploadMb = config.maxUploadMb || 8;
   res.locals.js = (v) => JSON.stringify(v === undefined ? null : v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   res.locals.stars = (n) => { const r = Math.round(Number(n) || 0); let h = '<span class="stars" aria-label="' + r + ' of 5">'; for (let i = 1; i <= 5; i++) h += '<i class="ico i-star-fill' + (i <= r ? '' : ' off') + '"></i>'; return h + '</span>'; };
   res.locals.ico = (n, cls = '') => '<i class="ico i-' + String(n).replace(/[^a-z0-9-]/g, '') + (cls ? ' ' + cls : '') + '"></i>';
