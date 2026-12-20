@@ -182,6 +182,13 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 * **Fixes**: service themes' contact map made the page 30 px wider than tablets (768–780 px) → white strip beside coloured bars, e.g. a styled menu bar; Blog table and long staff login link overflowed on phones.
 * Checked with an automatic overflow scan: all 98 themes (home, shop, contact, product) at 360/390/768/820/1024 px, all store pages incl. cart, checkout and booking, every admin and super-admin page at 360/390/768/1024 px.
 
+## 6k. Version 2.4 — photo framing, search switch in the editor, mobile width fix
+
+- **Photo framing (like a profile photo):** every image upload in the admin (products, banners/sliders, categories, blog covers, favicon, hero, logo, portfolio, editor uploads, super admin branding) opens a framing window. Drag the photo, zoom with the slider / mouse wheel / pinch, Fill frame, Whole photo, Rotate, or "Use as it is". Live previews show exactly how it will look (product card / product page / phone; banners on computer / tablet / phone). Several photos are framed one by one ("Save & next", "Use all as they are"). Framed thumbnails get a ✓ and an "✂ Adjust" button. Files: `public/js/admin-crop.js`, vendored `public/vendor/cropper*`.
+- **Search bar on/off** is now also in *Edit website → Menu* (switch + "menu in header / below" buttons, draft → publish). Same setting as *Themes & design*.
+- **Mobile right-side blank strip** on product pages came from pasted description HTML with fixed widths; descriptions are now contained (tables scroll, images shrink) and the page never scrolls sideways.
+- Existing stores: no data, plan, trial or style changes — verified by an old-vs-new snapshot (DB rows + 40 storefront pages identical).
+
 ## 6g. Version 2.0 — service & booking websites (98 themes)
 
 - **42 new service themes** next to the 56 shop themes (98 in total), each with its own real Pexels photos, colours, fonts, Bangla + English text and sample services:

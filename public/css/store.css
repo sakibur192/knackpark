@@ -405,3 +405,11 @@ header.site nav.cats.in-hdr{flex:1 1 auto;min-width:0;border:0;background:transp
 header.site nav.cats.in-hdr .wrap{max-width:none;margin:0;padding:0;width:100%}
 @media(min-width:861px){header.site nav.cats.m-only{display:none}}
 @media(max-width:860px){header.site nav.cats.in-hdr{display:none}}
+/* Text the store owner pasted (often copied from other sites with fixed widths) must never be wider than the screen */
+.desc,.ps-body{overflow-wrap:anywhere;min-width:0}
+.desc *,.ps-body *{max-width:100%!important;box-sizing:border-box}
+.desc img,.ps-body img,.desc video,.ps-body video{height:auto!important}
+.desc table,.ps-body table{display:block;overflow-x:auto;width:auto!important}
+.desc pre,.ps-body pre{white-space:pre-wrap}
+/* safety net: nothing can make the page slide sideways on phones */
+html,body{max-width:100%;overflow-x:clip}

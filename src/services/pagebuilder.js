@@ -32,6 +32,7 @@ function withDraft(theme) {
   if (d.radius != null && d.radius !== '') t.radius = Number(d.radius);
   if (d.layout) t.layout = d.layout;
   ['header', 'footer', 'nav', 'btn', 'menu'].forEach((k) => { if (d[k]) t[k] = d[k]; });
+  if (d.hdr) t.opts = { ...(t.opts || {}), search: d.hdr.search !== false, menu_pos: d.hdr.menu_pos === 'header' ? 'header' : 'below' };
   return t;
 }
 

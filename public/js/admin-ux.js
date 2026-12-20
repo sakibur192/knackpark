@@ -103,12 +103,20 @@
         var card = el('div', 'kup-item' + (big || wrong || over ? ' bad' : ''));
         card.style.animationDelay = Math.min(i * 40, 400) + 'ms';
         var u = URL.createObjectURL(f); urls.push(u);
+        var cropR = window.kpCrop ? window.kpCrop.spec(input).crop : input.dataset.crop;
+        var framed = cropR && cropR !== 'free' && IMG_RE.test(f.type);
         var media = IMG_RE.test(f.type) ? '<img src="' + u + '" alt="">' : VID_RE.test(f.type) ? '<video src="' + u + '#t=0.5" muted preload="metadata"></video><span class="kup-play">▶</span>' : '<span class="kup-doc">' + esc((f.name.split('.').pop() || 'file').toUpperCase()) + '</span>';
-        card.innerHTML = '<div class="kup-m">' + media + '</div><div class="kup-meta"><span title="' + esc(f.name) + '">' + esc(f.name) + '</span><small>' + size(f.size) + (big ? ' · too big' : wrong ? ' · wrong type' : over ? ' · over the limit' : '') + '</small></div>'
-          + '<button type="button" class="kup-rm" aria-label="Remove ' + esc(f.name) + '">×</button>';
+        card.innerHTML = '<div class="kup-m"' + (framed ? ' style="aspect-ratio:' + cropR.replace(':', '/') + '"' : '') + '>' + media + (window.kpCrop && window.kpCrop.framed(f) ? '<span class="kup-ok" title="Framed">✓</span>' : '') + '</div><div class="kup-meta"><span title="' + esc(f.name) + '">' + esc(f.name) + '</span><small>' + size(f.size) + (big ? ' · too big' : wrong ? ' · wrong type' : over ? ' · over the limit' : '') + '</small></div>'
+          + '<button type="button" class="kup-rm" aria-label="Remove ' + esc(f.name) + '">×</button>'
+          + (input.dataset.crop && IMG_RE.test(f.type) && window.kpCrop ? '<button type="button" class="kup-adj">✂ Adjust</button>' : '');
         $('.kup-rm', card).addEventListener('click', function (e) {
           e.preventDefault(); card.classList.add('leave');
           setTimeout(function () { var cur = Array.prototype.slice.call(input.files); cur.splice(i, 1); setFiles(cur); }, 180);
+        });
+        var adj = $('.kup-adj', card);
+        if (adj) adj.addEventListener('click', function (e) {
+          e.preventDefault();
+          window.kpCrop.open(f, window.kpCrop.spec(input)).then(function (r) { if (r.cancel) return; var cur = Array.prototype.slice.call(input.files); cur[i] = r.file; setFiles(cur); });
         });
         list.appendChild(card);
       });
@@ -119,14 +127,26 @@
       }
       input.dispatchEvent(new CustomEvent('kup:change', { bubbles: true }));
     }
-    input.addEventListener('change', render);
+    function frameNew(all, idx) {
+      if (!input.dataset.crop || input.dataset.cropAuto === '0' || !window.kpCrop || !idx.length) { setFiles(all); return; }
+      setFiles(all);
+      window.kpCrop.queue(input, all, idx).then(function (out) { setFiles(out); }).catch(function (e) { if (window.kpToast) kpToast(e.message, 'err'); });
+    }
+    if (input.dataset.cropFrom && input.form) { var sel = input.form.querySelector('[name="' + input.dataset.cropFrom + '"]'); if (sel) sel.addEventListener('change', render); }
+    input.addEventListener('change', function () {
+      if (input._kpSetting) return render();
+      var all = Array.prototype.slice.call(input.files || []);
+      frameNew(all, all.map(function (_, i) { return i; }));
+    });
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'dragend', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (e) {
       e.preventDefault();
       var add = Array.prototype.slice.call(e.dataTransfer.files || []);
       if (!add.length) return;
-      setFiles(multi ? Array.prototype.slice.call(input.files || []).concat(add) : add.slice(0, 1));
+      var cur = multi ? Array.prototype.slice.call(input.files || []) : [];
+      var all = cur.concat(multi ? add : add.slice(0, 1));
+      frameNew(all, all.map(function (_, i) { return i; }).slice(cur.length));
     });
     if (input.files && input.files.length) render(); // browser restored a selection (back button)
   }

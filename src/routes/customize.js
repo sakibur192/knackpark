@@ -17,6 +17,7 @@ function cleanDesign(d) {
   if (d && d.radius !== undefined && d.radius !== '' && d.radius !== null) o.radius = Math.min(30, Math.max(0, Math.round(Number(d.radius) || 0)));
   if (d && ['classic', 'boutique', 'tech', 'fresh'].includes(d.layout)) o.layout = d.layout;
   if (d && Array.isArray(d.nav)) o.nav = d.nav.slice(0, 12).map((n) => ({ label: String(n.label || '').slice(0, 40), label_bn: String(n.label_bn || '').slice(0, 40), link: /^(\/|https?:\/\/|#|tel:|mailto:)/.test(String(n.link || '')) ? String(n.link).slice(0, 300) : '/' })).filter((n) => n.label || n.label_bn);
+  if (d && d.hdr && typeof d.hdr === 'object') o.hdr = { search: d.hdr.search !== false, menu_pos: d.hdr.menu_pos === 'header' ? 'header' : 'below' };
   if (d && d.menu && d.menu.reset) o.menu = { reset: true };
   else if (d && d.menu !== undefined) { const m = menuSvc.cleanMenu(d.menu); if (m) o.menu = m; }
   return o;
@@ -56,7 +57,7 @@ module.exports = function mount(r, { T, log }) {
   r.get('/customize/state', mw.perm('settings'), async (req, res, next) => {
     try {
       const o = await load(req), th = req.ctx.theme;
-      const live = { blocks: pb.blocksOf(th), colors: th.colors, fonts: th.fonts, radius: th.radius, layout: th.layout, nav: th.nav || [], menu: th.menu || null };
+      const live = { blocks: pb.blocksOf(th), colors: th.colors, fonts: th.fonts, radius: th.radius, layout: th.layout, nav: th.nav || [], menu: th.menu || null, hdr: { search: th.opts.search !== false, menu_pos: th.opts.menu_pos || 'below', header: th.opts.header } };
       const draft = o.draft ? { ...live, ...o.draft } : null;
       const biz = req.ctx.biz || {};
       const types = {};
@@ -91,6 +92,7 @@ module.exports = function mount(r, { T, log }) {
       if (d.layout) o.layout = d.layout;
       if (d.nav) o.nav = d.nav;
       if (d.menu) { if (d.menu.reset) delete o.menu; else o.menu = d.menu; }
+      if (d.hdr) o.opts = { ...(o.opts || {}), search: d.hdr.search !== false, menu_pos: d.hdr.menu_pos === 'header' ? 'header' : 'below' };
       delete o.draft;
       await save(req, o);
       mw.bust(T(req));

@@ -231,7 +231,14 @@
   function upload(multi, cb) {
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (multi) inp.multiple = true;
     inp.onchange = function () {
-      var files = Array.prototype.slice.call(inp.files).slice(0, 20), out = [], failed = 0; if (!files.length) return;
+      var picked = Array.prototype.slice.call(inp.files).slice(0, 20); if (!picked.length) return;
+      // one photo: let the owner frame it first (drag / zoom), like a profile photo
+      if (!multi && window.kpCrop && /^image\/(jpe?g|png|webp)$/.test(picked[0].type)) {
+        window.kpCrop.open(picked[0], { crop: 'free', w: 2000, previews: [], title: 'Adjust photo' }).then(function (r) { if (!r.cancel) send([r.file]); }).catch(function () { send(picked); });
+      } else send(picked);
+    };
+    function send(files) {
+      var out = [], failed = 0;
       var total = files.reduce(function (a, f) { return a + f.size; }, 0), doneBytes = 0;
       var bar = document.getElementById('edUp') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'edUp', className: 'ed-up' }));
       bar.innerHTML = '<div class="ed-up-t"><span class="kp-spin"></span><b>Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '</b><em>0%</em></div><div class="ed-up-bar"><i></i></div>';
@@ -256,7 +263,7 @@
         x.onerror = function () { failed++; if (window.kpToast) kpToast(files[i].name + ': no connection', 'err'); doneBytes += files[i].size; next(i + 1); };
         x.send(fd);
       })(0);
-    };
+    }
     inp.click();
   }
   function mediaPick(cb) {
@@ -308,7 +315,15 @@
   function menu() {
     var M = menuWork(), rows = menuRows(M), st = M.style || {}, bi = bilingual() || S.langMode === 'bn';
     var need = { albums: 'shows once you add a gallery album', posts: 'shows once you publish a blog post' };
-    var h = '<p class="ed-hint" style="margin-top:0">Drag <b>⋮⋮</b> to reorder. The eye shows or hides an item <b>in the menu only</b> — the page and its sections stay on your website.</p><div class="mlist" id="mlist">'
+    var LH = (S.live && S.live.hdr) || {};
+    var HD = D.hdr || { search: LH.search !== false, menu_pos: LH.menu_pos || 'below' };
+    var centre = LH.header === 'center';
+    var h = '<div class="grp-t" style="margin-top:0">Search bar & menu place</div>'
+      + '<label class="sw-row"><span><b>Search bar in the header</b><small>Turn off to hide the search box (and the search icon on phones)</small></span><input type="checkbox" class="sw" id="hSearch"' + (HD.search !== false ? ' checked' : '') + '></label>'
+      + '<div class="ff" id="hPosBox"' + (HD.search !== false ? ' hidden' : '') + '><label>Where should the menu go?</label><div class="seg2"><button type="button" data-pos="below" class="' + (HD.menu_pos !== 'header' ? 'on' : '') + '">Below the header</button><button type="button" data-pos="header" class="' + (HD.menu_pos === 'header' ? 'on' : '') + '">In the header, where search was</button></div>'
+      + '<p class="ed-hint">' + (centre ? 'Your header has a centred logo, so the menu stays below it. Change “Logo position” in Themes & design to put the menu in the header.' : 'On phones and tablets the menu stays below the header so it fits.') + '</p></div>'
+      + '<div class="grp-t">Menu items</div>'
+      + '<p class="ed-hint" style="margin-top:0">Drag <b>⋮⋮</b> to reorder. The eye shows or hides an item <b>in the menu only</b> — the page and its sections stay on your website.</p><div class="mlist" id="mlist">'
       + rows.map(function (r, n) {
         var it = r.it, a = r.a, lab = it.k === 'x' ? (it.label || it.label_bn || 'Link') : (it.label || a.label);
         var sub = it.k === 'x' ? esc(it.link || '/') : (a.needs && need[a.needs] ? need[a.needs] : (a.cat ? 'Category' : ''));
@@ -339,6 +354,9 @@
       + '<div class="grp-t">Current page</div><div class="colors">' + C('active_color', 'Text') + C('active_bg', 'Background') + '</div>'
       + '<p style="margin-top:14px"><button class="eb light sm" id="mStyleReset">Reset style</button> <button class="eb light sm" id="mReset">Back to the automatic menu</button></p>';
     panel.innerHTML = h;
+    var hs = $('#hSearch');
+    hs.onchange = function () { snapshot(); D.hdr = Object.assign({}, HD, { search: hs.checked }); $('#hPosBox').hidden = hs.checked; changed(); };
+    $$('[data-pos]', panel).forEach(function (b) { b.onclick = function () { snapshot(); D.hdr = Object.assign({}, HD, { search: hs.checked, menu_pos: b.dataset.pos }); $$('[data-pos]', panel).forEach(function (x) { x.classList.toggle('on', x === b); }); changed(); }; });
     var list = $('#mlist'), dragN = null;
     function move(from, to) { var ri = rows[from].i, rj = rows[to].i; var it = M.items.splice(ri, 1)[0]; M.items.splice(rj, 0, it); }
     $$('.mrow', list).forEach(function (det) {
