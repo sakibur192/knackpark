@@ -1314,7 +1314,7 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
     const pick = (v, list, d) => (list.includes(v) ? v : d);
     const order = String(b.order || '').split(',').map((x) => x.trim()).filter((k) => mw.OPT_DEFAULTS.order.includes(k));
     o.opts = {
-      landing: mw.LANDING_DESIGNS[b.o_landing] ? b.o_landing : 'classic', hero_mode: pick(b.o_hero_mode, ['auto', 'slider', 'static'], 'auto'), header: pick(b.o_header, ['left', 'center'], 'left'), sticky: !!b.o_sticky, quick_add: !!b.o_quick_add, cat_rows: !!b.s_catrows,
+      landing: mw.LANDING_DESIGNS[b.o_landing] ? b.o_landing : 'classic', hero_mode: pick(b.o_hero_mode, ['auto', 'slider', 'static'], 'auto'), header: pick(b.o_header, ['left', 'center'], 'left'), sticky: !!b.o_sticky, search: !!b.o_search, menu_pos: pick(b.o_menu_pos, ['below', 'header'], 'below'), quick_add: !!b.o_quick_add, cat_rows: !!b.s_catrows,
       cat_row_count: Math.min(8, Math.max(1, U.int(b.o_cat_row_count) || 4)), cols: Math.min(6, Math.max(2, U.int(b.o_cols) || 4)),
       ratio: pick(b.o_ratio, ['square', 'portrait', 'landscape'], 'square'), slider_speed: Math.min(15, Math.max(2, U.int(b.o_slider_speed) || 5)),
       ann_bg: hex(b.o_ann_bg) || '', ann_fg: hex(b.o_ann_fg) || '', order: order.length ? [...new Set(order)] : mw.OPT_DEFAULTS.order

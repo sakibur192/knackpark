@@ -400,3 +400,8 @@ html[lang=bn] body{font-size:15.5px}
 @media(max-width:640px){.svc-incl ul{grid-template-columns:1fr}.svc-steps{grid-template-columns:1fr}.svc-gal{grid-template-columns:1fr 1fr;grid-auto-rows:140px}.svc-gal .g5{grid-column:span 1}.svc-row2{grid-template-columns:1fr}.bk-slots{grid-template-columns:repeat(3,1fr)}.svc-book form{padding:18px}}
 .breadcrumb{overflow-wrap:anywhere}
 .svc-after{max-width:calc(100% - 454px)}@media(max-width:980px){.svc-after{max-width:none}}
+/* menu inside the header bar (search bar turned off, Themes & design → Menu position) */
+header.site nav.cats.in-hdr{flex:1 1 auto;min-width:0;border:0;background:transparent!important;align-self:stretch;display:flex;align-items:center}
+header.site nav.cats.in-hdr .wrap{max-width:none;margin:0;padding:0;width:100%}
+@media(min-width:861px){header.site nav.cats.m-only{display:none}}
+@media(max-width:860px){header.site nav.cats.in-hdr{display:none}}

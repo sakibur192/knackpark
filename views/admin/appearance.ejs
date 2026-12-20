@@ -44,7 +44,11 @@
 <% const O=theme.opts; %>
 <div class="row">
  <div><label>Logo position</label><select name="o_header"><option value="left" <%= O.header==='left'?'selected':'' %>>Left (logo, search, icons)</option><option value="center" <%= O.header==='center'?'selected':'' %>>Centered logo</option></select>
-  <label class="inline"><input type="checkbox" name="o_sticky" <%= O.sticky?'checked':'' %>> Header stays on top when scrolling</label></div>
+  <label class="inline"><input type="checkbox" name="o_sticky" <%= O.sticky?'checked':'' %>> Header stays on top when scrolling</label>
+  <label class="inline"><input type="checkbox" name="o_search" id="oSearch" <%= O.search!==false?'checked':'' %>> Show the search bar in the header</label>
+  <div id="menuPosBox"<%- O.search!==false?' hidden':'' %>><label>Menu position</label><select name="o_menu_pos"><option value="below" <%= O.menu_pos!=='header'?'selected':'' %>>Below the header (as now)</option><option value="header" <%= O.menu_pos==='header'?'selected':'' %>>In the header, where the search bar was</option></select>
+  <p class="muted" style="margin:4px 0 0;font-size:12.5px">On phones and tablets, and with “Centered logo”, the menu stays below the header so it fits. Change the menu items and their colours in Edit website → Menu.</p></div>
+  <script nonce="<%= nonce %>">(function(){var c=document.getElementById('oSearch'),b=document.getElementById('menuPosBox');c.addEventListener('change',function(){b.hidden=c.checked})})();</script></div>
  <div><label>Announcement bar background</label><input type="color" name="o_ann_bg" value="<%= O.ann_bg||theme.colors.primary %>"><label>Announcement bar text</label><input type="color" name="o_ann_fg" value="<%= O.ann_fg||'#ffffff' %>"></div>
  <div><label>Product image shape</label><select name="o_ratio"><% [['square','Square 1:1'],['portrait','Tall 3:4 (fashion)'],['landscape','Wide 4:3 (gadgets)']].forEach(([v,l])=>{ %><option value="<%= v %>" <%= O.ratio===v?'selected':'' %>><%= l %></option><% }) %></select>
   <label>Products per row on computer</label><select name="o_cols"><% [3,4,5,6].forEach(n=>{ %><option <%= Number(O.cols)===n?'selected':'' %>><%= n %></option><% }) %></select>

@@ -31,7 +31,7 @@ const busters = [];
 function bust(tenantId) { tenantCache.delete(Number(tenantId)); busters.forEach((f) => f(Number(tenantId))); }
 bust.on = (f) => busters.push(f);
 const LANDING_DESIGNS = { classic: 'Classic — picture beside the offer', bold: 'Bold offer — big headline, order form on the first screen', story: 'Story — full-screen photo, then picture-by-picture benefits', minimal: 'Minimal — one clean column, form right under the price', video: 'Video first — your product video on top' };
-const OPT_DEFAULTS = { landing: 'classic', hero_mode: 'auto', header: 'left', sticky: true, ann_bg: '', ann_fg: '', ratio: 'square', cols: 4, quick_add: true, cat_rows: true, cat_row_count: 4, slider_speed: 5,
+const OPT_DEFAULTS = { landing: 'classic', hero_mode: 'auto', header: 'left', sticky: true, search: true, menu_pos: 'below', ann_bg: '', ann_fg: '', ratio: 'square', cols: 4, quick_add: true, cat_rows: true, cat_row_count: 4, slider_speed: 5,
   order: ['hero', 'categories', 'flash', 'featured', 'steps', 'middle', 'catrows', 'promo', 'newest', 'gallery', 'reviews', 'trust'] };
 // Home sections a new store starts with: shops show products, service businesses show packages, "how to book" and a gallery
 const SECTION_DEFAULTS = {

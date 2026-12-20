@@ -1,0 +1,15 @@
+  <% const _MN = theme.menu ? menuSvc.build(theme, { categories: categories||[], hasAlbums: locals.hasAlbums, hasPosts: locals.hasPosts, BZ, lang, t, L, B, reqPath: locals.reqPath }) : null; %>
+  <% if (_MN) { const _MS = theme.menu.style || {}; const _MC = menuSvc.css(_MS); if (!_MS.hide && _MN.length) { %>
+  <% if (_MC) { %><style><%- _MC.replace(/</g,'') %></style><% } %>
+  <nav class="cats kpm<%= locals.navCls ? ' ' + navCls : '' %>" data-kp-menu><div class="wrap"><% _MN.forEach(n=>{ %><a href="<%= n.href %>"<%- n.active?' class="on" aria-current="page"':'' %><%- n.newtab?' target="_blank" rel="noopener"':'' %>><%= n.label %></a><% }) %></div></nav>
+  <% } else if (locals.editMode) { %><nav class="cats kpm<%= locals.navCls ? ' ' + navCls : '' %>" data-kp-menu style="opacity:.5"><div class="wrap"><a href="#">Menu bar is hidden — click to edit</a></div></nav><% } } else { %>
+  <% const _NX = (theme.nav && theme.nav.length) ? theme.nav : null; if ((categories||[]).length || locals.hasAlbums || locals.hasPosts || _NX) { %>
+  <nav class="cats<%= locals.navCls ? ' ' + navCls : '' %>"<%- locals.editMode ? ' data-kp-menu' : '' %>><div class="wrap">
+    <% if (_NX) { _NX.forEach(n=>{ const href = !n.link ? B+'/' : (n.link.startsWith('/') ? B+n.link : n.link); %><a href="<%= href %>"><%= lang==='bn' ? (n.label_bn||n.label) : (n.label||n.label_bn) %></a><% }) } else { %>
+    <a href="<%= B %>/shop"><%= BZ.service && !BZ.shop ? t('all_services') : t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %>
+    <% if (locals.hasAlbums) { %><a href="<%= B %>/portfolio"><%= lang==='bn' ? (BZ.service&&!BZ.shop?'পোর্টফোলিও':'গ্যালারি') : (BZ.service&&!BZ.shop?'Portfolio':'Gallery') %></a><% } %>
+    <% if (locals.hasPosts) { %><a href="<%= B %>/blog"><%= lang==='bn' ? 'ব্লগ' : 'Blog' %></a><% } %>
+    <a href="<%= B %>/contact"><%= t('contact') %></a>
+    <% } %>
+  </div></nav>
+  <% } %> <% } %>

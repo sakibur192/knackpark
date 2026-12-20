@@ -43,33 +43,21 @@
 <header class="site">
   <div class="wrap bar">
     <a class="logo" href="<%= B %>/"><% if (theme.logo) { %><img src="<%= theme.logo %>" alt="<%= SN %>"><% } else { %><%= SN %><% } %></a>
-    <form class="search" action="<%= B %>/shop" autocomplete="off">
+    <% const MENU_IN_HDR = O.search === false && O.menu_pos === 'header' && O.header !== 'center' && !locals.isLanding; %>
+    <% if (MENU_IN_HDR) { %><%- include('_menu', { B, BZ, navCls: 'in-hdr' }) %><% } %>
+    <% if (O.search !== false) { %><form class="search" action="<%= B %>/shop" autocomplete="off">
       <i class="ico i-search"></i>
       <input name="q" placeholder="<%= BZ.service && !BZ.shop ? t('search_services') : t('search') %>" value="<%= locals.q || '' %>" data-live>
       <div class="results"></div>
-    </form>
+    </form><% } %>
     <div class="icons">
-      <a class="icon-btn menu-toggle" href="#" data-search-toggle aria-label="Search"><i class="ico i-search"></i></a>
+      <% if (O.search !== false) { %><a class="icon-btn menu-toggle" href="#" data-search-toggle aria-label="Search"><i class="ico i-search"></i></a><% } %>
       <a class="icon-btn" href="<%= B %>/track" title="<%= BZ.service && !BZ.shop ? t('track_booking') : t('track_order') %>"><i class="ico <%= BZ.service && !BZ.shop ? 'i-calendar-check' : 'i-truck' %>"></i></a>
       <a class="icon-btn" href="<%= B %>/account" title="<%= t('account') %>"><i class="ico i-user"></i></a>
       <% if (BZ.cart || cartCount) { %><a class="icon-btn" href="<%= B %>/cart" title="<%= t('cart') %>"><i class="ico i-shopping-bag"></i><span class="count" data-cart-count><%= cartCount || 0 %></span></a><% } %>
       <% if (BZ.service) { %><a class="btn book-cta" href="<%= B %>/shop"><%= lang==='bn' ? BZ.M.cta_bn : BZ.M.cta %></a><% } %>
     </div>
   </div>
-  <% const _MN = theme.menu ? menuSvc.build(theme, { categories: categories||[], hasAlbums: locals.hasAlbums, hasPosts: locals.hasPosts, BZ, lang, t, L, B, reqPath: locals.reqPath }) : null; %>
-  <% if (_MN) { const _MS = theme.menu.style || {}; const _MC = menuSvc.css(_MS); if (!_MS.hide && _MN.length) { %>
-  <% if (_MC) { %><style><%- _MC.replace(/</g,'') %></style><% } %>
-  <nav class="cats kpm" data-kp-menu><div class="wrap"><% _MN.forEach(n=>{ %><a href="<%= n.href %>"<%- n.active?' class="on" aria-current="page"':'' %><%- n.newtab?' target="_blank" rel="noopener"':'' %>><%= n.label %></a><% }) %></div></nav>
-  <% } else if (locals.editMode) { %><nav class="cats kpm" data-kp-menu style="opacity:.5"><div class="wrap"><a href="#">Menu bar is hidden — click to edit</a></div></nav><% } } else { %>
-  <% const _NX = (theme.nav && theme.nav.length) ? theme.nav : null; if ((categories||[]).length || locals.hasAlbums || locals.hasPosts || _NX) { %>
-  <nav class="cats"<%- locals.editMode ? ' data-kp-menu' : '' %>><div class="wrap">
-    <% if (_NX) { _NX.forEach(n=>{ const href = !n.link ? B+'/' : (n.link.startsWith('/') ? B+n.link : n.link); %><a href="<%= href %>"><%= lang==='bn' ? (n.label_bn||n.label) : (n.label||n.label_bn) %></a><% }) } else { %>
-    <a href="<%= B %>/shop"><%= BZ.service && !BZ.shop ? t('all_services') : t('all_products') %></a><% categories.filter(c=>!c.parent_id).forEach(c => { %><a href="<%= B %>/category/<%= c.slug %>"><%= L(c,'name') %></a><% }) %>
-    <% if (locals.hasAlbums) { %><a href="<%= B %>/portfolio"><%= lang==='bn' ? (BZ.service&&!BZ.shop?'পোর্টফোলিও':'গ্যালারি') : (BZ.service&&!BZ.shop?'Portfolio':'Gallery') %></a><% } %>
-    <% if (locals.hasPosts) { %><a href="<%= B %>/blog"><%= lang==='bn' ? 'ব্লগ' : 'Blog' %></a><% } %>
-    <a href="<%= B %>/contact"><%= t('contact') %></a>
-    <% } %>
-  </div></nav>
-  <% } %> <% } %>
+  <%- include('_menu', { B, BZ, navCls: MENU_IN_HDR ? 'm-only' : '' }) %>
 </header>
 <% if (locals.flash) { %><div class="wrap"><div class="notice <%= flash.type %>"><%= flash.msg %></div></div><% } %>
