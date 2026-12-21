@@ -165,8 +165,8 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
       for (const [c1, c2] of [[C.primary, C.accent], [C.accent, C.primary]]) imgs.push(await writeWebpSet(tenant, null, await png(art.svg({ text, c1, c2 })), 1200));
       stat.drawn++;
     }
-    if (opts.replace) for (const old of (p.images || [])) if (!imgs.includes(old)) await deleteImage(tenantId, old);
     await tdb.q('UPDATE products SET images=$1 WHERE tenant_id=$2 AND id=$3', [JSON.stringify(imgs), tenantId, p.id]);
+    if (opts.replace) for (const old of (p.images || [])) if (!imgs.includes(old)) await deleteImage(tenantId, old);
   }
   const cats = (await tdb.q(`SELECT id, name, slug, image FROM categories WHERE tenant_id=$1 ${opts.replace ? 'AND (image IS NULL OR is_sample)' : 'AND image IS NULL'} ORDER BY sort, id`, [tenantId])).rows;
   for (const c of cats) {
@@ -174,8 +174,9 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
     const enName = ci >= 0 ? theme.sample.categories[ci] : c.name;
     let url = await photo(ci >= 0 ? theme.sample.catPhotos[ci] : null, enName, async (ph) => sharp(await photos.productPhoto(ph)).resize(600, 600).png().toBuffer(), 600);
     if (!url) url = await writeWebpSet(tenant, null, await png(art.svg({ text: c.slug.replace(/-/g, ' ') + ' ' + enName, c1: C.primary, c2: C.accent }), 96), 600, 80);
-    if (opts.replace && c.image && c.image !== url) await deleteImage(tenantId, c.image);
+    const oldImg = c.image;
     await tdb.q('UPDATE categories SET image=$1 WHERE tenant_id=$2 AND id=$3', [url, tenantId, c.id]);
+    if (opts.replace && oldImg && oldImg !== url) await deleteImage(tenantId, oldImg);
   }
   const existing = (await tdb.q(`SELECT id, image, is_sample FROM banners WHERE tenant_id=$1 AND image IS NOT NULL ORDER BY id`, [tenantId])).rows;
   if (existing.length && !opts.replace) return stat;
@@ -204,7 +205,7 @@ async function renderSampleMedia(tenantId, themeKey, langMode = 'en', opts = {})
     made.push([pos, i, url, t, tb, st, stb, link]);
   }
   // swap old sample slides only after all new pictures are ready (the shop never shows an empty slider)
-  if (opts.replace) for (const b of existing) { await deleteImage(tenantId, b.image); await tdb.q('DELETE FROM banners WHERE tenant_id=$1 AND id=$2', [tenantId, b.id]); }
+  if (opts.replace) for (const b of existing) { await tdb.q('DELETE FROM banners WHERE tenant_id=$1 AND id=$2', [tenantId, b.id]); await deleteImage(tenantId, b.image); }
   for (const [pos, i, url, t, tb, st, stb, link] of made) {
     await tdb.q('INSERT INTO banners(tenant_id,title,title_bn,subtitle,subtitle_bn,link,position,sort,image,is_sample) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true)',
       [tenantId, bnMain ? tb : t, tb, bnMain ? stb : st, stb, link, pos, i, url]);
@@ -222,9 +223,9 @@ function defaultSettings({ storeName, phone, email, LM, theme }) {
     announcement: LM === 'bn' ? 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি' : 'Cash on delivery all over Bangladesh', announcement_bn: 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি', inside_city_bn: 'ঢাকা', order_sms: false, otp_checkout: false,
     max_orders_per_phone_day: 3, block_high_risk: false, loyalty_rate: 0, referral_bonus: 0,
     ...(THEME_MAP[theme] && THEME_MAP[theme].kind === 'service' ? {
-      biz_type: 'service', courier_enabled: false, booking: { mode: THEME_MAP[theme].mode },
+      biz_type: 'service', courier_enabled: false, booking: { mode: THEME_MAP[theme].mode, multi_days: true, book_list: true },
       announcement: LM === 'bn' ? 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো' : 'Book online in a minute — we call you to confirm', announcement_bn: 'অনলাইনে বুকিং দিন — কনফার্ম করতে আমরা কল করবো'
-    } : { biz_type: 'shop', courier_enabled: true })
+    } : { biz_type: 'shop', courier_enabled: true, booking: { multi_days: true, book_list: true } }) // v2.5 features on for new stores
   };
 }
 
@@ -350,8 +351,8 @@ async function demoVideo(t) {
     const p = await tdb.one(`SELECT id, images, videos FROM products WHERE tenant_id=$1 ORDER BY featured DESC, id LIMIT 1`, [t.id]);
     if (!p || !(p.images || []).length) return;
     const v = await up.slideshowVideo(t, p.images);
-    for (const old of p.videos || []) if (old.type === 'file') await up.deleteImage(t.id, old.url);
     await tdb.q('UPDATE products SET videos=$1 WHERE tenant_id=$2 AND id=$3', [JSON.stringify([v]), t.id, p.id]);
+    for (const old of p.videos || []) if (old.type === 'file') await up.deleteImage(t.id, old.url);
   } catch (e) { console.error('[demo video]', e.message); }
 }
 async function ensureDemos() {

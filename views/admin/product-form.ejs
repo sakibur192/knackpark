@@ -18,7 +18,7 @@
   </div>
   <div class="card"><h2>Photos</h2>
     <% if ((p.images||[]).length) { %><div class="imgs"><% p.images.forEach((u,i)=>{ %><div><img src="<%= u.replace(/\.webp$/,'-400.webp') %>" data-fallback="<%= u %>" alt="" loading="lazy"><div class="flex" style="margin-top:4px"><a class="btn gray sm" href="<%= base %>/admin/media/editor?src=<%= encodeURIComponent(u) %>&pid=<%= p.id %>" title="Crop, resize, remove background"><i class="ico i-crop"></i></a><% if (i>0) { %><button class="btn gray sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-first" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded">Main</button><% } else { %><span class="pill">main</span><% } %><button class="btn red sm" formaction="<%= base %>/admin/products/<%= p.id %>/image-delete" name="url" value="<%= u %>" formenctype="application/x-www-form-urlencoded" formnovalidate><i class="ico i-x"></i></button></div></div><% }) %></div><% } %>
-    <label>Upload photos (your plan: up to <%= ctx.quotas.max_images_per_product %> per product, JPG/PNG/WebP)</label><% const _R = ({portrait:'3:4',landscape:'4:3'})[(locals.theme && theme.opts && theme.opts.ratio) || ''] || '1:1'; %><input type="file" name="images" accept="image/*" multiple data-crop="<%= _R %>" data-crop-w="1200" data-crop-title="Frame your product photo" data-crop-previews="<%= JSON.stringify([{label:'Shop card',r:_R},{label:'Product page',r:'1:1'},{label:'Phone',r:_R}]) %>" data-max-files="<%= Math.max(0, ctx.quotas.max_images_per_product - (p.images||[]).length) %>">
+    <label>Upload photos (your plan: up to <%= ctx.quotas.max_images_per_product %> per product, JPG/PNG/WebP)</label><% const _R = ({portrait:'3:4',landscape:'4:3'})[(locals.theme && theme.opts && theme.opts.ratio) || ''] || '1:1'; %><input type="file" name="images" accept="image/*,.heic,.heif" multiple data-crop="<%= _R %>" data-crop-w="1200" data-crop-title="Frame your product photo" data-crop-previews="<%= JSON.stringify([{label:'Shop card',r:_R},{label:'Product page',r:'1:1'},{label:'Phone',r:_R}]) %>" data-max-files="<%= Math.max(0, ctx.quotas.max_images_per_product - (p.images||[]).length) %>">
     <label class="inline"><input type="checkbox" name="enhance" value="1" checked> Auto color retouch (brightness, contrast, sharpness)</label>
     <p class="muted" style="font-size:12px">Photos are resized to 1200px and converted to WebP automatically so your store stays fast.</p>
   </div>
@@ -56,6 +56,13 @@
     <label>Minimum quantity</label><input name="bk_min_qty" value="<%= bk.min_qty||1 %>" inputmode="numeric">
     <label class="inline"><input type="checkbox" name="bk_at_home" value="1" <%= bk.at_home?'checked':'' %>> Done at the customer's place (ask for the address)</label>
     <label class="inline"><input type="checkbox" name="bk_por" value="1" <%= bk.por?'checked':'' %>> Hide the price — show "Price on request"</label>
+    <div class="card" style="background:#f5f3ff;border:1px solid #ddd6fe;margin-top:12px"><b><i class="ico i-calendar-days"></i> Several days</b>
+      <% if (!biz.cfg.multi_days) { %><p class="muted" style="margin:6px 0">Off for the whole store — switch it on in <a href="<%= base %>/admin/settings?tab=business">Settings → Business &amp; bookings</a>.</p><% } %>
+      <label class="inline"><input type="checkbox" name="bk_multi_off" value="1" <%= bk.multi===false?'checked':'' %>> This service is booked for one day only (e.g. a full wedding package)</label>
+      <div class="row" style="grid-template-columns:1fr 1fr"><div><label>Fewest days</label><input name="bk_multi_min" value="<%= bk.multi_min||1 %>" inputmode="numeric"></div><div><label>Most days</label><input name="bk_multi_max" value="<%= bk.multi_max||7 %>" inputmode="numeric"></div></div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><div><label>Discount from … days (optional)</label><input name="bk_disc_days" value="<%= bk.disc_days||'' %>" inputmode="numeric" placeholder="3"></div><div><label>Discount %</label><input name="bk_disc_pct" value="<%= bk.disc_pct||'' %>" inputmode="decimal" placeholder="10"></div></div>
+      <small class="muted">Price = price × days. Example: discount from 3 days, 10% → 3 days of ৳5,999 = ৳17,997 − ৳1,800 = ৳16,197.</small>
+    </div>
   </div>
   <div class="card"><h2>Pricing</h2>
     <label>Regular price (৳) *</label><input name="price" required inputmode="decimal" value="<%= p.price!=null?Number(p.price):'' %>">

@@ -38,7 +38,9 @@ const DEFAULTS = {
   fields: [], // [{label, label_bn, type: text|textarea|number|select|date, options, required}]
   note_label: '', note_label_bn: '',
   confirm_msg: '', confirm_msg_bn: '', terms: '', terms_bn: '',
-  show_prices: true, auto_confirm: false, sms_on_booking: false
+  show_prices: true, auto_confirm: false, sms_on_booking: false,
+  // v2.5: book one service for several days, and several services in one booking (off for older stores)
+  multi_days: false, book_list: false
 };
 
 // Business profile of a store: what it sells and which tools it needs
@@ -99,12 +101,19 @@ function dateOpen(cfg, dateStr) {
 }
 
 const LIVE = "status NOT IN ('cancelled','returned')";
+// Every booked day as a row (item, date, time). A booking with several days / services keeps them in
+// booking.lines (v2.5); older bookings are one row each, exactly as before.
+const UNITS_SQL = `(SELECT (booking->>'item_id')::int item_id, booking_date d, booking_time t FROM orders
+    WHERE tenant_id=$1 AND kind='booking' AND ${LIVE} AND NOT (booking ? 'lines')
+  UNION ALL
+  SELECT (l->>'item_id')::int, (l->>'date')::date, NULLIF(l->>'time','') FROM orders o, jsonb_array_elements(o.booking->'lines') l
+    WHERE o.tenant_id=$1 AND o.kind='booking' AND o.${LIVE} AND o.booking ? 'lines')`;
 
 // Free time slots on a date (appointment mode)
 async function slots(tdb, tid, cfg, dateStr, lang) {
   const d = dateOpen(cfg, dateStr);
   if (!d.ok) return { open: false, why: d.why, slots: [] };
-  const taken = new Map((await tdb.q(`SELECT booking_time t, count(*)::int n FROM orders WHERE tenant_id=$1 AND kind='booking' AND booking_date=$2 AND ${LIVE} GROUP BY booking_time`, [tid, dateStr])).rows.map((r) => [r.t, r.n]));
+  const taken = new Map((await tdb.q(`SELECT t, count(*)::int n FROM ${UNITS_SQL} u WHERE d=$2 GROUP BY t`, [tid, dateStr])).rows.map((r) => [r.t, r.n]));
   const out = [];
   const step = cfg.slot_minutes, open = toMin(cfg.open), close = toMin(cfg.close);
   const earliest = dateStr === dhakaToday() ? nowDhakaMin() + (Number(cfg.min_notice_hours) || 0) * 60 : -1;
@@ -123,17 +132,34 @@ async function dayLeft(tdb, tid, cfg, item, dateStr, timeOpt) {
   if (!d.ok) return { open: false, why: d.why, left: 0 };
   const cap = item && item.booking && Number(item.booking.capacity) > 0 ? Number(item.booking.capacity) : cfg.per_day;
   const params = [tid, dateStr];
-  let where = `tenant_id=$1 AND kind='booking' AND booking_date=$2 AND ${LIVE}`;
-  if (item && item.booking && Number(item.booking.capacity) > 0) { params.push(item.id); where += ` AND (booking->>'item_id')::int = $${params.length}`; }
-  if (timeOpt && (cfg.time_options || []).length && item && item.booking && Number(item.booking.capacity) > 0) { params.push(timeOpt); where += ` AND booking_time = $${params.length}`; }
-  const n = (await tdb.one(`SELECT count(*)::int n FROM orders WHERE ${where}`, params)).n;
+  let where = `d=$2`;
+  if (item && item.booking && Number(item.booking.capacity) > 0) { params.push(item.id); where += ` AND item_id = $${params.length}`; }
+  if (timeOpt && (cfg.time_options || []).length && item && item.booking && Number(item.booking.capacity) > 0) { params.push(timeOpt); where += ` AND t = $${params.length}`; }
+  const n = (await tdb.one(`SELECT count(*)::int n FROM ${UNITS_SQL} u WHERE ${where}`, params)).n;
   return { open: true, left: Math.max(0, cap - n), cap };
+}
+
+// Places left for every day from..to (package mode calendar): { 'YYYY-MM-DD': left, closed days: -1 }
+async function monthLeft(tdb, tid, cfg, item, from, to, timeOpt) {
+  const own = item && item.booking && Number(item.booking.capacity) > 0;
+  const cap = own ? Number(item.booking.capacity) : cfg.per_day;
+  const params = [tid, from, to];
+  let where = 'd BETWEEN $2 AND $3';
+  if (own) { params.push(item.id); where += ` AND item_id = $${params.length}`; }
+  if (timeOpt && (cfg.time_options || []).length && own) { params.push(timeOpt); where += ` AND t = $${params.length}`; }
+  const taken = new Map((await tdb.q(`SELECT d, count(*)::int n FROM ${UNITS_SQL} u WHERE ${where} GROUP BY d`, params)).rows.map((r) => [ymd(r.d), r.n]));
+  const out = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    out[d] = dateOpen(cfg, d).ok ? Math.max(0, cap - (taken.get(d) || 0)) : -1;
+    if (Object.keys(out).length > 62) break;
+  }
+  return out;
 }
 
 // Units of an item free for a date range (stay mode). Check-out day is free again.
 async function rangeLeft(tdb, tid, item, from, to) {
   const cap = item && item.booking && Number(item.booking.capacity) > 0 ? Number(item.booking.capacity) : 1;
-  const n = (await tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND kind='booking' AND ${LIVE} AND (booking->>'item_id')::int=$2
+  const n = (await tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND kind='booking' AND ${LIVE} AND NOT (booking ? 'lines') AND (booking->>'item_id')::int=$2
       AND booking_date < $4::date AND COALESCE(booking_end, booking_date + 1) > $3::date`, [tid, item.id, from, to])).n;
   return { left: Math.max(0, cap - n), cap };
 }
@@ -154,4 +180,36 @@ function quote(item, cfg, { qty = 1, nights = 1 } = {}) {
   return { mode, price, qty: q, nights: n, subtotal, advance, due: subtotal - advance };
 }
 
-module.exports = { ymd, MODES, UNITS, DEFAULTS, biz, config, itemMode, unitLabel, label12, slots, dayLeft, rangeLeft, quote, dateOpen, validDate, addDays, daysBetween, weekday, unitPrice, toMin, fromMin };
+// v2.5 several days / services in one booking ------------------------------------------------------
+// Can this service be booked for more than one day? (store switch on, service not switched off, package mode)
+function multiOk(item, cfg) {
+  const b = (item && item.booking) || {};
+  return !!cfg.multi_days && b.multi !== false && itemMode(item, cfg) === 'package';
+}
+const multiMax = (item) => Math.max(1, Math.min(31, Number(((item && item.booking) || {}).multi_max) || 7));
+const multiMin = (item) => Math.max(1, Math.min(multiMax(item), Number(((item && item.booking) || {}).multi_min) || 1));
+// Can it go into the booking list together with other services?
+const listOk = (item, cfg) => !!cfg.book_list && ['package', 'appointment'].includes(itemMode(item, cfg)) && !((item.booking || {}).por);
+// Price of a booking with lines: [{item, qty}] one entry per booked day. Multi-day discount per service.
+function quoteLines(lines, cfg) {
+  let subtotal = 0, discount = 0;
+  const byItem = new Map();
+  for (const l of lines) {
+    const b = l.item.booking || {};
+    const price = b.por ? 0 : unitPrice(l.item);
+    const q = b.qty ? Math.max(Number(b.min_qty) || 1, Math.min(10000, Number(l.qty) || 1)) : 1;
+    l.price = price; l.qty = q; l.amount = price * q; subtotal += l.amount;
+    const k = l.item.id; byItem.set(k, (byItem.get(k) || { n: 0, amt: 0, item: l.item })); const g = byItem.get(k); g.n++; g.amt += l.amount;
+  }
+  for (const g of byItem.values()) {
+    const b = g.item.booking || {}, dd = Number(b.disc_days) || 0, pct = Math.min(90, Number(b.disc_pct) || 0);
+    if (dd > 1 && pct > 0 && g.n >= dd) discount += Math.round(g.amt * pct / 100);
+  }
+  const total = Math.max(0, subtotal - discount);
+  let advance = 0;
+  const v = Number(cfg.advance_value) || 0;
+  if (total > 0 && v > 0) advance = cfg.advance_type === 'fixed' ? Math.min(total, v) : Math.round(total * Math.min(100, v) / 100);
+  return { subtotal, discount, total, advance, due: total - advance };
+}
+
+module.exports = { monthLeft, multiOk, multiMax, multiMin, listOk, quoteLines, ymd, MODES, UNITS, DEFAULTS, biz, config, itemMode, unitLabel, label12, slots, dayLeft, rangeLeft, quote, dateOpen, validDate, addDays, daysBetween, weekday, unitPrice, toMin, fromMin };

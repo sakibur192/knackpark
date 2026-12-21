@@ -1,6 +1,6 @@
 // Store admin: portfolio albums, blog posts and the contact-form inbox
 const mw = require('../middleware');
-const { mediaUpload, saveImage, deleteImage, cleanupTmp } = require('../services/uploads');
+const { mediaUpload, saveImage, deleteImage, deleteImages, cleanupTmp } = require('../services/uploads');
 
 module.exports = function mount(r, { T, log, U }) {
   const up = (spec) => [(req, res, next) => spec(req, res, (err) => { if (err) { req.flash('err', err.message || 'Upload failed'); return res.go(req.originalUrl.replace(/\?.*/, '')); } next(); })];
@@ -21,8 +21,8 @@ module.exports = function mount(r, { T, log, U }) {
       const b = req.body, id = U.int(b.id);
       if (b.action === 'delete' && id) {
         const a = await req.tdb.one('SELECT images FROM albums WHERE tenant_id=$1 AND id=$2', [T(req), id]);
-        for (const u of (a && a.images) || []) if (String(u).startsWith('/uploads/')) await deleteImage(T(req), u).catch(() => {});
         await req.tdb.q('DELETE FROM albums WHERE tenant_id=$1 AND id=$2', [T(req), id]);
+        await deleteImages(T(req), ((a && a.images) || []).filter((u) => String(u).startsWith('/uploads/'))).catch(() => {});
         await log(req, 'album.delete', String(id)); bust(req); req.flash('ok', 'Album deleted.');
         return res.go('/admin/portfolio');
       }
@@ -30,7 +30,6 @@ module.exports = function mount(r, { T, log, U }) {
       if (!title) { req.flash('err', 'Give the album a title.'); return res.go('/admin/portfolio' + (id ? '?edit=' + id : '?new=1')); }
       const old = id ? await req.tdb.one('SELECT * FROM albums WHERE tenant_id=$1 AND id=$2', [T(req), id]) : null;
       const keep = strs(b.keep), removed = ((old && old.images) || []).filter((u) => !keep.includes(u));
-      for (const u of removed) if (String(u).startsWith('/uploads/')) await deleteImage(T(req), u).catch(() => {});
       const images = ((old && old.images) || []).filter((u) => keep.includes(u));
       for (const f of (req.files && req.files.photos) || []) images.push(await saveImage(req.tenant, req.ctx.quotas, f, { maxWidth: 1900 }));
       if (b.cover && images.includes(b.cover)) { images.splice(images.indexOf(b.cover), 1); images.unshift(b.cover); }
@@ -41,6 +40,7 @@ module.exports = function mount(r, { T, log, U }) {
       if (await req.tdb.one('SELECT 1 FROM albums WHERE tenant_id=$1 AND slug=$2 AND id<>$3', [T(req), slug, id || 0])) slug += '-' + Date.now().toString(36).slice(-4);
       if (id) await req.tdb.q(`UPDATE albums SET title=$1,title_bn=$2,kind=$3,kind_bn=$4,description=$5,description_bn=$6,images=$7,videos=$8,event_date=$9,location=$10,featured=$11,sort=$12,active=$13,slug=$14,is_sample=false WHERE tenant_id=$15 AND id=$16`, [...vals, slug, T(req), id]);
       else await req.tdb.q(`INSERT INTO albums(title,title_bn,kind,kind_bn,description,description_bn,images,videos,event_date,location,featured,sort,active,slug,tenant_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, [...vals, slug, T(req)]);
+      await deleteImages(T(req), removed.filter((u) => String(u).startsWith('/uploads/'))).catch(() => {}); // after saving: only files nothing else uses
       await log(req, id ? 'album.update' : 'album.create', title); bust(req);
       req.flash('ok', 'Album saved.');
       res.go('/admin/portfolio');
@@ -65,7 +65,7 @@ module.exports = function mount(r, { T, log, U }) {
       if (!title) { req.flash('err', 'Write a title.'); return res.go('/admin/blog' + (id ? '?edit=' + id : '?new=1')); }
       const old = id ? await req.tdb.one('SELECT cover FROM posts WHERE tenant_id=$1 AND id=$2', [T(req), id]) : null;
       let cover = old ? old.cover : null;
-      if (req.files && req.files.cover_file && req.files.cover_file[0]) { if (cover && cover.startsWith('/uploads/')) await deleteImage(T(req), cover).catch(() => {}); cover = await saveImage(req.tenant, req.ctx.quotas, req.files.cover_file[0], { maxWidth: 1600 }); }
+      if (req.files && req.files.cover_file && req.files.cover_file[0]) { cover = await saveImage(req.tenant, req.ctx.quotas, req.files.cover_file[0], { maxWidth: 1600 }); }
       if (b.remove_cover) cover = null;
       const body = U.sanitizeHtml(String(b.body || '').slice(0, 60000)), bodyBn = b.body_bn ? U.sanitizeHtml(String(b.body_bn).slice(0, 60000)) : null;
       const pub = /^\d{4}-\d{2}-\d{2}/.test(b.published_at || '') ? new Date(b.published_at) : new Date();
@@ -75,6 +75,7 @@ module.exports = function mount(r, { T, log, U }) {
         String(b.tags || '').slice(0, 200) || null, String(b.meta_title || '').slice(0, 70) || null, String(b.meta_description || '').slice(0, 170) || null, b.status === 'draft' ? 'draft' : 'published', pub];
       if (id) await req.tdb.q(`UPDATE posts SET title=$1,title_bn=$2,slug=$3,excerpt=$4,excerpt_bn=$5,body=$6,body_bn=$7,cover=$8,tags=$9,meta_title=$10,meta_description=$11,status=$12,published_at=$13,is_sample=false WHERE tenant_id=$14 AND id=$15`, [...vals, T(req), id]);
       else await req.tdb.q(`INSERT INTO posts(title,title_bn,slug,excerpt,excerpt_bn,body,body_bn,cover,tags,meta_title,meta_description,status,published_at,tenant_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, [...vals, T(req)]);
+      if (old && old.cover && old.cover !== cover && old.cover.startsWith('/uploads/')) await deleteImages(T(req), [old.cover]).catch(() => {});
       await log(req, id ? 'post.update' : 'post.create', title); bust(req);
       req.flash('ok', 'Post saved.');
       res.go('/admin/blog');

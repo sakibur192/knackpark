@@ -181,7 +181,7 @@
     }
     return h + '</div>';
   }
-  function img(u) { u = String(u || ''); var m = u.match(/^pexels:(\d+)$/); return m ? 'https://images.pexels.com/photos/' + m[1] + '/pexels-photo-' + m[1] + '.jpeg?auto=compress&cs=tinysrgb&w=300' : u; }
+  function img(u) { u = String(u || ''); var m = u.match(/^pexels:(\d+)$/); if (m) return '/px/' + m[1] + '/300.webp'; m = u.match(/^https:\/\/images\.pexels\.com\/photos\/(\d+)\//); return m ? '/px/' + m[1] + '/300.webp' : u; }
   function bindFields(root, fs, d, b) {
     // direct children only (repeaters bind their own)
     fs.forEach(function (f) {

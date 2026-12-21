@@ -35,7 +35,7 @@
     <div class="tbl"><table><thead><tr><th>When</th><th>Service</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
     <% if (!rows.length) { %><tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No bookings here yet.</td></tr><% } %>
     <% rows.forEach(o=>{ const B=o.booking||{}; %><tr>
-      <td><b><%= B.mode==='inquiry' && !o.booking_date ? 'Request' : fd(o.booking_date) %></b><div class="muted" style="font-size:12px"><%= B.mode==='stay' && o.booking_end ? '→ '+fd(o.booking_end)+' · '+(B.nights||1)+' night(s)' : (B.time_label||B.batch||'') %></div></td>
+      <td><b><%= B.mode==='inquiry' && !o.booking_date ? 'Request' : fd(o.booking_date) %></b><% if (Array.isArray(o.booking_days) && o.booking_days.length>1) { %><div style="font-size:12px;color:#6d28d9;font-weight:600">+ <%= o.booking_days.length-1 %> more day<%= o.booking_days.length>2?'s':'' %> (till <%= fd(o.booking_days[o.booking_days.length-1]) %>)</div><% } %><div class="muted" style="font-size:12px"><%= B.mode==='stay' && o.booking_end ? '→ '+fd(o.booking_end)+' · '+(B.nights||1)+' night(s)' : (B.time_label||B.batch||'') %></div></td>
       <td><%= B.item_name %><% if (B.qty>1) { %> <span class="muted">× <%= B.qty %></span><% } %><div class="muted" style="font-size:12px">#<%= o.order_no %> · <%= fmtDate(o.created_at) %></div></td>
       <td><%= o.name %><div class="muted" style="font-size:12px"><a href="tel:<%= o.phone %>"><%= o.phone %></a></div></td>
       <td><%= Number(o.total) ? money(o.total) : '—' %><% if (Number(o.advance_paid)) { %><div class="muted" style="font-size:12px">paid <%= money(o.advance_paid) %></div><% } else if (o.payment_trx) { %><div style="font-size:12px;color:#b45309">TrxID to check</div><% } %></td>

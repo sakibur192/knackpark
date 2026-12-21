@@ -128,3 +128,6 @@ input[type=range]{padding:0;accent-color:var(--brand,#7c3aed)}
 .album-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:10px}
 .apic{margin:0;font-weight:500;font-size:12px}.apic img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.apic span{display:flex;gap:4px;align-items:center}.apic input{width:auto}
 .msg-new{border-left:4px solid var(--brand)}
+/* v2.5 booking: change one day */
+details.mv summary{list-style:none;cursor:pointer;white-space:nowrap}details.mv summary::-webkit-details-marker{display:none}
+details.mv .mv-pop{position:absolute;right:0;top:100%;z-index:20;width:220px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.15);padding:12px}

@@ -72,7 +72,7 @@ async function writeWebpSet(tenant, quotas, input, maxWidth = 1600, quality = 80
   const base = Date.now().toString(36) + '-' + token(6);
   const dir = tenantDir(tenant.id);
   const outputs = [];
-  const main = await sharp(input).resize({ width: maxWidth, withoutEnlargement: true }).webp({ quality, effort: 4, smartSubsample: true }).toBuffer();
+  const main = await sharp(input, { failOn: 'none' }).rotate().resize({ width: maxWidth, withoutEnlargement: true }).webp({ quality, effort: 4, smartSubsample: true }).toBuffer();
   outputs.push({ name: base + '.webp', buf: main });
   const meta = await sharp(main).metadata();
   for (const w of SIZES) {
@@ -99,9 +99,23 @@ async function saveImage(tenant, quotas, file, opts = {}) {
     await record(tenant.id, url, file.buffer.length);
     return url;
   }
-  let img = sharp(file.buffer, { failOn: 'error' }).rotate(); // auto-orient from EXIF, then EXIF is dropped
+  const buf = await decodable(file.buffer);
+  // auto-orient from EXIF (then EXIF is dropped) and shrink first: a 12 MP phone photo is handled in a fraction of the time
+  let img = sharp(buf, { failOn: 'none', limitInputPixels: 120e6 }).rotate().resize({ width: opts.maxWidth || 1600, withoutEnlargement: true });
   if (opts.enhance) img = img.normalise({ lower: 1, upper: 99 }).modulate({ saturation: 1.08 }).sharpen({ sigma: 0.6 });
-  return writeWebpSet(tenant, quotas, await img.toBuffer(), opts.maxWidth || 1600);
+  let out;
+  try { out = await img.png({ compressionLevel: 1 }).toBuffer(); } catch (e) { throw new Error('This photo could not be read. Please open it on your phone, take a screenshot or save it again as JPG, and upload that.'); }
+  return writeWebpSet(tenant, quotas, out, opts.maxWidth || 1600);
+}
+
+// iPhone photos (HEIC/HEIF) cannot be read by the built-in image library: convert them to JPEG first.
+// Slightly damaged phone / WhatsApp JPEGs are accepted (failOn: 'none') instead of being refused.
+const isHeif = (b) => b && b.length > 12 && /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(b.slice(4, 12).toString('latin1'));
+async function decodable(b) {
+  if (!isHeif(b)) return b;
+  try { await sharp(b).metadata(); await sharp(b).resize(8).toBuffer(); return b; } catch (_) {}
+  try { return Buffer.from(await require('heic-convert')({ buffer: b, format: 'JPEG', quality: 0.92 })); }
+  catch (e) { throw new Error('This iPhone photo (HEIC) could not be converted. On the iPhone: Settings → Camera → Formats → Most Compatible, or send the photo to yourself as JPG, then upload again.'); }
 }
 
 // Compress any phone video to a web-ready H.264 MP4 (max 1280px, fast start) + WebP poster.
@@ -171,12 +185,37 @@ function variants(url) {
   if (!m) return [url];
   return [url, `${m[1]}-400.webp`, `${m[1]}-800.webp`];
 }
-async function deleteImage(tenantId, url) {
-  if (!url || !String(url).startsWith(`/uploads/${tenantId}/`)) return;
+// Every place a store can show one of its own files. A file is only deleted when none of these
+// still points to it (a product photo can also sit in a website section, a banner photo in the
+// menu, a blog cover in the editor library, etc.).
+const REF_TABLES = ['products', 'product_variants', 'categories', 'banners', 'reviews', 'pages', 'posts', 'albums', 'store_settings'];
+const baseOf = (u) => String(u).replace(/-(400|800)\.webp$/, '.webp');
+async function usedUploads(tenantId) {
+  const tdb = db.forTenant(tenantId), set = new Set();
+  const re = new RegExp('/uploads/' + Number(tenantId) + '/[A-Za-z0-9._-]+', 'g');
+  for (const t of REF_TABLES) {
+    let rows;
+    try { rows = (await tdb.q(`SELECT row_to_json(x)::text j FROM ${t} x WHERE tenant_id=$1`, [tenantId])).rows; } catch (e) { continue; } // table missing on an old database
+    for (const r of rows) for (const u of (r.j.match(re) || [])) { set.add(baseOf(u)); if (/-poster\.webp$/.test(u)) set.add(u.replace(/-poster\.webp$/, '.mp4')); }
+  }
+  return set;
+}
+// returns true when the file was removed, false when it is still used somewhere (kept)
+async function deleteImage(tenantId, url, used) {
+  if (!url || !String(url).startsWith(`/uploads/${tenantId}/`)) return false;
+  const inUse = used || await usedUploads(tenantId);
+  if (inUse.has(baseOf(url))) return false;
   const files = variants(url);
   if (/\.mp4$/.test(url)) files.push(url.replace(/\.mp4$/, '-poster.webp'));
   for (const u of files) { try { fs.unlinkSync(path.join(config.uploadsDir, String(tenantId), path.basename(u))); } catch (_) {} }
   await db.forTenant(tenantId).q('DELETE FROM media_files WHERE tenant_id=$1 AND path=$2', [tenantId, url]);
+  return true;
+}
+async function deleteImages(tenantId, urls) {
+  const list = [].concat(urls || []).filter(Boolean); if (!list.length) return { deleted: 0, kept: 0 };
+  const used = await usedUploads(tenantId); let deleted = 0;
+  for (const u of list) if (await deleteImage(tenantId, u, used)) deleted++;
+  return { deleted, kept: list.length - deleted };
 }
 
 // srcset for responsive images (only for our WebP sets)
@@ -271,7 +310,7 @@ async function savePlatformImage(file, dir, { maxWidth = 1400, format = 'webp', 
   fs.mkdirSync(folder, { recursive: true });
   const name = token(10) + '.' + (format === 'png' ? 'png' : 'webp');
   if (!sharp) { fs.writeFileSync(path.join(folder, name), file.buffer); return `/uploads/platform/${safeDir}/${name}`; }
-  let img = sharp(file.buffer, { failOn: 'none' }).rotate();
+  let img = sharp(await decodable(file.buffer), { failOn: 'none' }).rotate();
   img = square ? img.resize(square, square, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }) : img.resize({ width: maxWidth, withoutEnlargement: true });
   await (format === 'png' ? img.png() : img.webp({ quality: 85 })).toFile(path.join(folder, name));
   return `/uploads/platform/${safeDir}/${name}`;
@@ -285,4 +324,4 @@ function readUpload(tenantId, url) {
   return fs.readFileSync(path.join(config.uploadsDir, String(tenantId), path.basename(url)));
 }
 
-module.exports = { savePlatformImage, deletePlatformImage, slideshowVideo, upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, removeBackground, readUpload, srcset: srcsetCached, variants, FFMPEG };
+module.exports = { savePlatformImage, deletePlatformImage, slideshowVideo, upload, mediaUpload, saveImage, saveVideo, deleteImage, deleteImages, usedUploads, cleanupTmp, writeWebpSet, editImage, removeBackground, readUpload, srcset: srcsetCached, variants, FFMPEG };

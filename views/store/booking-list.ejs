@@ -1,0 +1,75 @@
+<%- include('_head') %>
+<% const BN = lang==='bn', C = cfg, F = form || {}; const lbl = (en, bn) => (BN ? (bn || en) : en);
+   const needAddr = C.ask_address || C.at_home || lv.entries.some(e => (e.p.booking||{}).at_home); %>
+<div class="wrap bl-page">
+  <div class="breadcrumb"><a href="<%= base %>/"><%= t('home') %></a> / <a href="<%= base %>/shop"><%= t('all_services') %></a> / <%= t('booking_list') %></div>
+  <h1><%= t('booking_list') %></h1>
+  <% if (added) { %><div class="notice ok"><i class="ico i-circle-check"></i> <%= t('list_added') %></div><% } %>
+  <% if (error) { %><div class="notice err"><%= error %></div><% } %>
+
+  <% if (!lv.entries.length) { %>
+    <div class="panel center" style="padding:30px 16px"><p><%= t('list_empty') %></p><a class="btn" href="<%= base %>/shop"><%= t('browse_services') %></a></div>
+  <% } else { %>
+  <div class="panel">
+    <% lv.entries.forEach(e => { %>
+    <div class="bl-item">
+      <img src="<%= pimg(e.p) %>" alt="" loading="lazy">
+      <div>
+        <h3><a href="<%= base %>/product/<%= e.p.slug %>#book"><%= L(e.p,'name') %></a></h3>
+        <p><i class="ico i-calendar-days"></i> <%= e.text %><%= e.dates.length>1 ? ' ('+t('days_n',{n:num(e.dates.length)})+')' : '' %><%= e.timeLabel ? ' · '+e.timeLabel : '' %><%= e.qty>1 ? ' · × '+num(e.qty) : '' %></p>
+      </div>
+      <div class="amt"><b><%= money(e.amount) %></b><% if (e.disc) { %><small class="muted"><s><%= money(e.sub) %></s></small><% } %>
+        <form method="post" action="<%= base %>/booking-list/remove"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn muted" name="id" value="<%= e.id %>" style="font-size:12.5px"><i class="ico i-x"></i> <%= t('remove') %></button></form>
+      </div>
+    </div>
+    <% }) %>
+    <a class="btn ghost bk-add" href="<%= base %>/shop" style="display:inline-flex;margin-top:12px"><i class="ico i-plus"></i> <%= t('add_service') %></a>
+  </div>
+
+  <form class="panel" method="post" action="<%= base %>/booking-list" id="blForm" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="bk-step"><span class="bk-n">1</span><%= t('your_details') %></div>
+    <div class="svc-row2"><input name="name" placeholder="<%= t('full_name') %>" value="<%= F.name||'' %>" required autocomplete="name"><input name="phone" placeholder="<%= t('mobile') %>" value="<%= F.phone||'' %>" required inputmode="tel" autocomplete="tel"></div>
+    <% if (C.ask_email) { %><input name="email" type="email" placeholder="<%= t('email_opt') %>" value="<%= F.email||'' %>" autocomplete="email" style="margin-top:10px"><% } %>
+    <% if (needAddr) { %><textarea name="address" rows="2" placeholder="<%= t('venue_address') %>" required style="margin-top:10px"><%= F.address||'' %></textarea><% } %>
+    <% (C.fields||[]).filter(f=>f&&f.label).forEach((f,i)=>{ const fl=BN&&f.label_bn?f.label_bn:f.label; const v=(F.fields||[])[i]||''; %>
+      <label><%= fl %><%= f.required?' *':'' %></label>
+      <% if (f.type==='select') { %><select name="field" <%= f.required?'required':'' %>><option value=""></option><% String(f.options||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(o=>{ %><option <%= v===o?'selected':'' %>><%= o %></option><% }) %></select>
+      <% } else if (f.type==='textarea') { %><textarea name="field" rows="2" <%= f.required?'required':'' %>><%= v %></textarea>
+      <% } else { %><input name="field" type="<%= ['number','date'].includes(f.type)?f.type:'text' %>" value="<%= v %>" <%= f.required?'required':'' %>><% } %>
+    <% }) %>
+    <textarea name="note" rows="2" placeholder="<%= lbl(C.note_label, C.note_label_bn) || t('note_opt') %>" style="margin-top:10px"><%= F.note||'' %></textarea>
+
+    <div class="bk-sum" style="margin-top:14px">
+      <% if (q.discount) { %><div><span><%= t('subtotal') %></span><b><%= money(q.subtotal) %></b></div><div><span><%= t('discount') %></span><b>−<%= money(q.discount) %></b></div><% } %>
+      <div><span><%= t('total') %></span><b><%= money(q.total) %></b></div>
+      <% if (q.advance>0) { %><div><span><%= t('advance_required') %></span><b><%= money(q.advance) %></b></div><div><span><%= t('due_later') %></span><b><%= money(q.due) %></b></div><% } %>
+    </div>
+    <% if (pays.length && q.advance>0) { %>
+    <div class="bk-pay">
+      <% if (C.pay_later !== false) { %>
+      <label class="bk-opt"><input type="radio" name="pay" value="advance" <%= F.pay!=='later'?'checked':'' %>><span><b><%= t('pay_advance') %></b></span></label>
+      <label class="bk-opt"><input type="radio" name="pay" value="later" <%= F.pay==='later'?'checked':'' %>><span><b><%= t('pay_later') %></b></span></label>
+      <% } else { %><input type="hidden" name="pay" value="advance"><% } %>
+      <div class="bk-trx" data-trx>
+        <div class="bk-methods"><% pays.forEach((m,i)=>{ %><label class="bk-chip"><input type="radio" name="method" value="<%= m.k %>" data-no="<%= m.no %>" data-name="<%= BN?m.bn:m.n %>" <%= (F.method===m.k || (!F.method && i===0))?'checked':'' %>><span><%= BN?m.bn:m.n %></span></label><% }) %></div>
+        <p class="bk-hint" data-pay-note></p>
+        <input name="trx" placeholder="<%= t('trx') %>" value="<%= F.trx||'' %>" autocomplete="off">
+      </div>
+    </div>
+    <% } %>
+    <button class="btn lg block bk-submit" style="margin-top:14px"><%= t('complete_booking') %></button>
+    <p class="bk-hint center"><i class="ico i-shield-check"></i> <%= t('booking_note') %></p>
+    <% const terms = lbl(C.terms, C.terms_bn); if (terms) { %><p class="bk-terms"><%= terms %></p><% } %>
+  </form>
+  <script nonce="<%= nonce %>">
+  (function(){var f=document.getElementById('blForm');if(!f)return;var adv=<%= Number(q.advance)||0 %>,S=<%- js(t('send_advance',{a:money(q.advance),m:'{m}',n:'{n}'})) %>;
+    function upd(){var p=f.querySelector('input[name=pay]:checked'),box=f.querySelector('[data-trx]'),m=f.querySelector('input[name=method]:checked'),n=f.querySelector('[data-pay-note]');
+      if(box)box.style.display=!p||p.value==='advance'||p.type==='hidden'?'':'none';if(n&&m)n.textContent=S.replace('{m}',m.dataset.name).replace('{n}',m.dataset.no);}
+    f.addEventListener('change',upd);upd();
+    f.addEventListener('submit',function(e){var bad=Array.prototype.find.call(f.querySelectorAll('[required]'),function(x){return !x.value});if(bad){e.preventDefault();bad.focus();bad.classList.add('bk-miss');return}f.querySelector('.bk-submit').disabled=true;});
+  })();
+  </script>
+  <% } %>
+</div>
+<%- include('_foot') %>

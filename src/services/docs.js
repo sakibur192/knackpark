@@ -130,7 +130,7 @@ function build({ o, items, store, theme, tenant, type, lang, opt, link }) {
     },
     customer: { name: o.name, phone: o.phone, email: o.email || '', address: addr },
     items: (items || []).map((i) => ({ name: i.name, variant: i.variant_name || '', qty: Number(i.qty) || 1, price: Number(i.price) || 0, total: (Number(i.price) || 0) * (Number(i.qty) || 1) })),
-    booking: isBooking ? { date: o.booking_date ? fmtDate(o.booking_date, L) : '', end: o.booking_end ? fmtDate(o.booking_end, L) : '', time: B.time_label || o.booking_time || '', item: B.item_name || '' } : null,
+    booking: isBooking ? { date: o.booking_date ? fmtDate(o.booking_date, L) : '', end: o.booking_end ? fmtDate(o.booking_end, L) : (Array.isArray(o.booking_days) && o.booking_days.length > 1 ? fmtDate(o.booking_days[o.booking_days.length - 1], L) + ' (' + o.booking_days.length + ')' : ''), time: B.time_label || o.booking_time || '', item: B.item_name || '' } : null,
     subtotal: Number(o.subtotal) || 0, discount: Number(o.discount) || 0, delivery: Number(o.delivery_charge) || 0, total, paid, due,
     status: t[stKey], statusKey: stKey,
     payment: { method: methodLabel(o.payment_method, t), trx: o.payment_trx || '' },

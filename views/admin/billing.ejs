@@ -20,7 +20,7 @@
 <div class="paym"><% methods.forEach((m,i)=>{ %><label><input type="radio" name="method_id" value="<%= m.id %>" data-i="<%= i %>" <%= i===0?'checked':'' %>> <%- plogo(m) %></label><% }) %></div>
 <div class="pguide" id="guide"></div>
 <div class="row"><div id="senderBox"><label>Your sending number</label><input name="sender" inputmode="tel" placeholder="01XXXXXXXXX"></div><div><label>Transaction ID (TrxID)</label><input name="trx_id" required autocomplete="off" style="text-transform:uppercase" placeholder="e.g. 9K7A3BX2QP"></div></div>
-<label>Screenshot of the payment <span class="muted" id="shotReq" style="font-weight:400">(optional)</span></label><input type="file" name="screenshot" accept="image/*">
+<label>Screenshot of the payment <span class="muted" id="shotReq" style="font-weight:400">(optional)</span></label><input type="file" name="screenshot" accept="image/*,.heic,.heif">
 <div class="card" style="background:#f9fafb;margin-top:12px">Amount to send: <b id="amt" style="font-size:22px"></b></div>
 <button class="btn mt" style="width:100%;justify-content:center" <%= methods.length?'':'disabled' %>>Submit payment for verification</button>
 <p class="muted" style="font-size:12px"><%= ps.pay_note_en %> · <%= ps.pay_note_bn %></p></form></div>

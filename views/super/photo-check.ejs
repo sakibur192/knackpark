@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<% const allGone = total > 0 && missing === total, some = missing > 0 && !allGone; %>
+<div class="card">
+  <h2 style="margin-top:0">Photo check</h2>
+  <p class="muted">Every photo the stores show (products, banners, categories, website sections, menu, blog, portfolio, logo…) is looked up in the uploads folder.</p>
+  <div class="stats"><div class="stat"><div class="l">Photos in use</div><div class="v"><%= total %></div></div><div class="stat"><div class="l">Missing on disk</div><div class="v" style="color:<%= missing ? '#dc2626' : '#16a34a' %>"><%= missing %></div></div><div class="stat"><div class="l">Uploads folder</div><div class="v" style="font-size:14px"><%= writable ? 'writable' : 'NOT writable' %></div><div class="s"><%= dir %></div></div></div>
+  <% if (allGone) { %><div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#fee2e2;color:#991b1b"><b>All photo files are missing.</b> The uploads folder was not kept when the app was redeployed. In Coolify open the app → <b>Persistent Storage</b> → add a volume with destination path <code>/app/uploads</code>, then redeploy. Photos uploaded before that are lost; owners must upload them again (or restore a backup of the folder).</div><% } else if (some) { %><div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#fee2e2;color:#991b1b">Some stores show photos whose files are gone. Ask the owner to upload those photos again (open the product / banner / section and choose the photo).</div><% } else if (total) { %><div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#dcfce7;color:#166534">All photos are in place.</div><% } %>
+</div>
+<% if (rows.length) { %><div class="card tbl"><table><tr><th>Store</th><th>Photos in use</th><th>Missing</th><th>Examples</th></tr>
+<% rows.forEach(r=>{ %><tr><td><a href="/superadmin/tenants/<%= r.id %>"><b><%= r.name %></b></a> <span class="muted"><%= r.slug %></span></td><td><%= r.used %></td><td><% if (r.gone) { %><span class="pill hidden"><%= r.gone %></span><% } else { %><span class="pill active">0</span><% } %></td><td class="muted" style="font-size:12px;word-break:break-all"><%= r.sample.join(', ') %></td></tr><% }) %></table></div><% } %>
+<%- include('_bottom') %>

@@ -413,3 +413,35 @@ header.site nav.cats.in-hdr .wrap{max-width:none;margin:0;padding:0;width:100%}
 .desc pre,.ps-body pre{white-space:pre-wrap}
 /* safety net: nothing can make the page slide sideways on phones */
 html,body{max-width:100%;overflow-x:clip}
+/* v2.5 several days: month calendar, chosen days, booking list */
+.bk-cal{border:1.5px solid #e3e5ea;border-radius:var(--radius);background:#fff;padding:10px;margin-bottom:8px;user-select:none}
+.bc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.bc-head b{font-family:var(--font-heading);font-size:15.5px}
+.bc-nav{width:36px;height:36px;border-radius:50%;border:1px solid #e3e5ea;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--text)}.bc-nav:disabled{opacity:.3;cursor:default}
+.bc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.bc-w{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding:2px 0}
+.bc-d{position:relative;aspect-ratio:1/1;min-height:38px;border:1.5px solid transparent;border-radius:calc(var(--radius) * .7);background:#f6f7f9;font:inherit;cursor:pointer;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.05}
+.bc-d b{font-size:14.5px;font-weight:600}.bc-d small{font-size:9.5px;color:var(--muted);margin-top:1px}
+.bc-d:hover:not(:disabled){border-color:var(--primary)}
+.bc-d.today{border-color:#cfd3da}
+.bc-d.on{background:var(--primary);border-color:var(--primary);color:#fff}.bc-d.on small{color:rgba(255,255,255,.85)}
+.bc-d.off{background:transparent;color:#c2c6cd;cursor:not-allowed}.bc-d.off b{font-weight:400;text-decoration:line-through;text-decoration-color:#d9dce1}
+.bc-d:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.bk-picked{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.bk-picked:empty{display:none}
+.bk-pk{display:inline-flex;align-items:center;gap:5px;padding:5px 8px 5px 11px;border-radius:999px;border:1px solid var(--primary);background:#fff;background:color-mix(in srgb,var(--primary) 9%,#fff);color:var(--primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.bk-pk .ico{width:.9em;height:.9em}
+.bk-add{margin-top:8px;background:transparent;border:1.5px solid var(--primary);color:var(--primary)}.bk-add:hover{background:#fff;background:color-mix(in srgb,var(--primary) 8%,#fff)}
+.bk-add .ico{vertical-align:-.15em}
+.bk-list{border:1px dashed #ccc;border:1px dashed color-mix(in srgb,var(--primary) 45%,#fff);background:#fff;background:color-mix(in srgb,var(--primary) 5%,#fff);border-radius:var(--radius);padding:10px 12px;margin:12px 0 4px}
+.bk-list>b{display:block;font-size:13.5px;margin-bottom:6px}
+.bk-li{display:grid;grid-template-columns:1fr auto 32px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}
+.bk-li span{display:block;font-weight:600;font-size:14px;overflow-wrap:anywhere}.bk-li small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.bk-x{width:32px;height:32px;border-radius:50%;border:1px solid #e3e5ea;background:#fff;cursor:pointer;color:var(--muted);display:grid;place-items:center;padding:0}
+.bk-x:hover{color:#dc2626;border-color:#fca5a5}
+.bl-page{max-width:760px;margin:0 auto}
+.bl-page .panel{margin-top:14px}
+.bl-item{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #eef0f3}
+.bl-item img{width:64px;height:64px;object-fit:cover;border-radius:calc(var(--radius) * .7)}
+.bl-item h3{margin:0;font-size:15.5px}.bl-item p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.bl-item .amt{text-align:right}.bl-item .amt b{display:block}.bl-item form{margin-top:4px}
+@media (max-width:420px){.bc-grid{gap:3px}.bc-d{min-height:34px}.bc-d b{font-size:13.5px}.bc-d small{font-size:8.5px}.bl-item{grid-template-columns:52px 1fr}.bl-item img{width:52px;height:52px}.bl-item .amt{grid-column:2;text-align:left}}
+.linkbtn{background:none;border:0;padding:2px 0;font:inherit;cursor:pointer;color:var(--muted)}.linkbtn:hover{color:#dc2626}

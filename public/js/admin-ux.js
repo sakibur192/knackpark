@@ -104,11 +104,12 @@
         card.style.animationDelay = Math.min(i * 40, 400) + 'ms';
         var u = URL.createObjectURL(f); urls.push(u);
         var cropR = window.kpCrop ? window.kpCrop.spec(input).crop : input.dataset.crop;
-        var framed = cropR && cropR !== 'free' && IMG_RE.test(f.type);
-        var media = IMG_RE.test(f.type) ? '<img src="' + u + '" alt="">' : VID_RE.test(f.type) ? '<video src="' + u + '#t=0.5" muted preload="metadata"></video><span class="kup-play">▶</span>' : '<span class="kup-doc">' + esc((f.name.split('.').pop() || 'file').toUpperCase()) + '</span>';
+        var heic = /hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name); // most browsers cannot draw iPhone HEIC photos; the server converts them
+        var framed = cropR && cropR !== 'free' && IMG_RE.test(f.type) && !heic;
+        var media = heic ? '<span class="kup-doc">iPhone photo<br><small style="font-weight:400">converted when saved</small></span>' : IMG_RE.test(f.type) ? '<img src="' + u + '" alt="">' : VID_RE.test(f.type) ? '<video src="' + u + '#t=0.5" muted preload="metadata"></video><span class="kup-play">▶</span>' : '<span class="kup-doc">' + esc((f.name.split('.').pop() || 'file').toUpperCase()) + '</span>';
         card.innerHTML = '<div class="kup-m"' + (framed ? ' style="aspect-ratio:' + cropR.replace(':', '/') + '"' : '') + '>' + media + (window.kpCrop && window.kpCrop.framed(f) ? '<span class="kup-ok" title="Framed">✓</span>' : '') + '</div><div class="kup-meta"><span title="' + esc(f.name) + '">' + esc(f.name) + '</span><small>' + size(f.size) + (big ? ' · too big' : wrong ? ' · wrong type' : over ? ' · over the limit' : '') + '</small></div>'
           + '<button type="button" class="kup-rm" aria-label="Remove ' + esc(f.name) + '">×</button>'
-          + (input.dataset.crop && IMG_RE.test(f.type) && window.kpCrop ? '<button type="button" class="kup-adj">✂ Adjust</button>' : '');
+          + (input.dataset.crop && IMG_RE.test(f.type) && !heic && window.kpCrop ? '<button type="button" class="kup-adj">✂ Adjust</button>' : '');
         $('.kup-rm', card).addEventListener('click', function (e) {
           e.preventDefault(); card.classList.add('leave');
           setTimeout(function () { var cur = Array.prototype.slice.call(input.files); cur.splice(i, 1); setFiles(cur); }, 180);

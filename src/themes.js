@@ -35,7 +35,9 @@ const ALIASES = {
   'gold-jewellery': 'jewelry', imitation: 'artificial', watches: 'watch', 'belts-wallets': 'handbag', bridal: 'artificial', silver: 'pearl', 'hair-accessories': 'necklace',
   'moto-parts': 'gadgets', sports: 'gaming', books: 'toys', 'baby-care': 'babycare', pets: 'baby', stationery: 'toys', gifts: 'chocolate'
 };
-const photoUrl = (id, w = 1200) => `https://images.pexels.com/photos/${Number(id)}/pexels-photo-${Number(id)}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+// theme photos are served by our own server (/px/…, see src/services/pximg.js); remotePhotoUrl is the Pexels source
+const remotePhotoUrl = (id, w = 1200) => `https://images.pexels.com/photos/${Number(id)}/pexels-photo-${Number(id)}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+const photoUrl = (id, w = 1200) => require('./services/pximg').local(id, w);
 
 function mix(hex, amt) { // amt -1..1 lighten/darken
   const n = parseInt(hex.slice(1), 16);
@@ -111,4 +113,4 @@ Object.entries(ALIASES).forEach(([old, cur]) => { if (!THEME_MAP[old] && THEME_M
 const themeKey = (k) => (THEME_MAP[k] ? THEME_MAP[k].key : null);
 
 const ALL_CATEGORIES = CATEGORIES.map((c) => ({ key: c.key, name: c.name, name_bn: BN[c.name] || c.name, kind: 'shop' })).concat(SVC_CATEGORIES);
-module.exports = { ALIASES, photoUrl, themeKey, BN, THEMES, THEME_MAP, CATEGORIES: ALL_CATEGORIES, FONTS, BN_FONT, EN_FONTS, BN_FONTS, MODE_CTA, mix };
+module.exports = { ALIASES, photoUrl, remotePhotoUrl, themeKey, BN, THEMES, THEME_MAP, CATEGORIES: ALL_CATEGORIES, FONTS, BN_FONT, EN_FONTS, BN_FONTS, MODE_CTA, mix };

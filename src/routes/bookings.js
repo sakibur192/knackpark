@@ -14,13 +14,13 @@ module.exports = function mount(r, { T, log, changeStatus, U }) {
       const tid = T(req), q = req.query, today = U.dhakaToday();
       const view = ['upcoming', 'today', 'pending', 'past', 'all', 'requests'].includes(q.view) ? q.view : 'upcoming';
       const params = [tid]; const where = ['tenant_id=$1', "kind='booking'"];
-      if (view === 'upcoming') where.push(`(booking_date >= '${today}' OR booking_date IS NULL) AND status IN ('pending','confirmed')`);
-      if (view === 'today') where.push(`booking_date = '${today}'`);
+      if (view === 'upcoming') where.push(`(booking_date >= '${today}' OR booking_date IS NULL OR '${today}' <= ANY(booking_days)) AND status IN ('pending','confirmed')`);
+      if (view === 'today') where.push(`(booking_date = '${today}' OR '${today}' = ANY(booking_days))`);
       if (view === 'pending') where.push(`status='pending'`);
       if (view === 'past') where.push(`booking_date < '${today}'`);
       if (view === 'requests') where.push(`booking->>'mode'='inquiry'`);
-      if (q.date && bookingSvc.validDate(q.date)) { params.push(q.date); where.push(`(booking_date=$${params.length} OR (booking_end IS NOT NULL AND booking_date <= $${params.length} AND booking_end > $${params.length}))`); }
-      if (q.item) { params.push(U.int(q.item)); where.push(`(booking->>'item_id')::int=$${params.length}`); }
+      if (q.date && bookingSvc.validDate(q.date)) { params.push(q.date); where.push(`(booking_date=$${params.length} OR $${params.length}::date = ANY(booking_days) OR (booking_end IS NOT NULL AND booking_date <= $${params.length} AND booking_end > $${params.length}))`); }
+      if (q.item) { params.push(U.int(q.item)); where.push(`((booking->>'item_id')::int=$${params.length} OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN booking ? 'lines' THEN booking->'lines' ELSE '[]'::jsonb END) l WHERE (l->>'item_id')::int=$${params.length}))`); }
       if (q.status && BOOKING_STATUS[q.status]) { params.push(q.status); where.push(`status=$${params.length}`); }
       if (q.q) { params.push('%' + String(q.q).slice(0, 60) + '%'); where.push(`(order_no ILIKE $${params.length} OR phone ILIKE $${params.length} OR name ILIKE $${params.length})`); }
       const order = view === 'past' || view === 'all' ? 'booking_date DESC NULLS LAST, id DESC' : 'booking_date NULLS LAST, booking_time NULLS FIRST, id';
@@ -33,17 +33,21 @@ module.exports = function mount(r, { T, log, changeStatus, U }) {
         return res.type('text/csv').attachment('bookings.csv').send('\ufeff' + csv);
       }
       const rows = (await req.tdb.q(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, params)).rows;
-      const counts = await req.tdb.one(`SELECT count(*) FILTER (WHERE (booking_date >= $2 OR booking_date IS NULL) AND status IN ('pending','confirmed'))::int upcoming,
-          count(*) FILTER (WHERE booking_date = $2)::int today, count(*) FILTER (WHERE status='pending')::int pending, count(*) FILTER (WHERE booking->>'mode'='inquiry')::int requests
+      const counts = await req.tdb.one(`SELECT count(*) FILTER (WHERE (booking_date >= $2 OR booking_date IS NULL OR $2::date <= ANY(booking_days)) AND status IN ('pending','confirmed'))::int upcoming,
+          count(*) FILTER (WHERE booking_date = $2 OR $2::date = ANY(booking_days))::int today, count(*) FILTER (WHERE status='pending')::int pending, count(*) FILTER (WHERE booking->>'mode'='inquiry')::int requests
         FROM orders WHERE tenant_id=$1 AND kind='booking'`, [tid, today]);
       const items = (await req.tdb.q(`SELECT id, name FROM products WHERE tenant_id=$1 AND item_type='service' ORDER BY name`, [tid])).rows;
       // month calendar
       const m = /^\d{4}-\d{2}$/.test(String(q.m || '')) ? q.m : today.slice(0, 7);
       const first = m + '-01';
       const last = bookingSvc.addDays(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1)).toISOString().slice(0, 10), -1);
-      const cal = (await req.tdb.q(`SELECT booking_date d, count(*)::int n, count(*) FILTER (WHERE status='pending')::int p,
-          string_agg(COALESCE(booking_time,'') || ' ' || name, ' · ' ORDER BY booking_time) names
-        FROM orders WHERE tenant_id=$1 AND kind='booking' AND status NOT IN ('cancelled') AND booking_date BETWEEN $2 AND $3 GROUP BY booking_date`, [tid, first, last])).rows;
+      // every day of a several-day booking shows on its own day
+      const cal = (await req.tdb.q(`SELECT d, count(*)::int n, count(*) FILTER (WHERE status='pending')::int p,
+          string_agg(COALESCE(t,'') || ' ' || name, ' · ' ORDER BY t) names
+        FROM (SELECT booking_date d, booking_time t, name, status FROM orders WHERE tenant_id=$1 AND kind='booking' AND status NOT IN ('cancelled') AND booking_days IS NULL AND booking_date BETWEEN $2 AND $3
+              UNION ALL
+              SELECT x, booking_time, name, status FROM orders, unnest(booking_days) x WHERE tenant_id=$1 AND kind='booking' AND status NOT IN ('cancelled') AND booking_days IS NOT NULL AND x BETWEEN $2 AND $3) u
+        GROUP BY d`, [tid, first, last])).rows;
       res.render('admin/bookings', { title: 'Bookings', rows, total, page, pages: Math.ceil(total / limit), query: q, view, counts, items, STATUS: BOOKING_STATUS, today,
         cal: Object.fromEntries(cal.map((x) => [dateOf(x.d), x])), month: m, first, last, dateOf, cfg: req.ctx.biz.cfg });
     } catch (e) { next(e); }
@@ -133,6 +137,29 @@ module.exports = function mount(r, { T, log, changeStatus, U }) {
       await req.tdb.q('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [T(req), o.id, o.status, `Payment received: ${U.money(paid)} (${st})`, req.user.name]);
       await log(req, 'booking.payment', `#${o.order_no} ${paid}`);
       req.flash('ok', 'Payment saved.');
+      res.go('/admin/bookings/' + o.id);
+    } catch (e) { next(e); }
+  });
+
+  // v2.5: move one day of a booking with several days / services
+  r.post('/bookings/:id(\\d+)/line/:i(\\d+)', mw.perm('orders'), async (req, res, next) => {
+    try {
+      const o = await req.tdb.one(`SELECT * FROM orders WHERE tenant_id=$1 AND id=$2 AND kind='booking'`, [T(req), req.params.id]);
+      if (!o || !Array.isArray((o.booking || {}).lines)) return res.go('/admin/bookings');
+      const B = { ...o.booking, lines: o.booking.lines.map((l) => ({ ...l })) }, i = U.int(req.params.i, -1), l = B.lines[i];
+      const date = String(req.body.date || ''), time = String(req.body.time || '').slice(0, 80);
+      if (!l || !bookingSvc.validDate(date)) { req.flash('err', 'Choose a valid date.'); return res.go('/admin/bookings/' + o.id); }
+      const was = [l.date, l.time_label].filter(Boolean).join(' ');
+      l.date = date;
+      if (req.body.time !== undefined) { l.time = time; l.time_label = l.mode === 'appointment' && /^\d{2}:\d{2}$/.test(time) ? bookingSvc.label12(time, 'en') : time; }
+      B.lines.sort((a, x) => (a.date + (a.time || '')).localeCompare(x.date + (x.time || '')));
+      const days = [...new Set(B.lines.map((x) => x.date))];
+      B.date = B.lines[0].date; B.time = B.lines[0].time || null; B.time_label = B.lines[0].time_label || null; B.days = days.length;
+      await req.tdb.q('UPDATE orders SET booking=$1, booking_date=$2, booking_time=$3, booking_days=$4, updated_at=now() WHERE tenant_id=$5 AND id=$6',
+        [JSON.stringify(B), B.date, B.time, days, T(req), o.id]);
+      await req.tdb.q('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [T(req), o.id, o.status, `${l.item_name}: ${was} → ${[date, l.time_label].filter(Boolean).join(' ')}`, req.user.name]);
+      await log(req, 'booking.reschedule', `#${o.order_no} line ${i + 1}`);
+      req.flash('ok', 'Day moved.');
       res.go('/admin/bookings/' + o.id);
     } catch (e) { next(e); }
   });

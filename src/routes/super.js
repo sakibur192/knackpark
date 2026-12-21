@@ -102,7 +102,15 @@ r.get('/superadmin', async (req, res, next) => {
         visitors: (await db.sq(`SELECT COALESCE(sum(visitors),0)::int v, COALESCE(sum(views),0)::int views FROM analytics_daily WHERE day BETWEEN $1 AND $2`, [R.from, R.to])).rows[0]
       }))()
     ]);
-    res.render('super/dashboard', { R, revSeries, signSeries, gmvSeries, period, query: req.query, title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
+    // quick health check of uploaded photos (latest 40 files): are they still on disk?
+    let photoMiss = 0, photoChecked = 0;
+    try {
+      const fsx = require('fs'), px = require('path');
+      for (const m of (await db.sq(`SELECT path FROM media_files WHERE path LIKE '/uploads/%' ORDER BY id DESC LIMIT 40`)).rows) {
+        photoChecked++; if (!fsx.existsSync(px.join(config.uploadsDir, m.path.replace(/^\/uploads\//, '')))) photoMiss++;
+      }
+    } catch (_) {}
+    res.render('super/dashboard', { photoMiss, photoChecked, R, revSeries, signSeries, gmvSeries, period, query: req.query, title: 'Overview', c: counts.rows[0], rev: revenue.rows[0], signups: signups.rows, recent: recent.rows, expiring: expiring.rows,
       storageMb: Math.round(Number(storage.rows[0].b) / 1048576), dbMb: Math.round(Number(dbSize) / 1048576), orders: orders.rows[0], plansMix: plansMix.rows, traffic, topTraffic });
   } catch (e) { next(e); }
 });
@@ -777,6 +785,24 @@ r.post('/superadmin/broadcast-sms', mw.superRole(), async (req, res, next) => {
 });
 
 // ---------------- usage & security ----------------
+// Photo check: every photo a store shows must exist on disk. When ALL are missing the uploads
+// folder was not kept between deploys (Coolify: persistent volume at /app/uploads is missing).
+r.get('/superadmin/photo-check', async (req, res, next) => {
+  try {
+    const fs = require('fs'), path = require('path'), { usedUploads } = require('../services/uploads');
+    const ts = (await db.sq('SELECT id, name, slug, status FROM tenants ORDER BY id DESC LIMIT 1000')).rows;
+    const rows = []; let total = 0, missing = 0;
+    for (const t of ts) {
+      const used = [...await usedUploads(t.id)];
+      const gone = used.filter((u) => !fs.existsSync(path.join(config.uploadsDir, String(t.id), path.basename(u))));
+      total += used.length; missing += gone.length;
+      if (used.length) rows.push({ ...t, used: used.length, gone: gone.length, sample: gone.slice(0, 3) });
+    }
+    rows.sort((x, y) => y.gone - x.gone);
+    let writable = true; try { fs.accessSync(config.uploadsDir, fs.constants.W_OK); } catch (_) { writable = false; }
+    res.render('super/photo-check', { title: 'Photo check', rows, total, missing, writable, dir: config.uploadsDir });
+  } catch (e) { next(e); }
+});
 r.get('/superadmin/usage', async (req, res, next) => {
   try {
     const rows = (await db.sq(`SELECT t.id, t.name, t.slug, t.status, p.name AS plan, p.storage_mb, p.max_products, p.max_orders_month, t.quota_overrides,

@@ -158,6 +158,7 @@ r.use(async (req, res, next) => {
     }
     const cart = cartOf(req);
     res.locals.cartCount = cart.reduce((a, b) => a + b.qty, 0);
+    res.locals.blistCount = (((req.session.blist || {})[req.tenant.id]) || []).length; // v2.5 booking list
     res.locals.customer = (req.session.customers || {})[req.tenant.id] || null;
     if (!req.path.startsWith('/admin')) {
       const open = await platform.storeOpen(req.tenant);
@@ -395,7 +396,7 @@ r.get('/product/:slug', async (req, res, next) => {
     const slides = (await req.tdb.q(`SELECT * FROM banners WHERE tenant_id=$1 AND active AND image IS NOT NULL AND position='product' AND (category_id IS NULL OR category_id=$2) ORDER BY sort, id LIMIT 6`, [tid, p.category_id || 0])).rows;
     const seoX = { jsonLd: seo.item(req, res, p, { reviews: reviews.rows, avg, cat }), ogImage: seo.abs(req, (p.images || [])[0]), ogType: 'product',
       metaDesc: p.meta_description || res.locals.L(p, 'short_desc') || undefined, title: p.meta_title || res.locals.L(p, 'name') };
-    if (p.item_type === 'service') return res.render('store/service', { p, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), form: {}, error: null, ...svcView(req, p), ...seoX });
+    if (p.item_type === 'service') return res.render('store/service', { blist: await listView(req, p.id), p, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), form: {}, error: null, ...svcView(req, p), ...seoX });
     res.render('store/product', { slides, p, variants: variants.rows, reviews: reviews.rows, avg, related: related.rows, cat, eventId: 'vc-' + token(6), ...seoX });
   } catch (e) { next(e); }
 });
@@ -408,9 +409,252 @@ function svcView(req, p) {
   if (S.bkash && S.bkash_number) pays.push({ k: 'bkash', n: 'bKash', bn: 'বিকাশ', no: S.bkash_number });
   if (S.nagad && S.nagad_number) pays.push({ k: 'nagad', n: 'Nagad', bn: 'নগদ', no: S.nagad_number });
   const qt = bookingSvc.quote(p, cfg, {});
-  return { cfg, mode, pays, qt, today: require('../util').dhakaToday() };
+  return { cfg, mode, pays, qt, today: require('../util').dhakaToday(),
+    multi: bookingSvc.multiOk(p, cfg), mmin: bookingSvc.multiMin(p), mmax: bookingSvc.multiMax(p), listOn: bookingSvc.listOk(p, cfg) };
 }
 r.svcView = svcView;
+
+// ---------- v2.5: several days and several services in one booking ----------
+// The booking list lives in the session: [{ id, dates: ['YYYY-MM-DD'], time, qty }]
+const blistOf = (req) => { req.session.blist = req.session.blist || {}; return (req.session.blist[req.tenant.id] = (req.session.blist[req.tenant.id] || []).slice(0, 12)); };
+const fmtDay = (d, lang) => { const x = new Date(d + 'T00:00:00Z'); const mo = lang === 'bn' ? ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const s2 = x.getUTCDate() + ' ' + mo[x.getUTCMonth()]; return lang === 'bn' ? i18n.toBn(s2) : s2; };
+const daysText = (ds, lang) => ds.map((d) => fmtDay(d, lang)).join(', ');
+// Booking-list entries with their services, ready to show (skip services that are gone or no longer allowed)
+async function listView(req, exceptId) {
+  const cfg = req.ctx.biz.cfg, lang = res2lang(req), list = blistOf(req);
+  if (!list.length) return { entries: [], subtotal: 0 };
+  const items = (await req.tdb.q(`SELECT * FROM products WHERE tenant_id=$1 AND id = ANY($2) AND status='active' AND item_type='service'`, [req.tenant.id, list.map((e) => e.id)])).rows;
+  const entries = [];
+  for (const e of list) {
+    const p = items.find((x) => x.id === e.id);
+    if (!p || p.id === exceptId || !bookingSvc.listOk(p, cfg)) continue;
+    const lines = (e.dates || []).map((d) => ({ item: p, date: d, qty: e.qty }));
+    const q = bookingSvc.quoteLines(lines, cfg);
+    entries.push({ id: p.id, p, dates: e.dates, time: e.time, qty: e.qty, text: daysText(e.dates || [], lang), timeLabel: timeLabelOf(e.time, p, cfg, lang), amount: q.total, sub: q.subtotal, disc: q.discount });
+  }
+  return { entries, subtotal: entries.reduce((a, x) => a + x.amount, 0) };
+}
+function res2lang(req) { return storeLang(req).lang; }
+function timeLabelOf(time, p, cfg, lang) {
+  if (!time) return '';
+  if (bookingSvc.itemMode(p, cfg) === 'appointment') return bookingSvc.label12(time, lang);
+  const oi = (cfg.time_options || []).indexOf(time);
+  return oi >= 0 && lang === 'bn' && (cfg.time_options_bn || [])[oi] ? cfg.time_options_bn[oi] : time;
+}
+// What the customer picked on a service page → { entry, err }. Checks the days and time, not the free places.
+function pickedEntry(p, cfg, b) {
+  const mode = bookingSvc.itemMode(p, cfg);
+  let dates = [].concat(b.dates || []).join(',').split(',').map((x) => String(x).trim()).filter(Boolean);
+  if (!dates.length && b.date) dates = [String(b.date).slice(0, 10)];
+  dates = [...new Set(dates)].filter((d) => bookingSvc.validDate(d)).sort().slice(0, 31);
+  const time = String(b.time || '').slice(0, 80), qty = Math.max(1, int(b.qty, 1));
+  if (!dates.length) return { err: mode === 'appointment' ? 'Please choose a date.' : 'Please choose your days.' };
+  if (mode === 'appointment') {
+    if (dates.length > 1) dates = dates.slice(0, 1);
+    if (!/^\d{2}:\d{2}$/.test(time)) return { err: 'Please choose a time.' };
+  } else if (mode === 'package') {
+    const multi = bookingSvc.multiOk(p, cfg);
+    if (!multi && dates.length > 1) dates = dates.slice(0, 1);
+    if (multi && dates.length < bookingSvc.multiMin(p)) return { err: 'MIN:' + bookingSvc.multiMin(p) };
+    if (multi && dates.length > bookingSvc.multiMax(p)) return { err: 'MAX:' + bookingSvc.multiMax(p) };
+    if ((cfg.time_options || []).length && cfg.time_required && !time) return { err: 'Please choose a time.' };
+  } else return { err: 'Please choose a date.' };
+  for (const d of dates) if (!bookingSvc.dateOpen(cfg, d).ok) return { err: 'DAY:' + d };
+  const t2 = mode === 'package' && (cfg.time_options || []).indexOf(time) < 0 ? '' : time;
+  return { entry: { id: p.id, dates, time: t2, qty } };
+}
+function entryMsg(err, lang, t) {
+  if (err.startsWith('MIN:')) return t('days_min', { n: err.slice(4) });
+  if (err.startsWith('MAX:')) return t('days_max', { n: err.slice(4) });
+  if (err.startsWith('DAY:')) return fmtDay(err.slice(4), lang) + ': ' + (lang === 'bn' ? 'এই দিনে বুকিং নেওয়া হয় না। অন্য দিন বাছাই করুন।' : 'bookings are not taken on this day. Please choose another day.');
+  return i18n.msg(lang, err);
+}
+
+// Calendar of a month for the multi-day picker: places left per day (-1 = closed)
+r.get('/api/availability/month', async (req, res) => {
+  try {
+    const tid = req.tenant.id, cfg = req.ctx.biz.cfg;
+    const p = await req.tdb.one(`SELECT id, price, sale_price, booking, item_type FROM products WHERE tenant_id=$1 AND id=$2 AND status='active'`, [tid, int(req.query.item)]);
+    const m = String(req.query.m || '');
+    if (!p || !/^\d{4}-\d{2}$/.test(m)) return res.json({ ok: false });
+    const from = m + '-01', to = bookingSvc.addDays(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1)).toISOString().slice(0, 10), -1);
+    const days = await bookingSvc.monthLeft(req.tdb, tid, cfg, p, from, to, String(req.query.time || ''));
+    // places already taken by this customer's own booking list (same service) are shown as taken
+    res.json({ ok: true, days });
+  } catch (e) { res.json({ ok: false }); }
+});
+
+// Booking list page: everything the customer added + one details form
+r.get('/booking-list', async (req, res, next) => {
+  try {
+    const lv = await listView(req, null);
+    const cfg = req.ctx.biz.cfg, S = req.ctx.settings;
+    const pays = [];
+    if (S.bkash && S.bkash_number) pays.push({ k: 'bkash', n: 'bKash', bn: 'বিকাশ', no: S.bkash_number });
+    if (S.nagad && S.nagad_number) pays.push({ k: 'nagad', n: 'Nagad', bn: 'নগদ', no: S.nagad_number });
+    const q = bookingSvc.quoteLines(lv.entries.flatMap((e) => e.dates.map((d) => ({ item: e.p, date: d, qty: e.qty }))), cfg);
+    res.render('store/booking-list', { title: res.locals.t('booking_list'), lv, q, cfg, pays, form: {}, error: null, added: !!req.query.added, noindex: true });
+  } catch (e) { next(e); }
+});
+r.post('/booking-list/remove', async (req, res) => {
+  const list = blistOf(req), id = int(req.body.id);
+  req.session.blist[req.tenant.id] = list.filter((e) => e.id !== id);
+  res.go(req.body.back === 'page' && req.body.slug ? '/product/' + String(req.body.slug).replace(/[^a-z0-9-]/gi, '') + '#book' : '/booking-list');
+});
+r.post('/booking-list', async (req, res, next) => {
+  try {
+    const lv = await listView(req, null);
+    if (!lv.entries.length) return res.go('/booking-list');
+    return placeMulti(req, res, next, lv.entries.map((e) => ({ p: e.p, entry: { id: e.id, dates: e.dates, time: e.time, qty: e.qty } })), null);
+  } catch (e) { next(e); }
+});
+
+// Place a booking with several lines (days and/or services). `entries` = [{ p, entry }]
+async function placeMulti(req, res, next, entries, page) {
+  const tid = req.tenant.id, S = req.ctx.settings, cfg = req.ctx.biz.cfg, lang = storeLang(req).lang, t = res.locals.t;
+  const b = req.body;
+  const form = {
+    name: String(b.name || '').trim().slice(0, 80), phone: normPhone(b.phone), email: String(b.email || '').trim().slice(0, 120),
+    address: String(b.address || '').trim().slice(0, 400), note: String(b.note || '').trim().slice(0, 1000),
+    pay: b.pay === 'advance' ? 'advance' : 'later', method: ['bkash', 'nagad'].includes(b.method) ? b.method : 'bkash', trx: String(b.trx || '').trim().slice(0, 40),
+    fields: [].concat(b.field || []).map((x) => String(x || '').trim().slice(0, 300)), dates: String(b.dates || ''), date: String(b.date || ''), time: String(b.time || ''), qty: int(b.qty, 1)
+  };
+  const fail = async (error) => {
+    if (page) return page(error, form);
+    const lv = await listView(req, null);
+    const pays = [];
+    if (S.bkash && S.bkash_number) pays.push({ k: 'bkash', n: 'bKash', bn: 'বিকাশ', no: S.bkash_number });
+    if (S.nagad && S.nagad_number) pays.push({ k: 'nagad', n: 'Nagad', bn: 'নগদ', no: S.nagad_number });
+    const q = bookingSvc.quoteLines(lv.entries.flatMap((e) => e.dates.map((d) => ({ item: e.p, date: d, qty: e.qty }))), cfg);
+    res.status(400).render('store/booking-list', { title: t('booking_list'), lv, q, cfg, pays, form, error: i18n.msg(lang, error), added: false, noindex: true });
+  };
+  if (req.tenant.is_demo) return fail(lang === 'bn' ? 'এটি একটি ডেমো স্টোর: বুকিং নেওয়া হয় না।' : 'This is a demo store: bookings are not saved.');
+  if (form.name.length < 2) return fail('Please enter your name.');
+  if (!validPhone(form.phone)) return fail('Please enter a valid mobile number (01XXXXXXXXX).');
+  const needAddr = cfg.ask_address || cfg.at_home || entries.some((e) => (e.p.booking || {}).at_home);
+  if (needAddr && form.address.length < 6) return fail('Please enter the address for the service.');
+  const fieldDefs = (cfg.fields || []).filter((f) => f && f.label), fieldVals = {};
+  for (let i = 0; i < fieldDefs.length; i++) {
+    const v = form.fields[i] || '';
+    if (fieldDefs[i].required && !v) return fail('Please fill in: ' + (lang === 'bn' && fieldDefs[i].label_bn ? fieldDefs[i].label_bn : fieldDefs[i].label));
+    if (v) fieldVals[fieldDefs[i].label] = v;
+  }
+  // every booked day is one line
+  const lines = [];
+  for (const { p, entry } of entries) {
+    const bk = p.booking || {};
+    if (bk.qty && Number(bk.min_qty) > 1 && entry.qty < Number(bk.min_qty)) return fail('Minimum quantity is ' + bk.min_qty);
+    for (const d of entry.dates) {
+      if (!bookingSvc.dateOpen(cfg, d).ok) return fail(fmtDay(d, lang) + ': ' + (lang === 'bn' ? 'এই দিনে বুকিং নেওয়া হয় না।' : 'bookings are not taken on this day.'));
+      lines.push({ item: p, mode: bookingSvc.itemMode(p, cfg), date: d, time: entry.time || '', qty: entry.qty });
+    }
+  }
+  if (!lines.length) return fail('Your booking list is empty.');
+  if (lines.length > 40) return fail('Please call us for bookings of more than 40 days.');
+  const q = bookingSvc.quoteLines(lines, cfg);
+  const advanceOnline = q.advance > 0 && (S.bkash || S.nagad);
+  if (advanceOnline && (form.pay === 'advance' || cfg.pay_later === false) && form.trx.length < 6) return fail('Enter the TrxID of your advance payment.');
+  if (!advanceOnline) form.pay = 'later';
+  if (req.ctx.features.fake_order) {
+    const bl = await req.tdb.one(`SELECT id FROM blocklist WHERE tenant_id=$1 AND ((kind='phone' AND value=$2) OR (kind='ip' AND value=$3) OR (kind='device' AND value=$4)) LIMIT 1`, [tid, form.phone, req.ip || '-', req.deviceId || '-']);
+    if (bl) return fail('We could not place this order. Please call us to order.');
+    const today = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND phone=$2 AND created_at > now() - interval '24 hours'`, [tid, form.phone]);
+    const maxDay = int(S.max_orders_per_phone_day, 3);
+    if (maxDay > 0 && today.n >= Math.max(maxDay, 3)) return fail('You have placed several orders today. Please call us to place another order.');
+  }
+  const mo = await req.tdb.one(`SELECT count(*)::int n FROM orders WHERE tenant_id=$1 AND created_at >= date_trunc('month', now())`, [tid]);
+  if (mo.n >= req.ctx.quotas.max_orders_month) return fail('This store cannot take more online orders this month. Please call the store.');
+  const nameOf = (p) => (lang === 'bn' && p.name_bn ? p.name_bn : p.name);
+  let order;
+  try {
+    order = await req.tdb.tx(async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock($1)', [tid]);
+      const lockedDb = { q: (sql, prm) => c.query(sql, prm), one: async (sql, prm) => (await c.query(sql, prm)).rows[0] };
+      // free places, checked inside the lock: lines that share the same places are counted together
+      const need = new Map();
+      for (const l of lines) {
+        const own = Number((l.item.booking || {}).capacity) > 0;
+        const k = l.mode === 'appointment' ? `a|${l.date}|${l.time}` : own ? `i${l.item.id}|${l.date}|${(cfg.time_options || []).length ? l.time : ''}` : `b|${l.date}`;
+        if (!need.has(k)) need.set(k, { n: 0, l }); need.get(k).n++;
+      }
+      for (const { n, l } of need.values()) {
+        const who = nameOf(l.item) + ' — ' + fmtDay(l.date, lang);
+        if (l.mode === 'appointment') {
+          const sl = await bookingSvc.slots(lockedDb, tid, cfg, l.date, lang);
+          const x = sl.slots.find((y) => y.t === l.time);
+          if (!sl.open || !x || x.off || x.left < n) throw Object.assign(new Error(who + ': ' + (lang === 'bn' ? 'এই সময়টি আর খালি নেই। অন্য সময় বা দিন বাছাই করুন।' : 'this time is no longer free. Please choose another time or day.')), { user: true });
+        } else {
+          const d = await bookingSvc.dayLeft(lockedDb, tid, cfg, l.item, l.date, l.time);
+          if (!d.open || d.left < n) throw Object.assign(new Error(who + ': ' + (lang === 'bn' ? 'এই দিনটি ভরে গেছে। দিনটি বাদ দিন বা বদলান।' : 'this day is fully booked. Please remove or change that day.')), { user: true });
+        }
+      }
+      const cnt = (await c.query('SELECT count(*)::int n FROM orders WHERE tenant_id=$1', [tid])).rows[0].n;
+      const orderNo = String(100001 + cnt);
+      let customerId;
+      const ex = (await c.query('SELECT id FROM customers WHERE tenant_id=$1 AND phone=$2', [tid, form.phone])).rows[0];
+      if (ex) {
+        customerId = ex.id;
+        await c.query(`UPDATE customers SET name=$1, address=COALESCE(NULLIF($2,''),address), email=COALESCE(NULLIF($3,''),email), order_count=order_count+1, total_spent=total_spent+$4, last_order_at=now() WHERE id=$5 AND tenant_id=$6`,
+          [form.name, form.address, form.email, q.total, customerId, tid]);
+      } else {
+        customerId = (await c.query(`INSERT INTO customers(tenant_id,name,phone,email,address,order_count,total_spent,referral_code) VALUES ($1,$2,$3,$4,$5,1,$6,$7) RETURNING id`,
+          [tid, form.name, form.phone, form.email || null, form.address || '', q.total, token(3).toUpperCase()])).rows[0].id;
+      }
+      const sorted = lines.slice().sort((a, x) => (a.date + a.time).localeCompare(x.date + x.time));
+      const svcIds = [...new Set(lines.map((l) => l.item.id))];
+      const first = sorted[0];
+      const modes = [...new Set(lines.map((l) => l.mode))];
+      const title = svcIds.length > 1 ? svcIds.map((id) => lines.find((l) => l.item.id === id).item.name).join(' + ') : first.item.name;
+      const titleBn = svcIds.length > 1 ? svcIds.map((id) => { const it = lines.find((l) => l.item.id === id).item; return it.name_bn || it.name; }).join(' + ') : (first.item.name_bn || null);
+      const booking = {
+        item_id: first.item.id, item_name: title, item_name_bn: titleBn, mode: modes.length === 1 ? modes[0] : 'package', multi: true,
+        date: first.date, time: first.time || null, time_label: timeLabelOf(first.time, first.item, cfg, lang) || null, qty: 1, fields: fieldVals,
+        lines: sorted.map((l) => ({ item_id: l.item.id, item_name: l.item.name, item_name_bn: l.item.name_bn || null, mode: l.mode, date: l.date, time: l.time || '',
+          time_label: timeLabelOf(l.time, l.item, cfg, lang) || '', qty: l.qty, price: l.price, amount: l.amount, unit: (l.item.booking || {}).unit || '' })),
+        days: [...new Set(lines.map((l) => l.date))].length, price: q.subtotal, discount: q.discount, advance: q.advance, due: q.due,
+        pay: form.pay, method: form.pay === 'advance' ? form.method : null, at_home: !!(cfg.at_home || lines.some((l) => (l.item.booking || {}).at_home)), lang
+      };
+      const status = cfg.auto_confirm && (form.pay === 'later' || !q.advance) ? 'confirmed' : 'pending';
+      const allDays = [...new Set(sorted.map((l) => l.date))];
+      const o = (await c.query(`INSERT INTO orders(tenant_id,order_no,customer_id,name,phone,email,address,zone,note,subtotal,discount,delivery_charge,total,cost_total,
+          payment_method,payment_status,payment_trx,advance_paid,status,ip,user_agent,device_id,source,kind,booking,booking_date,booking_end,booking_time,booking_days)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,'inside',$8,$9,$10,0,$11,0,$12,'unpaid',$13,0,$14,$15,$16,$17,$18,'booking',$19,$20,NULL,$21,$22) RETURNING *`,
+      [tid, orderNo, customerId, form.name, form.phone, form.email || null, form.address || '-', form.note || null, q.subtotal, q.discount, q.total,
+        form.pay === 'advance' ? form.method : 'later', form.trx || null, status, req.ip, String(req.get('user-agent') || '').slice(0, 250), req.deviceId || null,
+        ((req.session.src || {})[tid]) || 'website', JSON.stringify(booking), first.date, first.time || null, allDays])).rows[0];
+      // one invoice line per service: price × days (dates in the line text)
+      for (const id of svcIds) {
+        const ls = sorted.filter((l) => l.item.id === id), it = ls[0].item;
+        const tl = [...new Set(ls.map((l) => timeLabelOf(l.time, it, cfg, lang)).filter(Boolean))].join(' / ');
+        await c.query('INSERT INTO order_items(tenant_id,order_id,product_id,variant_id,name,variant_name,price,cost,qty) VALUES ($1,$2,$3,NULL,$4,$5,$6,0,$7)',
+          [tid, o.id, id, it.name, [daysText(ls.map((l) => l.date), lang), tl].filter(Boolean).join(' · ').slice(0, 250), ls[0].price, ls.reduce((a, l) => a + l.qty, 0)]);
+        await c.query('UPDATE products SET sold_count = sold_count + 1 WHERE tenant_id=$1 AND id=$2', [tid, id]);
+      }
+      await c.query('INSERT INTO order_events(tenant_id,order_id,status,note,by_user) VALUES ($1,$2,$3,$4,$5)', [tid, o.id, status, `Booked online (${lines.length} day/service lines)`, 'customer']);
+      return o;
+    });
+  } catch (e) {
+    if (e.user) return fail(e.message);
+    return next(e);
+  }
+  req.session.blist[tid] = [];
+  analytics.event(tid, { bookings: 1, revenue: Number(order.total) }, lines.map((l) => ['sold', String(l.item.id)]).slice(0, 10));
+  req.session.myOrders = req.session.myOrders || [];
+  req.session.myOrders.push(order.id);
+  if ((S.order_sms || cfg.sms_on_booking) && req.ctx.features.sms && (req.tenant.sms_used || 0) < req.ctx.quotas.sms_credits) {
+    const ds = order.booking_days.map((d) => bookingSvc.ymd(d));
+    const when = ds.length > 1 ? ds[0] + ' … ' + ds[ds.length - 1] + ' (' + ds.length + ' days)' : ds[0];
+    sendSms(tid, order.phone, `${S.store_name}: booking #${order.order_no} received for ${when}. We will call you to confirm. Thank you!`).catch(() => {});
+  }
+  try {
+    const secrets = decrypt((await req.tdb.one('SELECT secrets FROM store_settings WHERE tenant_id=$1', [tid])).secrets);
+    if (req.ctx.features.pixel && S.pixel_id && secrets.capi_token) {
+      capiEvent(S.pixel_id, secrets.capi_token, { eventName: 'Schedule', eventId: 'order-' + order.order_no, url: res.locals.pageUrl, ip: req.ip, ua: req.get('user-agent'),
+        phone: order.phone, email: order.email, value: order.total, contentIds: [...new Set(lines.map((l) => l.item.id))], testCode: S.capi_test_code }).catch(() => {});
+    }
+  } catch (_) {}
+  res.go('/order/' + order.order_no + '/thanks');
+}
 
 // Free dates / times for the booking form (JSON)
 r.get('/api/availability', async (req, res) => {
@@ -447,7 +691,7 @@ r.post('/book/:slug', bookLimiter, async (req, res, next) => {
   let p;
   const b = req.body;
   const form = {
-    date: String(b.date || '').slice(0, 10), end: String(b.end || '').slice(0, 10), time: String(b.time || '').slice(0, 80), batch: String(b.batch || '').slice(0, 120),
+    date: String(b.date || '').slice(0, 10), end: String(b.end || '').slice(0, 10), time: String(b.time || '').slice(0, 80), batch: String(b.batch || '').slice(0, 120), dates: String([].concat(b.dates || []).join(',')).slice(0, 400),
     qty: int(b.qty, 1), name: String(b.name || '').trim().slice(0, 80), phone: normPhone(b.phone), email: String(b.email || '').trim().slice(0, 120),
     address: String(b.address || '').trim().slice(0, 400), note: String(b.note || '').trim().slice(0, 1000), budget: String(b.budget || '').trim().slice(0, 60),
     pay: b.pay === 'advance' ? 'advance' : 'later', method: ['bkash', 'nagad'].includes(b.method) ? b.method : 'bkash', trx: String(b.trx || '').trim().slice(0, 40),
@@ -460,13 +704,36 @@ r.post('/book/:slug', bookLimiter, async (req, res, next) => {
       req.tdb.q('SELECT * FROM reviews WHERE tenant_id=$1 AND product_id=$2 AND approved ORDER BY id DESC LIMIT 30', [tid, p.id]),
       req.tdb.q(`SELECT ${COLUMNS} FROM products WHERE tenant_id=$1 AND status='active' AND id<>$2 AND category_id IS NOT DISTINCT FROM $3 ORDER BY sold_count DESC LIMIT 4`, [tid, p.id, p.category_id])
     ]);
-    res.status(400).render('store/service', { title: res.locals.L(p, 'name'), p, reviews: reviews.rows, avg: 0, related: related.rows, cat: null, eventId: 'vc-' + token(6), form, error, ...svcView(req, p) });
+    res.status(400).render('store/service', { blist: await listView(req, p.id), title: res.locals.L(p, 'name'), p, reviews: reviews.rows, avg: 0, related: related.rows, cat: null, eventId: 'vc-' + token(6), form, error, ...svcView(req, p) });
   };
   try {
     p = await req.tdb.one(`SELECT * FROM products WHERE tenant_id=$1 AND slug=$2 AND status='active' AND item_type='service'`, [tid, req.params.slug]);
     if (!p) return res.go('/shop');
     if (req.tenant.is_demo) return fail(lang === 'bn' ? 'এটি একটি ডেমো স্টোর: বুকিং নেওয়া হয় না।' : 'This is a demo store: bookings are not saved.');
     const mode = bookingSvc.itemMode(p, cfg), bk = p.booking || {};
+    // v2.5: several days, or "add another service", or other services already in the booking list
+    const multi = bookingSvc.multiOk(p, cfg), listOn = bookingSvc.listOk(p, cfg);
+    if ((multi || listOn) && (mode === 'package' || mode === 'appointment')) {
+      const others = listOn ? (await listView(req, p.id)).entries : [];
+      const nDates = [].concat(b.dates || []).join(',').split(',').filter((x) => bookingSvc.validDate(String(x).trim())).length;
+      if ((b.add === '1' && listOn) || others.length || nDates > 1) {
+        const pk = pickedEntry(p, cfg, b);
+        if (pk.err) return fail(entryMsg(pk.err, lang, res.locals.t));
+        if (b.add === '1' && listOn) {
+          // quick check that the days are still free, then into the list
+          for (const d of pk.entry.dates) {
+            const ok = mode === 'appointment' ? ((await bookingSvc.slots(req.tdb, tid, cfg, d, lang)).slots.find((y) => y.t === pk.entry.time) || { off: true }).off === false
+              : (await bookingSvc.dayLeft(req.tdb, tid, cfg, p, d, pk.entry.time)).left > 0;
+            if (!ok) return fail(fmtDay(d, lang) + ': ' + (lang === 'bn' ? 'এই দিনটি ভরে গেছে।' : 'this day is fully booked.'));
+          }
+          const list = blistOf(req).filter((e) => e.id !== p.id);
+          list.push(pk.entry); req.session.blist[tid] = list.slice(-12);
+          return res.go('/booking-list?added=1');
+        }
+        const entries = others.map((e) => ({ p: e.p, entry: { id: e.id, dates: e.dates, time: e.time, qty: e.qty } })).concat([{ p, entry: pk.entry }]);
+        return placeMulti(req, res, next, entries, (err, f2) => fail(err));
+      }
+    }
     if (form.name.length < 2) return fail('Please enter your name.');
     if (!validPhone(form.phone)) return fail('Please enter a valid mobile number (01XXXXXXXXX).');
     const needAddr = cfg.ask_address || cfg.at_home || bk.at_home;

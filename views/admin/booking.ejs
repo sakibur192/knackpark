@@ -1,6 +1,6 @@
 <%- include('_top') %>
-<% const B=o.booking||{}; const fd=(d)=>{ const s=dateOf(d); if(!s) return '—'; return new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}); };
-   const wa='https://wa.me/88'+o.phone+'?text='+encodeURIComponent(`Hello ${o.name}, this is ${store.store_name}. Your booking #${o.order_no} (${B.item_name}${o.booking_date?' on '+dateOf(o.booking_date):''}${B.time_label?' '+B.time_label:''}) is confirmed. Thank you!`); %>
+<% const B=o.booking||{}; const LN=Array.isArray(B.lines)?B.lines:null; const fd=(d)=>{ const s=dateOf(d); if(!s) return '—'; return new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}); };
+   const wa='https://wa.me/88'+o.phone+'?text='+encodeURIComponent(`Hello ${o.name}, this is ${store.store_name}. Your booking #${o.order_no} (${B.item_name}${LN ? ' — '+LN.map(l=>l.date).filter((x,i,a)=>a.indexOf(x)===i).join(', ') : o.booking_date?' on '+dateOf(o.booking_date):''}${B.time_label?' '+B.time_label:''}) is confirmed. Thank you!`); %>
 <div class="flex" style="justify-content:space-between;margin-bottom:12px"><a class="btn gray" href="<%= base %>/admin/bookings"><i class="ico i-chevron-left"></i> All bookings</a>
   <div class="flex"><a class="btn" href="<%= base %>/admin/orders/<%= o.id %>/doc?type=invoice"><i class="ico i-file-text"></i> Invoice</a><a class="btn gray" href="<%= base %>/admin/orders/<%= o.id %>/doc?type=receipt"><i class="ico i-receipt"></i> Money receipt</a><a class="btn gray" href="tel:<%= o.phone %>"><i class="ico i-phone"></i> Call</a><a class="btn green" target="_blank" rel="noopener" href="<%= wa %>"><i class="ico i-whatsapp"></i> WhatsApp</a></div></div>
 <div class="row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
@@ -10,13 +10,24 @@
     <p class="muted" style="margin:4px 0 14px"><%= (MODES[B.mode]||{}).label || '' %> · booked <%= fmtDate(o.created_at) %> · source: <%= o.source %></p>
     <div class="bkfacts">
       <% if (B.mode==='stay') { %><div><span>Check-in</span><b><%= fd(o.booking_date) %></b></div><div><span>Check-out</span><b><%= fd(o.booking_end) %> (<%= B.nights||1 %> night<%= (B.nights||1)>1?'s':'' %>)</b></div>
+      <% } else if (LN) { %><div><span>Days</span><b><%= B.days || LN.length %> day<%= (B.days||LN.length)>1?'s':'' %> · <%= [...new Set(LN.map(l=>l.item_id))].length %> service<%= [...new Set(LN.map(l=>l.item_id))].length>1?'s':'' %></b></div>
       <% } else if (o.booking_date) { %><div><span>Date</span><b><%= fd(o.booking_date) %></b></div><% } %>
-      <% if (B.time_label) { %><div><span>Time</span><b><%= B.time_label %></b></div><% } %>
+      <% if (B.time_label && !LN) { %><div><span>Time</span><b><%= B.time_label %></b></div><% } %>
       <% if (B.batch) { %><div><span>Batch</span><b><%= B.batch %></b></div><% } %>
       <% if (B.qty>1) { %><div><span>Quantity</span><b><%= B.qty %></b></div><% } %>
       <% Object.entries(B.fields||{}).forEach(([k,v])=>{ %><div><span><%= k %></span><b><%= v %></b></div><% }) %>
       <% if (B.budget) { %><div><span>Budget</span><b><%= B.budget %></b></div><% } %>
     </div>
+    <% if (LN) { %>
+    <h3 class="mt" style="margin-bottom:6px">Booked days</h3>
+    <div class="tbl"><table><tr><th>#</th><th>Service</th><th>Date</th><th>Time</th><th style="text-align:right">Amount</th><th></th></tr>
+    <% LN.forEach((l,i)=>{ %><tr><td><%= i+1 %></td><td><b><%= l.item_name %></b><%= l.qty>1?' × '+l.qty:'' %></td><td style="white-space:nowrap"><%= fd(l.date) %></td><td><%= l.time_label||'—' %></td><td style="text-align:right"><%= money(l.amount) %></td>
+      <td style="position:relative"><details class="mv"><summary class="btn gray sm">Change</summary><form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/line/<%= i %>" class="mv-pop"><input type="hidden" name="_csrf" value="<%= csrf %>"><label style="margin-top:0">New date</label><input type="date" name="date" value="<%= l.date %>">
+        <% if (l.mode==='appointment') { %><label>Time</label><input type="time" name="time" value="<%= l.time||'' %>"><% } else if ((cfg.time_options||[]).length) { %><label>Time / shift</label><select name="time"><option value=""></option><% cfg.time_options.forEach(x=>{ %><option <%= l.time===x?'selected':'' %>><%= x %></option><% }) %></select><% } %>
+        <button class="btn sm" style="margin-top:8px">Save</button></form></details></td></tr><% }) %>
+    <% if (Number(o.discount)>0) { %><tr><td></td><td colspan="3">Multi-day discount</td><td style="text-align:right">−<%= money(o.discount) %></td><td></td></tr><% } %>
+    <tr><td></td><td colspan="3"><b>Total</b></td><td style="text-align:right"><b><%= money(o.total) %></b></td><td></td></tr></table></div>
+    <% } %>
     <% if (o.note) { %><h3 class="mt">Customer message</h3><p style="white-space:pre-line;background:#f8fafc;padding:12px;border-radius:10px"><%= o.note %></p><% } %>
   </div>
   <div class="card"><h3 style="margin-top:0">Change status</h3>
@@ -24,14 +35,14 @@
       <% [['confirmed','Confirm','green'],['delivered','Completed',''],['returned','No-show','gray'],['cancelled','Cancel','red'],['pending','Back to requested','gray']].filter(([k])=>k!==o.status).forEach(([k,l,c])=>{ %><button class="btn <%= c %>" name="status" value="<%= k %>"><%= l %></button><% }) %>
     </form>
     <p class="muted" style="font-size:12px;margin-bottom:0"><%= store.order_sms ? 'The customer gets an SMS when you confirm, complete or cancel.' : 'Turn on order SMS in Settings → Checkout to text customers automatically.' %></p></div>
-  <div class="card"><h3 style="margin-top:0"><i class="ico i-calendar-days"></i> Move this booking</h3>
+  <% if (!LN) { %><div class="card"><h3 style="margin-top:0"><i class="ico i-calendar-days"></i> Move this booking</h3>
     <form method="post" action="<%= base %>/admin/bookings/<%= o.id %>/reschedule" class="row" style="align-items:end"><input type="hidden" name="_csrf" value="<%= csrf %>">
       <div><label><%= B.mode==='stay'?'Check-in':'Date' %></label><input type="date" name="date" value="<%= dateOf(o.booking_date) %>"></div>
       <% if (B.mode==='stay') { %><div><label>Check-out</label><input type="date" name="end" value="<%= dateOf(o.booking_end) %>"></div><% } %>
       <% if (B.mode==='appointment') { %><div><label>Time (24h)</label><input type="time" name="time" value="<%= o.booking_time||'' %>"></div>
       <% } else if ((cfg.time_options||[]).length) { %><div><label>Time / shift</label><select name="time"><option value=""></option><% cfg.time_options.forEach(x=>{ %><option <%= o.booking_time===x?'selected':'' %>><%= x %></option><% }) %></select></div><% } %>
       <% if (B.mode==='enroll' && item && ((item.booking||{}).batches||[]).length) { %><div><label>Batch</label><select name="batch"><% item.booking.batches.forEach(x=>{ %><option <%= B.batch===x?'selected':'' %>><%= x %></option><% }) %></select></div><% } %>
-      <div><button class="btn gray">Save new time</button></div></form></div>
+      <div><button class="btn gray">Save new time</button></div></form></div><% } %>
   <div class="card"><h3 style="margin-top:0">History</h3><% events.forEach(e=>{ %><div style="padding:6px 0;border-bottom:1px solid #f2f3f6;font-size:14px"><span class="muted"><%= fmtDate(e.created_at) %></span> — <b><%= STATUS[e.status]||e.status %></b><%= e.note?' · '+e.note:'' %> <span class="muted">(<%= e.by_user||'' %>)</span></div><% }) %></div>
 </div>
 <div>

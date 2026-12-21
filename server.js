@@ -57,9 +57,30 @@ app.use(compression({ level: 6, threshold: 512 }));
 app.use('/public', express.static(path.join(__dirname, 'public'), { maxAge: '30d', immutable: false, etag: true }));
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 // uploaded file names are unique, so they can be cached for a year
-app.use('/uploads', express.static(config.uploadsDir, { maxAge: '365d', immutable: true, dotfiles: 'deny', index: false, fallthrough: false }));
+app.use('/uploads', express.static(config.uploadsDir, { maxAge: '365d', immutable: true, dotfiles: 'deny', index: false, fallthrough: true }));
+// A file that is not on disk: never cache the miss (a phone would otherwise keep a broken picture for a year).
+// A missing small size (-400/-800) falls back to the full photo; a missing photo shows a neutral placeholder.
+const MISSING_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#f1f3f5"/><g fill="none" stroke="#c4c9cf" stroke-width="10" stroke-linejoin="round"><rect x="110" y="125" width="180" height="150" rx="16"/><path d="M125 255l50-55 40 40 25-25 45 40"/><circle cx="245" cy="170" r="15"/></g></svg>';
+app.use('/uploads', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const m = req.path.match(/^\/(\d+|platform\/[a-z0-9-]+)\/([A-Za-z0-9._-]+?)-(400|800)\.webp$/);
+  if (m && fs.existsSync(path.join(config.uploadsDir, m[1], m[2] + '.webp'))) return res.redirect(302, `/uploads/${m[1]}/${m[2]}.webp`);
+  if (/\.(webp|jpe?g|png|gif|avif)$/i.test(req.path)) { res.set('X-KP-Missing', '1'); return res.status(200).type('image/svg+xml').send(MISSING_SVG); }
+  res.status(404).type('text/plain').send('Not found');
+});
+// Theme photos from our own server (never straight from the Pexels CDN) + rewrite any left-over CDN link in HTML
+const pximg = require('./src/services/pximg');
+pximg.route(app);
+app.use((req, res, next) => {
+  const send = res.send;
+  res.send = function (body) {
+    if (typeof body === 'string' && !/json|javascript|xml/.test(String(this.get('Content-Type') || ''))) body = pximg.rewrite(body);
+    return send.call(this, body);
+  };
+  next();
+});
 // Basic flood protection for everything that is not a static file
-app.use(rateLimit({ windowMs: 60000, max: 600, standardHeaders: true, legacyHeaders: false, skip: (req) => req.path.startsWith('/ph/') || req.path === '/healthz',
+app.use(rateLimit({ windowMs: 60000, max: 600, standardHeaders: true, legacyHeaders: false, skip: (req) => req.path.startsWith('/ph/') || req.path.startsWith('/px/') || req.path === '/healthz',
   message: 'Too many requests. Please slow down.' }));
 
 // Product illustrations (SVG) for sample products, categories and products without photos.
@@ -190,6 +211,7 @@ async function jobs() {
   try {
     await db.migrate();
     await platform.seed(config, bcrypt);
+    setTimeout(() => pximg.warm(db), 20000).unref(); // theme photos of existing stores, in the background
     app.listen(config.port, '0.0.0.0', () => {
       console.log(`[knackpark] listening on :${config.port} (platform: ${config.platformDomain})`);
       if (config.demoStores !== false) require('./src/services/provision').ensureDemos().catch((e) => console.error('[demo]', e.message));

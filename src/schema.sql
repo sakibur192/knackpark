@@ -761,3 +761,8 @@ ALTER TABLE plans ADD COLUMN IF NOT EXISTS for_kind TEXT NOT NULL DEFAULT 'shop'
 
 -- v2.2: customer OTP is decided by the super admin (NULL = platform setting)
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS customer_otp TEXT;
+
+-- ===== v2.5: several days / services in one booking =====
+-- all booked days of a booking with lines (booking->'lines'); NULL for normal one-day bookings
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_days DATE[];
+CREATE INDEX IF NOT EXISTS orders_booking_days_idx ON orders USING GIN (booking_days) WHERE booking_days IS NOT NULL;

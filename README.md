@@ -182,6 +182,36 @@ Super admin → **Marketing & analytics** (only for the platform website; stores
 * **Fixes**: service themes' contact map made the page 30 px wider than tablets (768–780 px) → white strip beside coloured bars, e.g. a styled menu bar; Blog table and long staff login link overflowed on phones.
 * Checked with an automatic overflow scan: all 98 themes (home, shop, contact, product) at 360/390/768/820/1024 px, all store pages incl. cart, checkout and booking, every admin and super-admin page at 360/390/768/1024 px.
 
+## 6o. Version 2.5 — several days & several services in one booking
+
+- **Several days:** in "Package booking (choose a date)" the date box becomes a month calendar — the customer taps every day (not necessarily in a row), each day shows places left / Full / Closed, chosen days appear as chips. Price = price × days; optional discount per service ("from 3 days 10%"). Each day uses one place of that day.
+- **Several services:** "Add another service" puts the service + days into a booking list (header icon with count, `/booking-list` page). One details form → one booking number, one total, one advance. Works for package and appointment bookings.
+- **Storage:** one `orders` row (kind='booking') with `booking.lines` [{item, date, time, amount}] and `booking_days DATE[]`; one invoice line per service with its dates. Places are counted per line (`UNITS_SQL` in services/booking.js); older bookings are counted exactly as before.
+- **Admin:** Settings → Business & bookings: two switches. Service form: "one day only", fewest / most days, discount. Booking page lists every day with "Change" to move one day; list shows "+ N more days"; calendar shows each day; invoice, receipt and SMS show the date range.
+- **Existing stores:** both switches OFF (nothing changes until the owner turns them on). New stores: ON.
+
+## 6n. Version 2.4.3 — tenants' own photos
+
+- **iPhone photos (HEIC/HEIF)** are converted on the server (`heic-convert`, pure JS — run `npm install`; the Dockerfile already does). Before, they were refused with a technical error.
+- **Slightly damaged phone / WhatsApp JPEGs** (cut-off end, junk after the image) are accepted instead of refused (`failOn: 'none'`).
+- Big phone photos are shrunk before re-encoding: a 12 MP photo is processed in < 1 s.
+- **Missing file on disk:** never cached by the browser (`no-store`). A missing small size (-400/-800, used by phones) falls back to the full photo; a missing photo shows a neutral placeholder instead of a broken image. Before, one phone could keep an old cached copy while another phone / desktop mode got a 404 — that is why it looked phone-dependent.
+- **Super admin → Overview** shows a red warning when recent uploads are missing on the server (usually: Coolify redeploy without the `/app/uploads` volume) with a link to *Photo check*.
+- Upload fields accept `.heic/.heif`; the admin shows an "iPhone photo" tile for them (browsers cannot draw HEIC).
+
+## 6m. Version 2.4.2 — theme photos served from our own server
+
+- **Problem:** section pictures of the themes (hero slider, category tiles, about, portfolio, testimonials…) were loaded straight from `images.pexels.com`. On some phones / mobile networks / data-saver browsers that CDN failed, and desktop mode vs mobile mode asked it for different sizes — so photos showed on one phone and not on another.
+- **Fix:** every theme photo is now served from KnackPark itself at `/px/<id>/<width>.webp` (`src/services/pximg.js`). The first request downloads the photo once from Pexels, makes all sizes (200–1920 px WebP) and stores them in `uploads/_px` (the persistent volume); afterwards it is a local file with a 1-year cache, even if Pexels is down. Any Pexels link still in stored content or templates is rewritten to `/px/…` when the page is sent.
+- After each deploy a background job prepares the photos the existing stores' sections use, so the first visitors never wait.
+- Checked: 98 themes × home / shop / contact / product page × iPhone (DPR 3), Android (DPR 2) and desktop — 0 broken, 0 external, 0 blurry images.
+
+## 6l. Version 2.4.1 — photos no longer disappear
+
+- **Cause 1:** the Media library marked photos used in *Edit website* sections, menu, blog, portfolio etc. as "not used"; deleting "not used" files removed photos the website still showed. Now "used" covers every place a store can show a photo, and used files are never deleted (the owner gets a message).
+- **Cause 2:** deleting a product / banner / album (or replacing a logo, blog cover) deleted its files even when the same photo was also used somewhere else (e.g. picked from the library for a website section). Now a file is only removed when nothing in the store uses it any more (`usedUploads` / `deleteImages` in `src/services/uploads.js`).
+- **Super admin → Photo check:** lists every store's photos whose file is missing on disk. If *all* are missing, the Coolify volume for `/app/uploads` is not set — add it (Persistent Storage → destination `/app/uploads`) before the next redeploy.
+
 ## 6k. Version 2.4 — photo framing, search switch in the editor, mobile width fix
 
 - **Photo framing (like a profile photo):** every image upload in the admin (products, banners/sliders, categories, blog covers, favicon, hero, logo, portfolio, editor uploads, super admin branding) opens a framing window. Drag the photo, zoom with the slider / mouse wheel / pinch, Fill frame, Whole photo, Rotate, or "Use as it is". Live previews show exactly how it will look (product card / product page / phone; banners on computer / tablet / phone). Several photos are framed one by one ("Save & next", "Use all as they are"). Framed thumbnails get a ✓ and an "✂ Adjust" button. Files: `public/js/admin-crop.js`, vendored `public/vendor/cropper*`.

@@ -60,7 +60,7 @@ const uid = () => 'b' + crypto.randomBytes(4).toString('hex');
 // ---------------- cleaning ----------------
 const str = (v, max = 300) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max).trim();
 const okUrl = (v) => { const s = str(v, 500); if (!s) return ''; if (/^(https?:\/\/|\/|#|tel:|mailto:)/i.test(s) && !/^javascript:/i.test(s)) return s; return ''; };
-const okImg = (v) => { const s = str(v, 500); if (!s) return ''; if (/^pexels:\d{3,10}$/.test(s) || /^\/(uploads|public|ph)\//.test(s) || /^https:\/\/images\.pexels\.com\//.test(s)) return s; return ''; };
+const okImg = (v) => { const s = str(v, 500); if (!s) return ''; if (/^pexels:\d{3,10}$/.test(s) || /^\/(uploads|public|ph|px)\//.test(s) || /^https:\/\/images\.pexels\.com\//.test(s)) return s; return ''; };
 function cleanField(f, v) {
   switch (f.type) {
     case 'textarea': return str(v, 4000);

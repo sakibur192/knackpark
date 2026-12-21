@@ -55,6 +55,7 @@
       <a class="icon-btn" href="<%= B %>/track" title="<%= BZ.service && !BZ.shop ? t('track_booking') : t('track_order') %>"><i class="ico <%= BZ.service && !BZ.shop ? 'i-calendar-check' : 'i-truck' %>"></i></a>
       <a class="icon-btn" href="<%= B %>/account" title="<%= t('account') %>"><i class="ico i-user"></i></a>
       <% if (BZ.cart || cartCount) { %><a class="icon-btn" href="<%= B %>/cart" title="<%= t('cart') %>"><i class="ico i-shopping-bag"></i><span class="count" data-cart-count><%= cartCount || 0 %></span></a><% } %>
+      <% if (locals.blistCount) { %><a class="icon-btn" href="<%= B %>/booking-list" title="<%= t('booking_list') %>" data-blist><i class="ico i-calendar-days"></i><span class="count"><%= num(blistCount) %></span></a><% } %>
       <% if (BZ.service) { %><a class="btn book-cta" href="<%= B %>/shop"><%= lang==='bn' ? BZ.M.cta_bn : BZ.M.cta %></a><% } %>
     </div>
   </div>

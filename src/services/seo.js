@@ -13,7 +13,7 @@ const TYPE = {
   portfolio: 'ProfessionalService', agency: 'ProfessionalService', lawyer: 'LegalService', tax: 'AccountingService', interior: 'HomeAndConstructionBusiness', 'real-estate': 'RealEstateAgent'
 };
 const typeOf = (key) => TYPE[key] || (THEME_MAP[key] && THEME_MAP[key].kind === 'service' ? 'LocalBusiness' : 'Store');
-const abs = (req, u) => { if (!u) return undefined; const m = String(u).match(/^pexels:(\d+)$/); if (m) return photoUrl(m[1], 1200); return /^https?:/.test(u) ? u : req.protocol + '://' + req.get('host') + u; };
+const abs = (req, u) => { if (!u) return undefined; const m = String(u).match(/^pexels:(\d+)$/); if (m) u = photoUrl(m[1], 1200); return /^https?:/.test(u) ? u : req.protocol + '://' + req.get('host') + u; };
 const origin = (req, res) => req.protocol + '://' + req.get('host') + (res.locals.base || '');
 const clean = (o) => JSON.parse(JSON.stringify(o)); // drops undefined
 

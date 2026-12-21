@@ -33,6 +33,10 @@ const D = {
     how_it_works: 'How it works', step1: 'Choose a service', step1_d: 'Compare packages, prices and what is included.', step2: 'Pick a date', step2_d: 'See what is free and choose what suits you.',
     step3: 'Confirm your booking', step3_d: 'Pay a small advance by bKash or Nagad, or pay later.', step4: 'We take care of the rest', step4_d: 'We call you to confirm every detail.',
     gallery: 'Our work', whats_included: "What's included", duration: 'Duration', minutes: '{n} min', hours: '{n} hours', price_on_request: 'Price on request', from_price: 'From {p}',
+    choose_days: 'Choose your days', days_hint: 'Tap every day you need', days_n: '{n} days', days_min: 'Choose at least {n} days', days_max: 'You can choose up to {n} days',
+    add_service: 'Add another service', booking_list: 'Booking list', in_list: 'Also in this booking', list_empty: 'Your booking list is empty.', browse_services: 'Browse services',
+    list_added: 'Added to your booking list. Add another service or finish your booking.', complete_booking: 'Complete booking', multi_disc: 'Discount for {n}+ days', remove: 'Remove',
+    full_day: 'Full', closed_short: 'Closed', selected_days: 'Selected days', same_time_all: 'This time is used for every day',
     book_now: 'Book now', book_this: 'Book this', booking_details: 'Booking details', choose_date: 'Choose a date', choose_time: 'Choose a time', choose_batch: 'Choose a batch',
     checkin: 'Check-in', checkout_date: 'Check-out', nights: '{n} night(s)', guests: 'Number of guests', your_details: 'Your details', venue_address: 'Venue / address',
     service_address: 'Address for the service', message: 'Message', tell_us: 'Tell us what you need', preferred_date: 'Preferred date (optional)', budget_opt: 'Budget (optional)',
@@ -77,6 +81,10 @@ const D = {
     how_it_works: 'যেভাবে বুক করবেন', step1: 'সার্ভিস বাছাই করুন', step1_d: 'প্যাকেজ, দাম ও কী কী থাকছে মিলিয়ে দেখুন।', step2: 'তারিখ বাছাই করুন', step2_d: 'কোন দিন খালি আছে দেখে সুবিধামতো বেছে নিন।',
     step3: 'বুকিং কনফার্ম করুন', step3_d: 'বিকাশ বা নগদে অল্প অগ্রিম দিন, অথবা পরে পেমেন্ট করুন।', step4: 'বাকিটা আমাদের দায়িত্ব', step4_d: 'সব বিস্তারিত কনফার্ম করতে আমরা কল করবো।',
     gallery: 'আমাদের কাজ', whats_included: 'যা যা থাকছে', duration: 'সময়', minutes: '{n} মিনিট', hours: '{n} ঘণ্টা', price_on_request: 'দাম জানতে যোগাযোগ করুন', from_price: '{p} থেকে শুরু',
+    choose_days: 'দিন বাছাই করুন', days_hint: 'যে যে দিন লাগবে, সব দিনে ট্যাপ করুন', days_n: '{n} দিন', days_min: 'কমপক্ষে {n} দিন বাছাই করুন', days_max: 'সর্বোচ্চ {n} দিন বাছাই করা যাবে',
+    add_service: 'আরেকটা সার্ভিস যোগ করুন', booking_list: 'বুকিং তালিকা', in_list: 'এই বুকিংয়ে আরও আছে', list_empty: 'আপনার বুকিং তালিকা খালি।', browse_services: 'সার্ভিসগুলো দেখুন',
+    list_added: 'বুকিং তালিকায় যোগ হয়েছে। আরেকটা সার্ভিস যোগ করুন অথবা বুকিং সম্পন্ন করুন।', complete_booking: 'বুকিং সম্পন্ন করুন', multi_disc: '{n}+ দিনের ছাড়', remove: 'বাদ দিন',
+    full_day: 'ভর্তি', closed_short: 'বন্ধ', selected_days: 'বাছাই করা দিন', same_time_all: 'সব দিনে এই সময়ই থাকবে',
     book_now: 'বুক করুন', book_this: 'এটি বুক করুন', booking_details: 'বুকিংয়ের তথ্য', choose_date: 'তারিখ বাছাই করুন', choose_time: 'সময় বাছাই করুন', choose_batch: 'ব্যাচ বাছাই করুন',
     checkin: 'চেক-ইন', checkout_date: 'চেক-আউট', nights: '{n} রাত', guests: 'অতিথির সংখ্যা', your_details: 'আপনার তথ্য', venue_address: 'ভেন্যু / ঠিকানা',
     service_address: 'সার্ভিসের ঠিকানা', message: 'মেসেজ', tell_us: 'আপনার কী প্রয়োজন লিখুন', preferred_date: 'পছন্দের তারিখ (ঐচ্ছিক)', budget_opt: 'বাজেট (ঐচ্ছিক)',
@@ -92,6 +100,9 @@ const D = {
 };
 // Checkout / account messages in Bangla (keyed by the English text)
 const MSG_BN = {
+  'Please choose your days.': 'দিন বাছাই করুন।',
+  'This service is already in your booking list for one of these days.': 'এই সার্ভিসটি এই দিনগুলোর একটিতে আগেই তালিকায় আছে।',
+  'Your booking list is empty.': 'আপনার বুকিং তালিকা খালি।',
   'Please enter your name.': 'আপনার নাম লিখুন।',
   'Please enter a valid mobile number (01XXXXXXXXX).': 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।',
   'Please enter your full delivery address.': 'পুরো ডেলিভারি ঠিকানা লিখুন।',

@@ -74,7 +74,7 @@ const credit = (p) => JSON.stringify({ src: 'Pexels', by: p.by || '', by_url: p.
 // A photo from a theme's own catalog (the same Pexels photos ecom.baybex.com shows). No API key needed.
 const catalog = (id) => {
   const n = Number(id);
-  return { id: n, src: IMG_BASE ? `${IMG_BASE}/img/${n}.jpg` : require('../themes').photoUrl(n, 1600), page: `https://www.pexels.com/photo/${n}/`, by: '', by_url: '' };
+  return { id: n, src: IMG_BASE ? `${IMG_BASE}/img/${n}.jpg` : require('../themes').remotePhotoUrl(n, 1600), page: `https://www.pexels.com/photo/${n}/`, by: '', by_url: '' };
 };
 
 // Check that every catalog photo of the 56 themes can be downloaded from this server (8 at a time)

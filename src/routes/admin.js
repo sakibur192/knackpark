@@ -8,7 +8,7 @@ const mw = require('../middleware');
 const platform = require('../services/platform');
 const provision = require('../services/provision');
 const domains = require('../services/domains');
-const { savePlatformImage, deletePlatformImage, upload, mediaUpload, saveImage, saveVideo, deleteImage, cleanupTmp, writeWebpSet, editImage, readUpload } = require('../services/uploads');
+const { savePlatformImage, deletePlatformImage, upload, mediaUpload, saveImage, saveVideo, deleteImage, deleteImages, usedUploads, cleanupTmp, writeWebpSet, editImage, readUpload } = require('../services/uploads');
 const sharpLib = (() => { try { return require('sharp'); } catch (_) { return null; } })();
 const { sendSms } = require('../services/integrations');
 const couriersSvc = require('../services/couriers');
@@ -224,8 +224,15 @@ async function saveProduct(req, res, id) {
     mode: bsvc.MODES[b.bk_mode] ? b.bk_mode : undefined, unit: bsvc.UNITS[b.bk_unit] ? b.bk_unit : '', unit_label: String(b.bk_unit_label || '').trim().slice(0, 40) || undefined, unit_bn: String(b.bk_unit_bn || '').trim().slice(0, 40) || undefined,
     minutes: Math.max(0, Math.min(1440, U.int(b.bk_minutes, 0))), includes: lines(b.bk_includes), includes_bn: lines(b.bk_includes_bn), batches: lines(b.bk_batches, 30),
     capacity: Math.max(0, U.int(b.bk_capacity, 0)) || undefined, qty: !!b.bk_qty || undefined, min_qty: Math.max(1, U.int(b.bk_min_qty, 1)), por: !!b.bk_por || undefined, at_home: !!b.bk_at_home || undefined,
-    series: String(b.bk_series || '').trim().slice(0, 60) || undefined, series_bn: String(b.bk_series_bn || '').trim().slice(0, 60) || undefined
+    series: String(b.bk_series || '').trim().slice(0, 60) || undefined, series_bn: String(b.bk_series_bn || '').trim().slice(0, 60) || undefined,
+    // v2.5 several days: off for this service / fewest & most days / discount from N days
+    multi: b.bk_multi_off ? false : undefined,
+    multi_min: Math.max(1, Math.min(31, U.int(b.bk_multi_min, 1))) > 1 ? Math.max(1, Math.min(31, U.int(b.bk_multi_min, 1))) : undefined,
+    multi_max: U.int(b.bk_multi_max, 0) > 0 ? Math.max(1, Math.min(31, U.int(b.bk_multi_max, 7))) : undefined,
+    disc_days: U.int(b.bk_disc_days, 0) > 1 ? Math.min(31, U.int(b.bk_disc_days, 0)) : undefined,
+    disc_pct: U.num(b.bk_disc_pct) > 0 ? Math.min(90, U.num(b.bk_disc_pct)) : undefined
   } : {};
+  if (f.booking.multi_min && f.booking.multi_max && f.booking.multi_min > f.booking.multi_max) f.booking.multi_min = f.booking.multi_max;
   if (f.item_type === 'service') { f.track_stock = false; f.allow_preorder = false; }
   const existing = id ? await req.tdb.one('SELECT * FROM products WHERE tenant_id=$1 AND id=$2', [tid, id]) : null;
   if (id && !existing) return res.go('/admin/products');
@@ -342,7 +349,7 @@ r.post('/products/:id(\\d+)/image-first', mw.perm('products'), async (req, res, 
 r.post('/products/:id(\\d+)/delete', mw.perm('products'), async (req, res, next) => {
   try {
     const p = await req.tdb.one('DELETE FROM products WHERE tenant_id=$1 AND id=$2 RETURNING name, images, videos', [T(req), req.params.id]);
-    if (p) { for (const u of (p.images || []).concat((p.videos || []).map((v) => v.url))) await deleteImage(T(req), u); await log(req, 'product.delete', p.name); }
+    if (p) { await deleteImages(T(req), (p.images || []).concat((p.videos || []).map((v) => v.url))); await log(req, 'product.delete', p.name); }
     req.flash('ok', 'Product deleted.');
     res.go('/admin/products');
   } catch (e) { next(e); }
@@ -366,8 +373,8 @@ r.post('/products/bulk', mw.perm('products'), async (req, res, next) => {
       if (act === 'show') await req.tdb.q(`UPDATE products SET status='active' WHERE tenant_id=$1 AND id = ANY($2)`, [T(req), ids]);
       if (act === 'feature') await req.tdb.q(`UPDATE products SET featured=NOT featured WHERE tenant_id=$1 AND id = ANY($2)`, [T(req), ids]);
       if (act === 'delete') {
-        const del = await req.tdb.q('DELETE FROM products WHERE tenant_id=$1 AND id = ANY($2) RETURNING images', [T(req), ids]);
-        for (const p of del.rows) for (const u of p.images || []) await deleteImage(T(req), u);
+        const del = await req.tdb.q('DELETE FROM products WHERE tenant_id=$1 AND id = ANY($2) RETURNING images, videos', [T(req), ids]);
+        await deleteImages(T(req), del.rows.flatMap((p) => (p.images || []).concat((p.videos || []).map((v) => v.url))));
       }
       if (act === 'discount') {
         const pct = Math.min(90, Math.max(0, U.num(req.body.pct)));
@@ -455,20 +462,18 @@ function parseOp(raw) {
 r.get('/media', mw.perm('products'), async (req, res, next) => {
   try {
     const rows = (await req.tdb.q('SELECT * FROM media_files WHERE tenant_id=$1 ORDER BY id DESC LIMIT 500', [T(req)])).rows;
-    const used = new Set();
-    (await req.tdb.q('SELECT images, videos FROM products WHERE tenant_id=$1', [T(req)])).rows.forEach((p) => { (p.images || []).forEach((u) => used.add(u)); (p.videos || []).forEach((v) => used.add(v.url)); });
-    (await req.tdb.q('SELECT image FROM banners WHERE tenant_id=$1 UNION ALL SELECT image FROM categories WHERE tenant_id=$1 UNION ALL SELECT image FROM reviews WHERE tenant_id=$1', [T(req)])).rows.forEach((x) => x.image && used.add(x.image));
-    const th = req.ctx.theme; [th.logo, th.favicon, th.hero && th.hero.image].forEach((u) => u && used.add(u));
+    const used = await usedUploads(T(req)); // everything the website still shows (products, banners, sections, menu, blog, portfolio…)
     const total = rows.reduce((a, b) => a + Number(b.bytes), 0);
-    res.render('admin/media', { title: 'Media library', rows: rows.map((m) => ({ ...m, used: used.has(m.path) })), total });
+    res.render('admin/media', { title: 'Media library', rows: rows.map((m) => ({ ...m, used: used.has(m.path) || used.has(m.path.replace(/-(400|800)\.webp$/, '.webp')) })), total });
   } catch (e) { next(e); }
 });
 r.post('/media/cleanup', mw.perm('products'), async (req, res, next) => {
   try {
     const ids = [].concat(req.body.paths || []).map(String);
-    for (const pth of ids) await deleteImage(T(req), pth);
-    await log(req, 'media.delete', ids.length + ' files');
-    req.flash('ok', `${ids.length} file(s) deleted.`);
+    const r2 = await deleteImages(T(req), ids);
+    await log(req, 'media.delete', r2.deleted + ' files');
+    if (r2.kept) req.flash('err', `${r2.deleted} file(s) deleted. ${r2.kept} file(s) were kept because your website still shows them — remove them from the website first.`);
+    else req.flash('ok', `${r2.deleted} file(s) deleted.`);
     res.go('/admin/media');
   } catch (e) { next(e); }
 });
@@ -802,7 +807,9 @@ async function changeStatus(req, o, status, note) {
       delivered: `${S.store_name}: order #${o.order_no} delivered. Thank you for shopping with us!`
     };
     if (o.kind === 'booking') {
-      const B = o.booking || {}, d = require('../services/booking').ymd(o.booking_date);
+      const B = o.booking || {}, ymd0 = require('../services/booking').ymd;
+      const ds = Array.isArray(o.booking_days) && o.booking_days.length > 1 ? o.booking_days.map(ymd0) : null;
+      const d = ds ? ds[0] + ' … ' + ds[ds.length - 1] + ' (' + ds.length + ' days)' : ymd0(o.booking_date);
       Object.assign(msgs, {
         confirmed: `${S.store_name}: your booking #${o.order_no}${d ? ' for ' + d : ''}${B.time_label ? ' ' + B.time_label : ''} is confirmed. Thank you!`,
         delivered: `${S.store_name}: thank you for choosing us! We hope to see you again.`,
@@ -1296,7 +1303,7 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
   try {
     const b = req.body;
     const st = await req.tdb.one('SELECT theme FROM store_settings WHERE tenant_id=$1', [T(req)]);
-    const o = st.theme || {};
+    const o = st.theme || {}, drop = [];
     const hex = (v) => (/^#[0-9a-fA-F]{6}$/.test(v || '') ? v : undefined);
     o.colors = { primary: hex(b.c_primary), accent: hex(b.c_accent), bg: hex(b.c_bg), text: hex(b.c_text) };
     Object.keys(o.colors).forEach((k) => o.colors[k] === undefined && delete o.colors[k]);
@@ -1321,13 +1328,14 @@ r.post('/appearance', mw.perm('settings'), ...up(upload.fields([{ name: 'logo', 
     };
     o.custom_css = String(b.custom_css || '').replace(/[<>]/g, '').replace(/@import/gi, '').replace(/expression\s*\(/gi, '').slice(0, 8000);
     try {
-      if (req.files && req.files.logo) { if (o.logo) await deleteImage(T(req), o.logo); o.logo = await saveImage(req.tenant, req.ctx.quotas, req.files.logo[0], { maxWidth: 500 }); }
-      if (req.files && req.files.favicon) { if (o.favicon) await deleteImage(T(req), o.favicon); o.favicon = await saveImage(req.tenant, req.ctx.quotas, req.files.favicon[0], { maxWidth: 192 }); }
-      if (req.files && req.files.hero_image) { if (o.hero.image) await deleteImage(T(req), o.hero.image); o.hero.image = await saveImage(req.tenant, req.ctx.quotas, req.files.hero_image[0], { maxWidth: 1900 }); }
+      if (req.files && req.files.logo) { if (o.logo) drop.push(o.logo); o.logo = await saveImage(req.tenant, req.ctx.quotas, req.files.logo[0], { maxWidth: 500 }); }
+      if (req.files && req.files.favicon) { if (o.favicon) drop.push(o.favicon); o.favicon = await saveImage(req.tenant, req.ctx.quotas, req.files.favicon[0], { maxWidth: 192 }); }
+      if (req.files && req.files.hero_image) { if (o.hero.image) drop.push(o.hero.image); o.hero.image = await saveImage(req.tenant, req.ctx.quotas, req.files.hero_image[0], { maxWidth: 1900 }); }
     } catch (e) { req.flash('err', e.message); }
-    if (b.remove_logo) { await deleteImage(T(req), o.logo); o.logo = null; }
-    if (b.remove_hero) { await deleteImage(T(req), o.hero.image); o.hero.image = null; }
+    if (b.remove_logo) { drop.push(o.logo); o.logo = null; }
+    if (b.remove_hero) { drop.push(o.hero.image); o.hero.image = null; }
     await req.tdb.q('UPDATE store_settings SET theme=$1 WHERE tenant_id=$2', [JSON.stringify(o), T(req)]);
+    await deleteImages(T(req), drop); // only files nothing else uses
     mw.bust(T(req));
     await log(req, 'theme.customize');
     if (!req.session.flash) req.flash('ok', 'Design saved. Open your store to see it.');
@@ -1382,7 +1390,8 @@ r.post('/settings/:tab', mw.perm('settings'), async (req, res, next) => {
         fields: labels.map((l, i) => ({ label: String(l || '').trim().slice(0, 80), label_bn: String(lbn[i] || '').trim().slice(0, 80), type: ['text', 'textarea', 'number', 'date', 'select'].includes(types[i]) ? types[i] : 'text', options: String(opts[i] || '').slice(0, 300), required: reqs[i] === '1' })).filter((f) => f.label).slice(0, 10),
         confirm_msg: String(b.bk_confirm_msg || '').slice(0, 600), confirm_msg_bn: String(b.bk_confirm_msg_bn || '').slice(0, 600),
         terms: String(b.bk_terms || '').slice(0, 800), terms_bn: String(b.bk_terms_bn || '').slice(0, 800),
-        auto_confirm: !!b.bk_auto_confirm, sms_on_booking: !!b.bk_sms
+        auto_confirm: !!b.bk_auto_confirm, sms_on_booking: !!b.bk_sms,
+        multi_days: !!b.bk_multi_days, book_list: !!b.bk_book_list
       };
       if (!s.booking.days.length) s.booking.days = [0, 1, 2, 3, 4, 5, 6];
       // home page sections follow the business type the first time it changes

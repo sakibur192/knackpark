@@ -15,7 +15,7 @@
   <% if (BN) { %><label>Story (বাংলা)</label><textarea name="description_bn" rows="3"><%= edit.description_bn||'' %></textarea><% } %>
   <label>Photos</label>
   <% if (im.length) { %><div class="album-pics"><% im.forEach((u,i)=>{ %><label class="apic"><img src="<%= bimgA(u) %>" alt=""><span><input type="checkbox" name="keep" value="<%= u %>" checked> keep</span><span><input type="radio" name="cover" value="<%= u %>" <%= i===0?'checked':'' %>> cover</span></label><% }) %></div><% } %>
-  <input type="file" name="photos" accept="image/*" multiple data-crop="free" data-crop-auto="0" data-crop-w="2000" data-crop-title="Adjust photo">
+  <input type="file" name="photos" accept="image/*,.heic,.heif" multiple data-crop="free" data-crop-auto="0" data-crop-w="2000" data-crop-title="Adjust photo">
   <p class="muted" style="margin:4px 0 0">Add up to 40 photos at once. Untick “keep” to remove a photo.</p>
   <label>Videos (YouTube / Facebook links, one per line)</label><textarea name="videos" rows="2" placeholder="https://www.youtube.com/watch?v=..."><%= (edit.videos||[]).join('\n') %></textarea>
   <div class="row" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px">

@@ -48,7 +48,7 @@
 
     <aside class="svc-book" id="book">
       <form method="post" action="<%= base %>/book/<%= p.slug %>" id="bookForm" novalidate <%= locals.isPreview ? 'data-preview=1' : '' %> data-mode="<%= mode %>" data-item="<%= p.id %>" data-price="<%= bk.por ? 0 : fp %>"
-        data-adv-type="<%= C.advance_type %>" data-adv="<%= Number(C.advance_value)||0 %>" data-qty="<%= bk.qty?1:0 %>" data-min-qty="<%= Number(bk.min_qty)||1 %>">
+        data-adv-type="<%= C.advance_type %>" data-adv="<%= Number(C.advance_value)||0 %>" data-qty="<%= bk.qty?1:0 %>" data-min-qty="<%= Number(bk.min_qty)||1 %>"<% if (locals.multi) { %> data-multi="1" data-disc-days="<%= Number(bk.disc_days)||0 %>" data-disc-pct="<%= Number(bk.disc_pct)||0 %>"<% } %>>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <div class="svc-price">
           <div><b><%= priceHtml %></b><% if (off && !bk.por) { %> <s><%= money(p.price) %></s><% } %></div>
@@ -75,6 +75,14 @@
           <div class="bk-step"><span class="bk-n">1</span><%= t('tell_us') %></div>
           <textarea name="note" rows="4" required placeholder="<%= t('tell_us') %>"><%= F.note||'' %></textarea>
           <div class="svc-row2"><div><label><%= t('preferred_date') %></label><input type="date" name="date" min="<%= today %>" value="<%= F.date||'' %>"></div><div><label><%= t('budget_opt') %></label><input name="budget" value="<%= F.budget||'' %>" inputmode="numeric"></div></div>
+        <% } else if (locals.multi) { const picked=String(F.dates||F.date||'').split(',').filter(Boolean); %>
+          <div class="bk-step"><span class="bk-n">1</span><%= t('choose_days') %></div>
+          <p class="bk-hint" style="margin:-4px 0 8px"><%= t('days_hint') %><%= mmax>1 ? ' · '+t('days_max',{n:num(mmax)}) : '' %></p>
+          <div class="bk-cal" data-cal data-min="<%= mmin %>" data-max="<%= mmax %>" data-today="<%= today %>" data-maxdays="<%= Number(C.max_days)||180 %>" data-lang="<%= lang %>"></div>
+          <div class="bk-picked" data-picked></div>
+          <input type="hidden" name="dates" value="<%= picked.join(',') %>" data-dates>
+          <input type="hidden" name="date" value="<%= picked[0]||'' %>" data-first>
+          <% if (times.length) { %><div class="bk-chips"><% times.forEach((x,i)=>{ %><label class="bk-chip"><input type="radio" name="time" value="<%= x %>" <%= F.time===x?'checked':'' %>><span><%= BN && timesBn[i] ? timesBn[i] : x %></span></label><% }) %></div><p class="bk-hint" style="margin-top:4px"><%= t('same_time_all') %></p><% } %>
         <% } else { %>
           <div class="bk-step"><span class="bk-n">1</span><%= dateLabel %></div>
           <input type="date" name="date" min="<%= today %>" value="<%= F.date||'' %>" required data-pkg-date>
@@ -84,6 +92,13 @@
 
         <% if (bk.qty) { %><label><%= qtyLabel %></label><div class="qty bk-qty"><button type="button" data-q="-1" aria-label="−">−</button><input name="qty" value="<%= F.qty||Number(bk.min_qty)||1 %>" inputmode="numeric"><button type="button" data-q="1" aria-label="+">+</button></div><% } %>
 
+        <% const BL = (locals.blist && locals.listOn) ? blist.entries : []; if (BL.length) { %>
+        <div class="bk-list" data-others="<%= BL.reduce((a,e)=>a+e.amount,0) %>">
+          <b><i class="ico i-calendar-days"></i> <%= t('in_list') %></b>
+          <% BL.forEach(e=>{ %><div class="bk-li"><div><span><%= L(e.p,'name') %></span><small><%= e.text %><%= e.timeLabel ? ' · '+e.timeLabel : '' %></small></div><b><%= money(e.amount) %></b><button type="submit" class="bk-x" formaction="<%= base %>/booking-list/remove" formnovalidate name="id" value="<%= e.id %>" aria-label="<%= t('remove') %>"><i class="ico i-x"></i></button></div><% }) %>
+          <input type="hidden" name="back" value="page"><input type="hidden" name="slug" value="<%= p.slug %>">
+        </div>
+        <% } %>
         <div class="bk-step"><span class="bk-n"><%= mode==='inquiry' ? 2 : mode==='appointment' ? 3 : 2 %></span><%= t('your_details') %></div>
         <div class="svc-row2"><input name="name" placeholder="<%= t('full_name') %>" value="<%= F.name||'' %>" required autocomplete="name"><input name="phone" placeholder="<%= t('mobile') %>" value="<%= F.phone||'' %>" required inputmode="tel" autocomplete="tel"></div>
         <% if (C.ask_email || mode==='inquiry') { %><input name="email" type="email" placeholder="<%= t('email_opt') %>" value="<%= F.email||'' %>" autocomplete="email" style="margin-top:10px"><% } %>
@@ -99,6 +114,7 @@
         <% if (mode!=='inquiry' && !bk.por && Number(fp)>0) { %>
         <div class="bk-sum" data-sum>
           <div><span data-sum-line><%= money(fp) %></span><b data-total><%= money(qt.subtotal) %></b></div>
+          <div data-disc-row hidden><span data-disc-label><%= t('discount') %></span><b data-disc></b></div>
           <div data-adv-row <%= qt.advance>0?'':'hidden' %>><span><%= t('advance_required') %></span><b data-advance><%= money(qt.advance) %></b></div>
           <div data-due-row <%= qt.advance>0?'':'hidden' %>><span><%= t('due_later') %></span><b data-due><%= money(qt.due) %></b></div>
         </div>
@@ -117,6 +133,7 @@
         <% } %>
         <% } %>
         <button class="btn lg block bk-submit" data-submit><%= mode==='inquiry' ? t('send_request') : ML %></button>
+        <% if (locals.listOn) { %><button type="submit" class="btn ghost lg block bk-add" name="add" value="1" data-add formnovalidate><i class="ico i-plus"></i> <%= t('add_service') %></button><% } %>
         <p class="bk-hint center"><i class="ico i-shield-check"></i> <%= t('booking_note') %></p>
         <% const terms = lbl(C.terms, C.terms_bn); if (terms) { %><p class="bk-terms"><%= terms %></p><% } %>
         <% if (store.phone) { %><a class="bk-call" href="tel:<%= store.phone %>"><i class="ico i-phone"></i> <%= t('any_questions') %>: <b><%= store.phone %></b></a><% } %>
@@ -145,7 +162,7 @@
 <script nonce="<%= nonce %>">
 window.KP_PRODUCT={id:<%= p.id %>,name:<%- js(L(p,'name')).replace(/</g,'\\u003c') %>,url:location.pathname,img:<%- js(imgs[0]) %>,price:<%- js(priceHtml) %>,value:<%= Number(fp)||0 %>};
 window.KP_BOOK={bn:<%= BN %>,base:<%- js(base) %>,money:function(n){var s=Math.round(n).toLocaleString('en-IN');<% if (BN) { %>s=s.replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]});<% } %>return '৳'+s},
-  t:{left:<%- js(t('slots_left',{n:'{n}'})) %>,nights:<%- js(t('nights',{n:'{n}'})) %>,send:<%- js(t('send_advance',{a:'{a}',m:'{m}',n:'{n}'})) %>,noSlots:<%- js(t('no_slots')) %>,loading:<%- js(t('loading')) %>,chooseTime:<%- js(t('choose_time')) %>}};
+  t:{left:<%- js(t('slots_left',{n:'{n}'})) %>,nights:<%- js(t('nights',{n:'{n}'})) %>,send:<%- js(t('send_advance',{a:'{a}',m:'{m}',n:'{n}'})) %>,noSlots:<%- js(t('no_slots')) %>,loading:<%- js(t('loading')) %>,chooseTime:<%- js(t('choose_time')) %>,days:<%- js(t('days_n',{n:'{n}'})) %>,dmin:<%- js(t('days_min',{n:'{n}'})) %>,dmax:<%- js(t('days_max',{n:'{n}'})) %>,full:<%- js(t('full_day')) %>,closed:<%- js(t('closed_short')) %>,chooseDays:<%- js(t('choose_days')) %>,disc:<%- js(t('multi_disc',{n:'{n}'})) %>,remove:<%- js(t('remove')) %>}};
 if(window.fbq)fbq('track','ViewContent',{content_ids:['<%= p.id %>'],content_type:'product',value:<%= Number(fp)||0 %>,currency:'BDT'},{eventID:'<%= eventId %>'});
 if(window.gtag)gtag('event','view_item',{currency:'BDT',value:<%= Number(fp)||0 %>,items:[{item_id:'<%= p.id %>',item_name:<%- js(p.name) %>,price:<%= Number(fp)||0 %>}]});
 if(window.ttq)ttq.track('ViewContent',{content_id:'<%= p.id %>',value:<%= Number(fp)||0 %>,currency:'BDT'});

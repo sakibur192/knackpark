@@ -1,10 +1,17 @@
 <% const B=o.booking||{}; const BN=lang==='bn'; const fd=(d)=>{ if(!d) return ''; const x=new Date((d instanceof Date ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : String(d).slice(0,10))+'T00:00:00Z'); return BN ? num(x.getUTCDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][x.getUTCMonth()]+' '+num(x.getUTCFullYear()) : x.toUTCString().slice(0,16); }; %>
 <div class="panel svc-sum" style="margin-top:16px">
   <h3 style="margin-top:0"><%= t('your_booking') %></h3>
+  <% if (Array.isArray(B.lines) && B.lines.length) { const G=[]; B.lines.forEach(l=>{ let g=G.find(x=>x.id===l.item_id); if(!g){ g={id:l.item_id,name:BN&&l.item_name_bn?l.item_name_bn:l.item_name,ls:[],amt:0}; G.push(g);} g.ls.push(l); g.amt+=Number(l.amount)||0; }); %>
+    <% G.forEach(g=>{ const tl=[...new Set(g.ls.map(l=>l.time_label).filter(Boolean))].join(' / '); %>
+    <div class="sumrow" style="align-items:flex-start"><span><b><%= g.name %></b><br><small class="muted"><%= g.ls.map(l=>fd(l.date)).join(', ') %><%= g.ls.length>1 ? ' ('+t('days_n',{n:num(g.ls.length)})+')' : '' %><%= tl ? ' · '+tl : '' %></small></span><b><%= money(g.amt) %></b></div>
+    <% }) %>
+    <% if (Number(o.discount)>0) { %><div class="sumrow"><span><%= t('discount') %></span><b>−<%= money(o.discount) %></b></div><% } %>
+  <% } else { %>
   <div class="sumrow"><span><%= BN && B.item_name_bn ? B.item_name_bn : B.item_name %></span><b><%= B.qty>1 ? '× '+num(B.qty) : '' %></b></div>
   <% if (B.mode==='stay') { %><div class="sumrow"><span><%= t('checkin') %> → <%= t('checkout_date') %></span><b><%= fd(o.booking_date) %> → <%= fd(o.booking_end) %> (<%= t('nights',{n:B.nights||1}) %>)</b></div>
   <% } else if (o.booking_date) { %><div class="sumrow"><span><%= t('date') %></span><b><%= fd(o.booking_date) %></b></div><% } %>
   <% if (B.time_label) { %><div class="sumrow"><span><%= t('time') %></span><b><%= B.time_label %></b></div><% } %>
+  <% } %>
   <% if (B.batch) { %><div class="sumrow"><span><%= t('batch') %></span><b><%= B.batch %></b></div><% } %>
   <% Object.entries(B.fields||{}).forEach(([k,v])=>{ %><div class="sumrow"><span><%= k %></span><b><%= v %></b></div><% }) %>
   <% if (o.address && o.address!=='-') { %><div class="sumrow"><span><%= t('address') %></span><b style="text-align:right;max-width:60%"><%= o.address %></b></div><% } %>
